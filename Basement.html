@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.4</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.5</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030505;color:#e3dfd2;font:17px Arial;overflow:hidden}
 canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
@@ -36,7 +36,7 @@ uniform float aspect,t;
 out vec3 p,n,col;out float k;out vec2 st;
 void main(){
  p=pos;n=norm;col=color;k=kind;st=uv;
- if(kind==4.||kind==9.||kind==12.){
+ if(kind==4.||kind==9.||kind>=12.){
  float breathe=sin(t*1.52)*smoothstep(.85,1.48,p.y);
  p.y+=.004*breathe;p.z+=.002*breathe;
  }
@@ -125,14 +125,25 @@ void main(){
  float sheen=pow(max(0.,dot(reflect(ray,vec3(0,1,0)),normalize(l))),14.);
  rgb+=vec3(.21,.164,.1)*sheen*light*smoothstep(.35,.68,a);
  }
- if(m==4||m==12){
- vec3 key=normalize(vec3(.74,.52,.45));
- float diffuse=.57+.55*max(0.,dot(n,key));
- rgb=col*diffuse*(.09+done*.97)*(.93+.12*grain);
- if(m==12){
- float rib=sin(atan(p.x+2.12,p.z+1.92)*91.);
- rgb*=.86+.11*rib+.14*grain;
+ if(m==4||m>=12){
+ vec3 N=normalize(n),L=normalize(l),V=normalize(eye-p);
+ float key=max(0.,dot(N,L));
+ float rim=pow(1.-abs(clamp(dot(N,V),-1.,1.)),3.);
+ float knit=hash(floor(vec2(st.x*.131,st.y)*683.));
+ float shade=.39+.66*key+.09*max(0.,N.y);
+ float occlusion=.65+.35*smoothstep(.01,.24,p.y);
+ vec3 albedo=col;
+ if(m==15||m==13){
+ albedo*=.87+.22*knit+.1*sin(st.x*14.+st.y*8.);
+ if(m==13)albedo*=.85+.22*grain;
+ if(m==15)occlusion*=.69+.31*smoothstep(.0,.11,abs(p.y-1.424));
  }
+ if(m==14){
+ occlusion*=.78+.22*smoothstep(.72,.86,p.y);
+ occlusion*=1.-.41*exp(-abs(p.y-1.458)*32.)-.22*exp(-abs(p.y-1.17)*26.);
+ }
+ if(m==12)albedo*=.63+.72*noise(v*685.);
+ rgb=(albedo*shade*vec3(1.,.945,.889)+rim*vec3(.039,.043,.048))*occlusion*(.082+done*.96);
  }
  if(m==9){
  vec3 N=normalize(n);
@@ -141,14 +152,21 @@ void main(){
  float blend=smoothstep(.31,.76,col.r)*(1.-smoothstep(.568,.612,st.y));
  vec3 flesh=vec3(.69,.493,.385);
  vec3 skin=mix(flesh,vec3(1.,.775,.641)*clamp((lum-.58)*1.24+.64,.12,.88),blend);
- skin*=1.-.18*exp(-pow(abs(st.y-.36)*140.,2.))*smoothstep(.028,.055,abs(st.x-.478))*(1.-smoothstep(.16,.19,abs(st.x-.478)));
- vec3 key=normalize(vec3(.81,.52,.31));
+ skin*=1.-.32*exp(-pow(abs(st.y-.36)*140.,2.))*smoothstep(.028,.055,abs(st.x-.478))*(1.-smoothstep(.16,.19,abs(st.x-.478)));
+ float X=abs(st.x-.478);
+ float line=.556-.128*smoothstep(.041,.312,X);
+ float beard=smoothstep(line-.026,line+.035,st.y+.017*(noise(v*820.)-.5));
+ beard=max(beard,(1.-smoothstep(.006,.021,abs(st.y-.474-.1*X)))*(1.-smoothstep(.08,.14,X))*.45);
+ skin=mix(skin,vec3(.227,.118,.068)*(.25+1.38*noise(v*820.)),beard*.86);
+ float eyes=exp(-pow(abs(X-.117)*23.,2.)-pow(abs(st.y-.36)*85.,2.));
+ skin*=1.-.4*eyes;
+ vec3 key=normalize(l);
  float direct=max(0.,dot(N,key));
  float rim=max(0.,dot(N,normalize(vec3(-.84,.36,-.24))));
  float brow=1.-.31*smoothstep(1.59,1.625,p.y);
  float chin=.61+.39*smoothstep(1.456,1.507,p.y);
  vec3 shine=vec3(.066)*pow(max(0.,dot(N,normalize(key+normalize(eye-p)))),24.);
- rgb=(skin*(vec3(.45,.469,.487)+vec3(.68,.62,.56)*direct+vec3(.19,.235,.29)*rim)+shine)*brow*chin*(.067+.95*done);
+ rgb=(skin*(vec3(.338,.34,.36)+vec3(.64,.61,.55)*direct+vec3(.19,.235,.29)*rim)+shine)*brow*chin*(.067+.95*done);
  }
  if(m==1)rgb+=vec3(1.7,1.3,.73)*light+.09;
  if(m==2||m==3)rgb+=base*.29;
@@ -318,55 +336,82 @@ box(2.593,1.18,-1.92,.005,.043,.19,"90251b",3)
 for(let i=-2;i<=2;i++)box(2.68,1.222,-1.92+i*.035,.12,.003,.006,'f4c98f',3)
 
 // The same local frame drives the pose, the clothing and the head.
-const turn=.34
+const turn=.39
 function pep(x,y,z){
- let lean=Math.max(0,Math.min(1,(y-.38)/1.07))
- x+=.034*(1-lean);z+=.032*Math.max(0,y-1.08);y-=.061*x*lean
+ let lean=Math.max(0,Math.min(1,(y-.35)/1.07))
+ x+=.057*(1-lean)-.018*lean;z+=.042*Math.max(0,y-1.08);y-=.081*x*lean
+ if(y>1.45){x-=.037*(y-1.45);y+=.084*x*Math.min(1,(y-1.45)*14)}
  return [-2.12+x*cos(turn)+z*sin(turn),y,-1.92+z*cos(turn)-x*sin(turn)]
 }
-function suit(rows,color,k=4,count=24){
- function at(i,j){
- let [y,w,d,z=0,x=0]=rows[i],a=2*Math.PI*j/count
- return pep(x+w*sin(a),y,z+d*cos(a))
+// Smooth section normals, with a different fabric profile at each seam.
+function loft(rows,hex,mat=4,count=24,shape=null){
+ let color=hex.match(/../g).map(s=>parseInt(s,16)/255)
+ function at(i,a){
+  let [y,w,d,z=0,x=0]=rows[i],q=[x+w*sin(a),y,z+d*cos(a)]
+  if(mat===14&&Math.abs(x)>.135&&y<1.02){
+   let twist=Math.min(1,(1.02-y)*4.3),angle=(x<0?-.54:.48)*twist
+   let pivot=x<0?-.221:.221,dx=q[0]-pivot,dz=q[2]-(x<0?.108:.149)
+   q[0]=pivot+dx*cos(angle)-dz*sin(angle)
+   q[2]-=dz*(1-cos(angle))-dx*sin(angle)
+  }
+  return pep(...(shape?shape(q,a,i):q))
  }
- for(let i=1;i<rows.length;i++)for(let j=0;j<count;j++)
- quad(at(i-1,j),at(i-1,j+1),at(i,j+1),at(i,j),color,k)
+ function vert(i,a){
+  let diff=(u,v)=>u.map((e,j)=>e-v[j])
+  let [x,y,z]=diff(at(i,a+.04),at(i,a-.04)),[u,v,w]=diff(at(Math.min(rows.length-1,i+1),a),at(Math.max(i-1,0),a))
+  let n=[y*w-z*v,z*u-x*w,x*v-y*u],len=Math.hypot(...n)||1
+  return [...at(i,a),...n.map(t=>t/len),...color,mat,a,rows[i][0]]
+ }
+ let prev
+ for(let i=0;i<rows.length;i++){
+  let row=Array.from({length:count+1},(_,j)=>vert(i,6.2831853*j/count))
+  if(i)for(let j=0;j<count;j++)verts.push(...prev[j],...prev[j+1],...row[j+1],...prev[j],...row[j+1],...row[j])
+  prev=row
+ }
 }
+const skin='b78064'
 for(let s of [-1,1]){
- let x=s*.112,z=s*.058
- suit([[.073,.063,.069,z,x],[.18,.067,.078,z,x],[.207,.073,.082,z,x],[.23,.066,.081,z,x],[.46,.071,.084,z*.7+.02,x],[.49,.077,.089,z*.7+.024,x],[.54,.076,.085,z*.67,x],[.85,.103,.105,0,s*.09]],'26262a')
- suit([[.012,.001,.001,z,x],[.012,.079,.153,z+.04,x],[.04,.08,.154,z+.04,x],[.05,.076,.148,z+.04,x],[.081,.075,.141,z+.04,x],[.131,.077,.089,z,x],[.134,.003,.003,z,x]],'161518')
- suit([[.81,.049,.058,.095,s*.233],[.84,.054,.064,.09,s*.235],[.86,.05,.058,.084,s*.235],[1.025,.067,.068,.012,s*.254],[1.055,.071,.079,.01,s*.252],[1.075,.064,.07,.01,s*.253],[1.105,.068,.081,-.007,s*.253],[1.136,.064,.074,-.012,s*.25],[1.336,.074,.097,-.008,s*.202],[1.381,.064,.08,0,s*.181],[1.403,.028,.05,0,s*.159],[1.411,.001,.003,0,s*.15]],'39383b')
- ball(...pep(s*.232,.776,.111),.033,.061,.039,'926851',4)
- for(let j=0;j<4;j++)ball(...pep(s*.236,.731+.004*j,.092+j*.015),.013,.034,.011,'88604a',4)
- ball(...pep(s*.215,.774,.144),.015,.035,.017,'9b7259',4)
+ let x=s*(s>0?.108:.153),z=s*.082
+ function leg(q,a,i){let [u,y,v]=q;return [u+.002*sin(a*7+i),y+.008*sin(2*a+i*.6),v+.003*cos(5*a+y*4)]}
+ loft([[.083,.062,.074,z,x],[.116,.068,.084,z,x],[.135,.069,.083,z,x],[.151,.064,.073,z,x],[.17,.071,.082,z,x],[.197,.065,.076,z,x],[.33,.073,.08,z*.86,x],[.427,.069,.073,z*.78+.01,x*.96],[.456,.073,.078,z*.76+.024,x*.95],[.471,.069,.074,z*.76+.022,x*.95],[.498,.075,.08,z*.73+.029,x*.94],[.531,.079,.084,z*.7+.025,x*.93],[.624,.084,.093,z*.45+.011,x*.86],[.794,.092,.115,0,s*.085],[.928,.078,.09,0,s*.072]],'323940',13,26,leg)
+ function shoe(q){q[0]+=s*.16*(q[2]-z);return q}
+ loft([[.008,.001,.001,z+.048,x],[.009,.063,.151,z+.048,x],[.032,.065,.155,z+.048,x],[.039,.064,.153,z+.048,x]],'494641',4,24,shoe)
+ loft([[.031,.066,.153,z+.048,x],[.056,.065,.151,z+.048,x],[.079,.062,.134,z+.034,x],[.098,.061,.099,z+.002,x],[.141,.061,.076,z,x],[.148,.001,.001,z,x]],'201f20',4,24,shoe)
+ for(let i=0;i<4;i++)wire(t=>pep(x+s*.017+(t-.5)*.069,.08+i*.007,z+.138-i*.015+.012*sin(t*3.14)),.002,'6f695e',5)
+ let arm=(y,w,d,dx,dz)=>[y,w,d,dz+(s>0?.029:-.012),s*dx]
+ loft([arm(.78,.026,.034,.218,.113),arm(.84,.026,.033,.229,.091),arm(.912,.039,.043,.245,.054),arm(.984,.044,.052,.25,.016),arm(1.038,.036,.047,.246,-.004),arm(1.065,.038,.045,.244,-.012),arm(1.124,.045,.052,.237,-.006),arm(1.21,.053,.064,.223,0),arm(1.31,.056,.064,.203,0)],skin,14)
+ let dz=(s>0?.029:-.012)
+ loft([[.732,.018,.036,.131+dz,s*.211],arm(.749,.024,.044,.214,.127),arm(.79,.023,.039,.219,.106),arm(.826,.024,.03,.225,.098)],skin,14)
+ for(let i=0;i<4;i++){
+ let h=[.681,.657,.652,.664][i],v=.092+i*.024+dz
+ loft([[h,.002,.003,v-.009,s*(.184+i*.005)],[h+.005,.008,.008,v-.008,s*(.186+i*.005)],[h+.032,.009,.009,v,s*(.197+i*.004)],[.74,.01,.011,v,s*.215],[.758,.009,.01,v,s*.216]],skin,14,10)
+ }
+ loft([[.708,.005,.006,.17+dz,s*.186],[.715,.01,.01,.17+dz,s*.187],[.747,.014,.013,.162+dz,s*.19],[.783,.016,.018,.134+dz,s*.21]],skin,14,12)
+ loft([arm(1.152,.057,.072,.226,0),arm(1.155,.064,.079,.226,0),arm(1.167,.064,.078,.225,0),arm(1.18,.064,.078,.224,0),arm(1.278,.066,.088,.205,0),arm(1.34,.067,.086,.191,0),arm(1.367,.062,.078,.169,0),arm(1.39,.039,.057,.153,0),arm(1.399,.004,.004,.133,0)],'252325',15,30,([x,y,z],a,i)=>[x+.003*sin(5*a+y*5),y+-.006*sin(a)*s,z+.005*sin(4*a+y*8)])
 }
-suit([[.63,.222,.148],[.644,.223,.149],[.81,.211,.144],[1,.184,.128],[1.04,.185,.134],[1.087,.182,.128],[1.28,.215,.149],[1.357,.224,.128],[1.407,.184,.112],[1.44,.104,.091],[1.45,.071,.068]],'403e40')
-suit([[1.33,.074,.068],[1.433,.064,.064],[1.514,.061,.068,.012],[1.55,.057,.061,.015]],'90614e')
-suit([[1.104,.004,.004,.14],[1.21,.063,.035,.126],[1.28,.083,.05,.115],[1.349,.109,.068,.096],[1.398,.12,.099,.034],[1.435,.128,.126],[1.446,.103,.105,-.012],[1.45,.07,.071]],'222226')
-for(let s of [-1,1]){
- let pt=(x,y,z)=>pep(s*x,y,z)
- quad(pt(.003,1.08,.14),pt(.139,1.303,.123),pt(.108,1.327,.137),pt(.081,1.359,.149),'504c4d',4)
- quad(pt(.081,1.359,.149),pt(.15,1.348,.107),pt(.105,1.442,.077),pt(.061,1.417,.12),'484549',4)
- quad(pt(.076,.847,.146),pt(.176,.93,.091),pt(.176,.953,.091),pt(.076,.873,.146),'2a292c',4)
+loft([[.77,.079,.084],[.804,.154,.116],[.87,.169,.118],[.915,.14,.101]],'27282c',13)
+loft([[1.339,.089,.082],[1.405,.077,.073],[1.466,.057,.06],[1.542,.061,.064,.009],[1.56,.058,.06,.011]],'a67459',14)
+function folds([x,y,z],a,i){
+ let f=.005*sin(a*9+y*6)+.003*cos(a*13-y*8)+.004*sin(52*y+4*a)*Math.max(0,1-Math.abs(y-.95)*6)
+ if(y>1.378)return [x,y-.027*cos(a)*Math.min(1,(y-1.378)*25),z];return [x+sin(a)*f,y+.009*cos(a*3+2*y)+.011*sin(4*a+y*8)*Math.min(1,Math.abs(y-1.4)*4),z+cos(a)*f]
 }
-wire(t=>pep(0,1.115+.28*t,.15+.019*sin(2.57*t)),.0035,'8b847a',6)
-for(let [y,z] of [[.704,.148],[.836,.145],[.969,.134],[1.102,.135]])ball(...pep(.015,y,z),.012,.012,.008,'171719',4)
+loft([[.843,.173,.129],[.842,.197,.15],[.851,.199,.151],[.865,.198,.148],[.904,.193,.144],[.937,.194,.145],[.975,.184,.141],[1.016,.185,.139],[1.088,.18,.135],[1.18,.184,.137],[1.268,.203,.146],[1.33,.215,.136],[1.378,.207,.116],[1.402,.16,.097],[1.415,.101,.083],[1.419,.066,.067]],'252325',15,56,folds)
+loft([[1.411,.093,.087],[1.418,.093,.088],[1.426,.078,.078],[1.427,.059,.059]],'171617',15,36,([x,y,z],a)=>[x,y-.026*cos(a),z+.009])
 // Continuous skull. Cross sections in millimetres: height, radius, front, back, portrait row.
 const rings=[[1459,8,79,63,742],[1465,29,101,39,722],[1477,48,108,5,699],[1492,62,107,-31,660],[1508,70,105,-58,609],[1520,75,107,-74,582],[1534,79,108,-83,546],[1551,84,108,-89,507],[1569,86,106,-93,464],[1578,86,106,-95,439],[1593,85,109,-96,401],[1606,84,109,-96,371],[1628,84,105,-91,316],[1654,82,99,-81,260],[1680,69,76,-65,210],[1700,28,46,-28,165],[1704,1,16,14,140]]
 function pointHead(y,a){
  let i=1;while(i<rings.length-1&&rings[i][0]<y)i++
  const b=rings[i],c=rings[i-1],f=(y-c[0])/(b[0]-c[0])
  let [,w,front,back,py]=c.map((v,j)=>v+f*(b[j]-v))
- let x=w*sin(a),X=Math.abs(x),z=(front+back+(front-back)*cos(a))/2
+ let x=w*sin(a)*1.043,X=Math.abs(x),z=(front+back+(front-back)*cos(a))/2
  function g(u,v,h,d){return Math.exp(-(((X-u)/h)**2+((y-v)/d)**2))}
  if(cos(a)>0){
-  z+= (12*g(0,1556,12,34)+14*g(0,1539,15,12)+8*g(14,1535,8,7)
+  z+= (10*g(0,1556,12,34)+14*g(0,1539,15,12)+8*g(14,1535,8,7)
     -9*g(33,1578,19,12)+6*g(33,1577,11,5)+6*g(32,1595,25,8)
     +7*g(49,1558,23,17)+4*g(0,1512,29,12)-3*g(0,1494,21,6)
     +4*g(0,1478,22,10)-4*g(32,1511,5,11))*Math.min(1,cos(a)*3)
  }
- return [pep(x*.001,y*.001,z*.001+.015),[(327+2.29*x)/684,(py-.089*x)/1216],cos(a)]
+ return [pep(x*.001,y*.001,z*.001+.015),[(327+2.47*x)/684,(py-.089*x)/1216],cos(a)]
 }
 function vertex(y,a){
  let [p,uv,fade]=pointHead(y,a),diff=(q,r)=>q[0].map((v,i)=>v-r[0][i])
@@ -384,7 +429,16 @@ for(let s of [-1,1]){
  ball(...pep(s*.085,1.555,.014),.014,.033,.019,'ae8065',4)
  ball(...pep(s*.092,1.555,.017),.008,.021,.013,'734d3c',4)
 }
-suit([[1.611,.084,.103,.019],[1.618,.091,.109,.019],[1.622,.096,.116,.019],[1.661,.097,.115,.019],[1.666,.092,.11,.019],[1.686,.089,.104,.012],[1.714,.073,.087,.005],[1.737,.04,.051,-.002],[1.745,.001,.001,-.004]],'272634',12,44)
+// Cropped hair with a broken, receding hairline
+function scalp([x,y,z],a,i){
+ let front=Math.max(0,cos(a)),f=Math.max(0,(6-i)/6)
+ return [x+.0012*sin(a*19+i),y+f*(.099*front**.64+.003*sin(4*a)+.005*sin(a*23+i))-.011*(1-f),z+.003*cos(a*17+i)]
+}
+loft([[1.553,.093,.108,.013],[1.573,.097,.117,.013],[1.607,.096,.116,.011],[1.641,.093,.11,.01],[1.673,.084,.098,.01],[1.698,.055,.064,.006],[1.712,.032,.044,.003],[1.717,.001,.002]],'37211a',12,72,scalp)
+for(let i=0;i<49;i++){
+ let a=i*2.39996,r=.94*Math.sqrt(i/49)
+ ball(...pep(.072*sin(a)*r,1.692-.036*r*r,.008+.082*cos(a)*r),.016,.011+rand()*.009,.019,i%3?'42281b':'503223',12)
+}
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW)
 ;[3,3,3,1,2].forEach((size,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,[0,12,24,36,40][i])})
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
