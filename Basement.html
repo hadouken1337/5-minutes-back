@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.7</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.8</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030505;color:#e3dfd2;font:17px Arial;overflow:hidden}
 canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
@@ -32,11 +32,17 @@ layout(location=2) in vec3 color;
 layout(location=3) in float kind;
 layout(location=4) in vec2 uv;
 uniform vec3 eye,right,up,look;
-uniform float aspect,t;
+uniform float aspect,t,headYaw;
 out vec3 p,n,col;out float k;out vec2 st;
 void main(){
  p=pos;n=norm;col=color;k=kind;st=uv;
  if(kind==4.||kind==9.||(kind>=12.&&kind<=15.)){
+ if(kind==9.||kind==12.||(kind==14.&&pos.y>1.45)){
+ vec2 pivot=vec2(-2.123,-1.89);
+ float a=headYaw*smoothstep(1.45,1.515,p.y);
+ mat2 rot=mat2(cos(a),-sin(a),sin(a),cos(a));
+ p.xz=pivot+rot*(p.xz-pivot);n.xz=rot*n.xz;
+ }
  float breathe=sin(t*1.52)*smoothstep(.85,1.48,p.y);
  p.y+=.004*breathe;p.z+=.002*breathe;
  }
@@ -116,8 +122,6 @@ void main(){
  base*=.69+.38*broad;
  if(p.y<.03){
  base*=.76+.42*noise(v*3.5)+.2*(chips-.5);
- float crack=abs(noise(warped*1.9)+.18*noise(v*9.)-.51);
- base*=1.-.31*(1.-smoothstep(.0,.012,crack))*smoothstep(.42,.7,broad);
  base*=1.-.52*exp(-length((p.xz-vec2(.18,-1.96))*vec2(1.4,2.7)));
  }}
  base*=dust;
@@ -128,8 +132,6 @@ void main(){
  base*=1.-.28*smoothstep(.58,.8,noise(v*vec2(8.,1.4)))*smoothstep(1.3,2.65,p.y);
  }
  if(m==6&&p.y<.03){
- float fault=abs(noise(v*1.05+.075*chips)+.06*chips-.51);
- base*=1.-.65*(1.-smoothstep(.001,.009,fault))*smoothstep(.21,.62,broad);
  base*=.82+.29*noise(v*15.);
  }
  }
@@ -149,23 +151,16 @@ void main(){
 
  vec3 h=vec3(3.35,2.18,1.5)-p;
  vec3 lit=vec3(.168,.206,.23)+vec3(.46,.606,.71)*2.24/(2.4+dot(h,h)*.61);
- // Only this scene uses the warm service light and the cool entry spill.
- vec3 service=vec3(1.48,1.9,-2.734)-p;
- float d2=dot(service,service);
  float warm=light*(.98+.012*sin(t*8.2)+.008*sin(t*15.3));
  lit*=1.-.42*light;
  lit+=vec3(1.,.707,.461)*atten*warm*1.68+vec3(.143,.126,.103)*done;
- float side=(.34+.72*max(0.,dot(surface,normalize(service))))/(.28+3.45*d2);
- lit+=vec3(1.,.513,.222)*side*warm*1.83;
+ // Diffuse bounce from the pendant across the right side of the room
+ vec3 bounce=(p-vec3(1.34,1.52,-2.61))*vec3(.58,.68,.49);
+ lit+=vec3(.39,.214,.102)*warm/(1.+dot(bounce,bounce));
  if(m==5||m==6){
  float corners=min(3.-abs(p.x),3.-abs(p.z));
  if(m==6)lit*=.6+.4*smoothstep(0.,1.13,corners);
- if(p.z< -2.985){
- lit*=1.-.51*exp(-abs(p.x-2.49)*13.)-.36*exp(-abs(p.x-2.79)*15.);
- lit*=1.-.52*(1.-smoothstep(.21,.53,p.y))*(1.-smoothstep(.43,.64,abs(p.x-1.54)));
  }
- }
- if(m==16)lit=vec3(.14)+vec3(3.9,2.17,.82)*warm;
  if(m==18)lit*=1.24;
  float sky=length((p-vec3(0,1.82,-2.81))*vec3(.9,.65,.82));
  lit+=vec3(.072,.148,.22)*exp(-sky*1.11);
@@ -192,12 +187,6 @@ void main(){
  if(m==11)lit+=vec3(.38,.43,.48)*pow(max(0.,dot(reflect(normalize(p-eye),n),normalize(l))),12.)*(.25+light);
  vec3 rgb=base*lit;
  vec3 ray=normalize(p-eye);
- vec3 toBulb=service+p-eye;
- float depth=dot(toBulb,ray);
- if(depth>0.&&depth<dist+.19){
- float haze=length(toBulb-depth*ray);
- rgb+=vec3(1.,.48,.155)*warm*(.62*exp(-haze*7.2)+.125*exp(-haze*2.35));
- }
  float cone=dot(l+ p-eye,ray);
  if(cone>0.&&cone<dist+.1){
  float radial=length(eye+cone*ray-vec3(0,2.145,-.1));
@@ -205,7 +194,7 @@ void main(){
  }
  if(m==6&&p.y<.03){
  float sheen=pow(max(0.,dot(reflect(ray,surface),normalize(l))),14.);
- rgb+=vec3(.46,.305,.15)*sheen*light*smoothstep(.35,.68,a);
+ rgb+=vec3(.49,.324,.163)*sheen*light*smoothstep(.35,.68,a);
  }
  if(m==4||(m>=12&&m<=15)){
  vec3 N=normalize(n),L=normalize(l),V=normalize(eye-p);
@@ -213,11 +202,11 @@ void main(){
  float key=max(0.,dot(N,L));
  float rim=m==4?0.:pow(1.-abs(clamp(dot(N,V),-1.,1.)),3.);
  float knit=hash(floor(vec2(st.x*.131,st.y)*683.));
- float shade=.39+.66*key+.09*max(0.,N.y);
+ float shade=.325+.67*key+.09*max(0.,N.y);
  float occlusion=.65+.35*smoothstep(.01,.24,p.y);
  vec3 albedo=col;
  if(m==15||m==13){
- albedo*=.916+.145*knit+.04*sin(st.x*14.+st.y*8.);
+ albedo*=.949+.079*knit+.04*sin(st.x*14.+st.y*8.);
  if(m==13)albedo*=.85+.22*grain;
  if(m==15)occlusion*=.69+.31*smoothstep(.0,.11,abs(p.y-1.424));
  }
@@ -249,7 +238,7 @@ void main(){
  float brow=1.-.31*smoothstep(1.59,1.625,p.y);
  float chin=.61+.39*smoothstep(1.456,1.507,p.y);
  vec3 shine=vec3(.066)*pow(max(0.,dot(N,normalize(key+normalize(eye-p)))),24.);
- rgb=(skin*(vec3(.338,.34,.36)+vec3(.64,.61,.55)*direct+vec3(.19,.235,.29)*rim)+shine)*brow*chin*(.067+.95*done);
+ rgb=(skin*(vec3(.39,.386,.385)+vec3(.64,.61,.55)*direct+vec3(.19,.235,.29)*rim)+shine)*brow*chin*(.067+.95*done);
  }
  if(m==1)rgb+=vec3(2.6,2.1,1.34)*light+.09;
  if(m==2||m==3)rgb+=base*.34;
@@ -263,10 +252,6 @@ void main(){
  rgb=mix(rgb,vec3(.43,.505,.53)*(.65+.4*mist+.24*p.y+.19*light),fog);
  }
  if(m==4||m==9||(m>=12&&m<=15))rgb*=mix(vec3(1.),vec3(1.08,.90,.78),done);
- if(m==6&&p.y<.03){
- float wet=pow(max(0.,dot(reflect(ray,surface),normalize(service))),22.);
- rgb+=vec3(.44,.217,.092)*wet*warm*smoothstep(.33,.56,a);
- }
  float grey=dot(rgb,vec3(.26,.64,.10));
  rgb=mix(vec3(grey),rgb,.88);
  rgb=rgb/(1.+.29*rgb);
@@ -380,60 +365,6 @@ wire(t=>[-1.88+.018*sin(6*t),2.16-.93*t,-2.945],.01,'282722')
 box(-1.88,1.23,-2.93,.085,.12,.064,'b4a58c')
 box(-1.88,1.23,-2.89,.045,.072,.02,'7c705d')
 wire(t=>[-2.947,1.32+.234*cos(6.28*t),.6+.189*sin(6.28*t)],.025,'725940',48)
-// Service light and bent wire guard
-box(1.48,1.897,-2.962,.395,.235,.066,'302924',11)
-ball(1.48,1.898,-2.89,.173,.086,.093,'b1a381',16)
-for(let x of [1.32,1.397,1.48,1.563,1.64])
- wire(t=>[x,1.9+.105*cos(Math.PI*t),-2.924+.14*sin(Math.PI*t)],.007,'372e24',10)
-for(let y of [1.852,1.94])wire(t=>[1.48+.196*cos(Math.PI*t),y,-2.917+.14*sin(Math.PI*t)],.006,'382d21',16)
-wire(t=>[1.48+1.24*t,1.9-.096*sin(Math.PI*t),-2.951],.009,'282323',20)
-// Old service risers, compression fittings and a shutoff wheel
-for(let x of [2.41,2.69]){
- wire(t=>[x,.016+2.67*t,-2.805],.063,'614434',11)
- for(let y of [.23,.96,2.32]){
- wire(t=>[x,y+t*.092,-2.805],.081,'49352a',1)
- wire(t=>[x,y+.033+t*.016,-2.805],.089,'8e6443',1)
- }
-}
-wire(t=>[2.41,1.48,-2.82+.215*t],.024,'71523a',1)
-wire(t=>[2.41+.138*cos(t*6.283),1.48+.138*sin(t*6.283),-2.602],.014,'81392c',28)
-for(let j of [0,2.094,4.188])wire(t=>[2.41+.137*t*cos(j),1.48+.137*t*sin(j),-2.602],.009,'77392d',1)
-// A few abandoned items on the floor, kept outside the walking area
-function carton(x,z,w,h,d){
- let y=.006
- for(let s of [-1,1]){
- box(x+s*w/2,y+h/2,z,.009,h,d,'896747',17)
- box(x,y+h/2,z+s*d/2,w,h,.009,'997655',17)
- let edge=z+s*d/2,out=edge+s*.067
- quad([x-w/2,h,edge],[x+w/2,h,edge],[x+w/2,h+.087,out],[x-w/2,h+.083,out],'ad8961',17)
- }
- box(x,.02,z,w,.03,d,'493825',17)
- box(x-.043,h*.57,z+d/2+.006,.111,.072,.005,'d2bc9e')
- for(let j=0;j<12;j++)box(x-.084+j*.007,h*.57,z+d/2+.01,.002+j%3*.001,.044,.002,'352d29')
-}
-carton(1.73,-2.772,.45,.312,.312)
-carton(1.234,-2.756,.402,.195,.312)
-for(let j=0;j<3;j++){
- let x=1.124+j*.109,z=-2.73
- wire(t=>[x,.03+t*.221,z],.046,'31413a',1)
- wire(t=>[x,.234+t*.071,z],.022,'354332',1)
- wire(t=>[x,.296+t*.018,z],.026,'765544',1)
-}
-for(let j=0;j<4;j++)box(1.694+j*.056,.18,-2.77,.044,.304+j*.021,.195,['44362d','63534a','665b50','67604d'][j],17)
-// Cable reel by the left wall
-for(let i=0;i<5;i++)wire(t=>[-2.906+i*.018,1.32+(.237+i*.006)*cos(t*6.283),.6+(.185+i*.006)*sin(t*6.283)],.009,'292424',40)
-wire(t=>[-2.866,1.35-t*1.21,.4+.055*sin(t*6)],.009,'201e1c',24)
-for(let z of [-1.23,.12,1.24]){
- box(0,2.665,z,5.75,.081,.132,'817769',6)
- for(let x of [-2.386,2.386])box(x,2.614,z,.063,.029,.161,'46372a',11)
-}
-// Sparse web in the high corner
-for(let i=0;i<8;i++){
- let theta=i*.19
- wire(t=>[2.89-t*.55*cos(theta),2.573-t*.48*sin(theta),-2.83+.059*t],.0013,'948572',1)
-}
-for(let r of [.22,.42,.65,.82])wire(t=>[2.89-.55*r*cos(t*1.33),2.573-.48*r*sin(t*1.33)-.013*Math.abs(sin(t*22)),-2.83+.059*r],.0011,'91846d',27)
-
 // Rubble, peeling plaster, scraps
 let seed=518
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -491,7 +422,9 @@ for(let i=-2;i<=2;i++)box(2.68,1.222,-1.92+i*.035,.12,.003,.006,'f4c98f',3)
 const turn=.39
 function pep(x,y,z){
  let mass=Math.max(0,Math.min(1,(1.5-y)/.16))*Math.min(1,y/.66)
- x*=1+.105*mass;z*=1+.125*mass
+ x*=1+.075*mass;z*=1+.125*mass
+ if(y>1.45){let scale=Math.min(1,(y-1.45)*18);x*=1+.067*scale;z*=1+.05*scale}
+ 
  let lean=Math.max(0,Math.min(1,(y-.35)/1.07))
  x+=.057*(1-lean)-.018*lean;z+=.042*Math.max(0,y-1.08);y-=.081*x*lean
  if(y>1.45){x-=.037*(y-1.45);y+=.084*x*Math.min(1,(y-1.45)*14)}
@@ -547,8 +480,8 @@ for(let s of [-1,1]){
  loft([sleeve(.796,.042,.054,.219,.109),sleeve(.799,.058,.068,.219,.109),sleeve(.817,.057,.068,.222,.103),
  sleeve(.846,.054,.067,.228,.088),sleeve(.878,.058,.07,.233,.069),sleeve(.989,.063,.078,.248,.016),
  sleeve(1.036,.061,.071,.245,-.003),sleeve(1.058,.064,.083,.244,-.006),sleeve(1.086,.059,.074,.243,-.01),
- sleeve(1.13,.066,.081,.235,-.007),sleeve(1.302,.074,.09,.198,0),sleeve(1.364,.069,.083,.17,0),
- sleeve(1.39,.06,.076,.148,0),sleeve(1.407,.025,.048,.119,0),sleeve(1.409,.002,.003,.111,0)],
+ sleeve(1.13,.066,.081,.235,-.007),sleeve(1.302,.069,.09,.189,0),sleeve(1.364,.063,.083,.162,0),
+ sleeve(1.39,.052,.076,.141,0),sleeve(1.407,.025,.048,.119,0),sleeve(1.409,.002,.003,.111,0)],
  '494649',15,32,([x,y,z],a)=>[x+.002*sin(a*5+y),y+.005*cos(3*a+y),z+.003*sin(a*4+y*7)])
 }
 loft([[1.34,.08,.08],[1.431,.065,.067],[1.52,.061,.063,.012]],'946549',14)
@@ -597,7 +530,7 @@ for(let s of [-1,1]){
  loft([[1.535,.002,.004,.017,.082*s],[1.543,.007,.01,.018,.085*s],[1.56,.007,.013,.013,.086*s],[1.578,.008,.014,.009,.088*s],[1.586,.002,.004,.008,.086*s]],'986751',14,16)
 }
 // Knit cuff overlaps temples and ears
-loft([[1.554,.089,.107,.016],[1.569,.098,.119,.016],[1.594,.099,.12,.016],[1.601,.098,.119,.016],[1.605,.093,.113,.016],[1.668,.092,.11,.015],[1.696,.079,.095,.008],[1.727,.05,.058,.001],[1.74,.001,.001,0]],'222332',12,96,
+loft([[1.554,.089,.107,.016],[1.569,.098,.119,.016],[1.594,.099,.12,.016],[1.601,.098,.119,.016],[1.605,.093,.113,.016],[1.668,.092,.11,.015],[1.683,.079,.095,.008],[1.705,.05,.058,.001],[1.715,.001,.001,0]],'222332',12,96,
  ([x,y,z],a,i)=>[x,y+(i<5?.055*Math.max(0,cos(a))**2:0),z])
 // Six identical centres per mote. Vertex shader expands in camera space.
 for(let i=0;i<118;i++){
@@ -739,6 +672,7 @@ window.onkeydown=e=>{
 }
 const locations=new Map()
 function uniform(s){if(!locations.has(s))locations.set(s,gl.getUniformLocation(program,s));return locations.get(s)}
+let headYaw=0
 function frame(ms){
  const dt=Math.min(.05,(ms-last)/1000);last=ms
  let w=Math.round(Math.min(innerWidth*(low?.78:1),low?1280:1920)),h=Math.round(w*innerHeight/innerWidth)
@@ -752,6 +686,8 @@ function frame(ms){
  if(ms-stamp>=700){$('perf').textContent=Math.round(1000*frames/(ms-stamp))+' FPS · '+w+'×'+h;stamp=ms;frames=0}
  }
  elapsed+=dt
+ const targetYaw=ready()?Math.max(-.51,Math.min(.51,Math.atan2(eye[0]+2.12,eye[2]+1.92)-turn)):0
+ headYaw+=(targetYaw-headYaw)*(1-Math.exp(-dt*2.7))
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=dt*1.72/Math.max(1,Math.hypot(f,r))
@@ -772,7 +708,7 @@ function frame(ms){
  light+=(+lamp-light)*dt*8;done+=(+ready()-done)*dt*2
  }
  for(let [name,v] of Object.entries({eye,right:[b,0,a],up:[-a*s,q,b*s],look}))gl.uniform3fv(uniform(name),v)
- for(let [name,v] of Object.entries({aspect:w/h,low:+low,light,done,focus,found,t:elapsed}))gl.uniform1f(uniform(name),v)
+ for(let [name,v] of Object.entries({aspect:w/h,headYaw,low:+low,light,done,focus,found,t:elapsed}))gl.uniform1f(uniform(name),v)
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,verts.length/12)
  requestAnimationFrame(frame)
 }
