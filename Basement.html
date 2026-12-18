@@ -1,8 +1,8 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030505;color:#e3dfd2;font:17px Arial;overflow:hidden}
 canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
-#shade{background:radial-gradient(ellipse,#0000 35%,#0009),repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 3px);pointer-events:none}
+#shade{background:radial-gradient(ellipse,#0000 42%,#06090970);pointer-events:none}
 #panel{display:grid;place-content:center;text-align:center;background:#020606db;cursor:pointer}
 h1{font:normal clamp(40px,6vw,94px) Georgia;letter-spacing:-.04em;margin:24px}
 small{font:13px monospace;letter-spacing:3px;color:#c5ab7d}
@@ -52,29 +52,71 @@ void main(){
  int m=int(k+.5);
  if((m==2&&mod(found,2.)>0.5)||(m==3&&found>1.5))discard;
  vec2 v=abs(n.y)>.6?p.xz:vec2(abs(n.z)>.6?p.x:p.z,p.y);
- float a=noise(v*2.)*.38+noise(v*8.)*.3+noise(v*23.)*.18+noise(v*76.)*.14;
- vec3 base=col*(.66+.6*a);
- if(m==5||m==6){
- base*=.5+a+.27*(hash(floor(v*390.))-.5);
+
+ // Fractured plaster, lime and painted concrete
+ float broad=noise(v*1.72);
+ vec2 warped=v+vec2(noise(v*4.),noise(v*5.1+23.))*.067;
+ float chips=noise(warped*5.3)*.51+noise(v*19.)*.24+noise(v*47.)*.16+noise(v*112.)*.09;
+ float grain=noise(v*175.);
+ float a=.47*broad+.43*chips+.1*grain;
+ vec3 base=col*(.76+.46*a);
+ if(m==5||m==6||m==8){
+ float foot=exp(-max(0.,p.y)*3.);
+ float edge=.72*chips+.28*noise(warped*2.7)+.21*(broad-.5)-.113*foot;
+ float dust=.88+.16*(grain-.5)+.32*(chips-.5)+.21*broad;
+ if(m==5||m==8){
+ float paint=1.-smoothstep(1.34,1.35,p.y+.025*(chips-.5)+.021*(broad-.5));
+ base=m==8?col:mix(vec3(.74,.698,.61),vec3(.104,.336,.301),paint);
+ float threshold=m==8?.21:mix(.232,.334,paint);
+ vec3 stone=mix(vec3(.435,.365,.325),vec3(.76,.696,.61),smoothstep(threshold-.15,threshold,edge));
+ base=mix(stone,base,smoothstep(threshold,threshold+.016,edge));
+ base*=1.-.44*exp(-abs(edge-threshold-.021)*107.);
+ base*=1.-.35*foot-.24*exp(-abs(2.7-p.y)*6.);
  if(m==5){
- base=p.y<1.38+.015*(a-.5)?vec3(.113,.39,.357):vec3(.73,.69,.61);
- if(a<.32+.17*exp(-p.y*3.))base=vec3(.48,.4,.32);
- base*=.25+1.32*a+.3*hash(floor(v*370.));
- base*=.72+.35*smoothstep(.0,.32,min(p.y,2.7-p.y));
- base*=1.-.26*noise(vec2(v.x*34.,v.y*1.8));
+ 
+ float seam=abs(n.x)>.6?3.-abs(p.z):3.-abs(p.x);
+ base*=.59+.41*smoothstep(-.04,.47,seam);
+ if(p.z< -2.985){
+ vec2 win=abs(p.xy-vec2(0,1.94))-vec2(.6,.4);
+ base*=.55+.45*smoothstep(-.02,.115,max(win.x,win.y));
+ base*=1.-.32*exp(-abs(p.y-.116)*16.);
+ }
+ if(p.x>2.98)base*=1.-.48*exp(-abs(p.y-.988)*7.)*(1.-smoothstep(.48,.81,abs(p.z+1.97)));
+ }
+ }else{
+ base*=.85+.24*broad;
+ if(p.y<.03){
+ float crack=abs(noise(warped*1.9)+.18*noise(v*9.)-.51);
+ base*=1.-.31*(1.-smoothstep(.0,.012,crack))*smoothstep(.42,.7,broad);
+ base*=1.-.52*exp(-length((p.xz-vec2(.18,-1.96))*vec2(1.4,2.7)));
  }}
+ base*=dust;
+ }
  if(m==2)base=texture(portrait,st).rgb;
  vec3 l=vec3(0,2.12,-.1)-p;
  float atten=(.34+.85*max(0.,dot(n,normalize(l))))/(1.+dot(l,l)*.42);
- vec3 h=vec3(3.1,1.8,1.6)-p;
- vec3 lit=vec3(.16,.21,.26)+vec3(.54,.77,1.)*3.4/(1.+dot(h,h)*.6);
- lit+=vec3(1.,.76,.49)*atten*light*1.94+vec3(.33,.26,.18)*done;
+
+ vec3 h=vec3(3.35,2.18,1.5)-p;
+ vec3 lit=vec3(.185,.222,.25)+vec3(.51,.68,.78)*2.1/(2.4+dot(h,h)*.61);
+ lit+=vec3(1.,.809,.61)*atten*light*1.64+vec3(.31,.28,.218)*done;
+ float sky=length((p-vec3(0,1.82,-2.81))*vec3(.9,.65,.82));
+ lit+=vec3(.09,.144,.19)*exp(-sky*1.35);
  float dist=distance(eye,p);
  if(m==6&&p.y<.03){
  lit*=.48+.52*smoothstep(0.,.48,min(3.-abs(p.x),3.-abs(p.z)));
  lit*=.33+.67*smoothstep(.04,.58,length((p.xz-vec2(-2.12,-1.92))*vec2(1.,1.4)));
  }
  vec3 rgb=base*lit;
+ vec3 ray=normalize(p-eye);
+ float cone=dot(l+ p-eye,ray);
+ if(cone>0.&&cone<dist+.1){
+ float radial=length(eye+cone*ray-vec3(0,2.145,-.1));
+ rgb+=vec3(.68,.47,.23)*light*(.56*exp(-radial*9.)+.085*exp(-radial*2.));
+ }
+ if(m==6&&p.y<.03){
+ float sheen=pow(max(0.,dot(reflect(ray,vec3(0,1,0)),normalize(l))),14.);
+ rgb+=vec3(.21,.164,.1)*sheen*light*smoothstep(.35,.68,a);
+ }
  if(m==4)rgb*=.29+1.12*done;
  if(m==1)rgb+=vec3(1.7,1.3,.73)*light+.09;
  if(m==2||m==3)rgb+=base*.29;
@@ -82,7 +124,13 @@ void main(){
  if(m>=1&&m<=4&&dist<2.&&(m!=1||light<.5)&&(m!=4||done>.5))
  rgb+=vec3(.95,.83,.57)*(.07+.14*(1.-step(.4,abs(k-focus))));
  rgb=mix(rgb,vec3(.055,.078,.09),smoothstep(2.,11.,dist)*.65);
- rgb+=(hash(gl_FragCoord.xy+floor(t*18.))-.5)*.045;
+ if(p.z>3.01){
+ float mist=noise(p.xy*1.36+vec2(t*.079,t*.033)+p.z*.33)*.16+noise(p.xy*2.7-t*.052)*.06;
+ float fog=1.-exp(-(p.z-3.)*(.54+mist));
+ rgb=mix(rgb,vec3(.43,.505,.53)*(.65+.4*mist+.24*p.y+.19*light),fog);
+ }
+ rgb=rgb/(1.+.28*rgb);
+ rgb+=(hash(gl_FragCoord.xy+floor(t*18.))-.5)*.009;
  outColor=vec4(rgb,1.);
 }`)
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
@@ -96,7 +144,7 @@ function tri(a,b,d,color,k,uv=[[0,1],[1,1],[1,0]]){
 function quad(a,b,d,e,color,k){tri(a,b,d,color,k);tri(a,d,e,color,k,[[0,1],[1,0],[0,0]])}
 function box(x,y,z,w,h,d,color,k=0){
  let pts=Array.from({length:8},(_,i)=>[x+(i&1?w:-w)/2,y+(i&2?h:-h)/2,z+(i&4?d:-d)/2])
- for(let face of ['4576','1032','0264','5137','6732','0154'])quad(...[...face].map(i=>pts[i]),color,k)
+ for(let face of ['4576','1023','0264','5137','6732','0154'])quad(...[...face].map(i=>pts[i]),color,k)
 }
 function ball(x,y,z,w,h,d,color,k=0){
  function point(i,j){let a=i*Math.PI/7,b=j*Math.PI/7;return [x+w*sin(a)*cos(b),y+h*cos(a),z+d*sin(a)*sin(b)]}
@@ -104,32 +152,91 @@ function ball(x,y,z,w,h,d,color,k=0){
 }
 // Walls, corridor and entry
 const wall=(x,z,w,d)=>box(x,1.35,z,w,2.7,d,'ffffff',5)
-wall(0,-3.06,6.2,.12);wall(-3.06,0,.12,6);wall(0,3.06,6.2,.12)
-wall(3.06,-1.1,.12,3.8);wall(3.06,2.6,.12,.8);wall(4.5,1.5,.1,3.2)
-wall(3.75,.8,1.5,.1);wall(3.75,2.95,1.5,.1)
-box(3,2.45,1.5,.22,.5,1.4,'777565',5)
-box(.75,-.06,0,7.6,.12,6.2,'706155',6);box(.75,2.76,0,7.6,.12,6.2,'978e80',6)
-box(4.35,2.22,1.5,.08,.14,1,'c6d9da',7)
-for(let x of [-2.83,2.83])box(x,2.57,0,.34,.25,6,'817971',6)
-function door(x,z){
- box(x,1.06,z,1.25,2.12,.1,'292727');box(x,1.02,z+.06,1.07,2.04,.08,'24524a')
- for(let dx of [-.24,.24])for(let y of [.5,1.48])box(x+dx,y,z+.12,.395,.85,.045,'21463e')
- ball(x-.39,1,z+.19,.05,.05,.05,'9b784a')
+wall(0,-3.06,6.2,.12);wall(-3.06,0,.12,6);
+wall(3.06,0,.12,6)
+box(0,-.06,0,6.1,.12,6.1,'71645b',6);box(0,2.76,0,6.1,.12,6.1,'a09a8d',6)
+// Rounded ceiling haunches
+for(let sign of [-1,1]){
+ function edge(i,z){let a=i*Math.PI/44;return [sign*(2.31+.69*cos(a)),2.3+.395*sin(a),z]}
+ for(let i=0;i<22;i++)quad(edge(i,-3),edge(i,3),edge(i+1,3),edge(i+1,-3),'928a7d',6)
 }
-door(2.22,-2.91)
+// Right hand door, recessed panels, lintel and handle
+box(2.97,1.08,1.5,.075,2.16,1.34,'211e19')
+box(2.918,1.025,1.5,.045,2.05,1.11,'18312d',8)
+for(let z of [.88,2.12])box(2.89,1.07,z,.17,2.14,.11,'28493e',8)
+box(2.89,2.126,1.5,.17,.12,1.35,'274236',8)
+for(let z of [1.01,1.5,1.99])box(2.864,1.025,z,.088,2.05,.094,'305346',8)
+for(let y of [.09,.89,1.99])box(2.862,y,1.5,.092,.146,1.08,'294d44',8)
+for(let z of [1.255,1.745])for(let [y,h] of [[.49,.586],[1.44,.9]]){
+ box(2.884,y,z,.045,h,.36,'2e5045',8)
+ box(2.858,y,z,.015,h-.06,.301,'23483e',8)
+}
+box(2.79,1.03,1.975,.04,.22,.076,'483b2d')
+box(2.739,1.065,1.922,.069,.036,.166,'927959')
+box(2.905,2.242,1.5,.13,.06,1.18,'625b50')
+box(2.85,2.228,1.5,.068,.035,1.08,'849394',7)
 box(0,1.98,-2.96,1.18,.79,.07,'3c3027');box(0,1.98,-2.91,1,.65,.045,'10191e')
 box(0,1.98,-2.87,.05,.65,.05,'584633');box(0,1.57,-2.85,1.27,.09,.3,'787167')
 for(let y of [.16,.26,2.48]){
  box(0,y,-2.91,5.95,.058,.06,'6a4536');box(-2.93,y,0,.064,.06,6,'634736')
  for(let x of [-2,-.4,1.2,2.6])box(x,y,-2.91,.042,.08,.08,'383332')
 }
-for(let dx of [-.73,.73])box(dx,1.05,2.89,.16,2.1,.2,'153f39')
-box(0,1.04,2.96,1.32,2.08,.04,'101719')
-for(let i=0;i<20;i++){
- let a=Math.PI*i/20;box(.71*cos(a),1.96+.48*sin(a),2.88,.18,.18,.21,'21574c')
+
+// Arch cut through the rear wall, with a second passage behind it
+for(let side of [-1,1]){
+ wall(side*1.84,3.06,2.32,.12)
+ box(side*.747,.905,2.966,.14,1.81,.18,'204940',8)
+ wall(side*.89,5,.16,4)
 }
-for(let y of [.18,.52,.86])box(0,y,2.78,1.25,.04,.32,'785837')
-for(let i=0;i<66;i++)ball(.23+sin(i*65)*.78,.025,-1.94+cos(i*33)*.46,.035+.064*(i%3),.032+i%5*.014,.067,i%2?'774939':'696056')
+wall(0,7,2,.1)
+for(let y of [-.056,2.744])box(0,y,5,1.9,.12,4,'7a726a',6)
+for(let i=0;i<48;i++){
+ function arch(j,r,z){let a=j*Math.PI/48;return [r*cos(a),1.81+r*sin(a),z]}
+ let a=arch(i,.68,2.87),b=arch(i+1,.68,2.87)
+ quad(a,b,arch(i+1,.816,2.87),arch(i,.816,2.87),'21483f',8)
+ quad(a,b,arch(i+1,.68,3.14),arch(i,.68,3.14),'17332f',8)
+ let u=arch(i,.68,3),v=arch(i+1,.68,3)
+ quad(u,v,[v[0],2.71,3],[u[0],2.71,3],'ffffff',5)
+}
+// Wiring and hardware
+function wire(path,r,col,segments=32){
+ for(let i=0;i<segments;i++){
+ let a=path(i/segments),b=path((i+1)/segments)
+ let [x,y,z]=b.map((q,j)=>q-a[j]),d=Math.hypot(x,y,z),l=Math.hypot(x,y)||1
+ let u=x||y?[-y/l,x/l,0]:[1,0,0],v=x||y?[-z*x/d/l,-z*y/d/l,l/d]:[0,1,0]
+ function rim(p,j){return p.map((q,k)=>q+r*(u[k]*cos(j*Math.PI/4)+v[k]*sin(j*Math.PI/4)))}
+ for(let j=0;j<8;j++)quad(rim(a,j),rim(b,j),rim(b,j+1),rim(a,j+1),col,0)
+ }}
+wire(t=>[-2.92+5.86*t,2.36-.192*sin(2*Math.PI*t)**2,-2.94],.012,'272220')
+wire(t=>[-2.92+5.86*t,2.37-.12*sin(2*Math.PI*t)**2,-2.92],.007,'534737')
+wire(t=>[-2.92,2.3-.26*sin(Math.PI*t),-2.94+5.88*t],.014,'332e27')
+wire(t=>[-2.92*t,2.676-.078*sin(Math.PI*t)-.46*t**7,-.1-.58*t],.013,'27211e')
+for(let x of [-2.64,-2.48]){
+ wire(t=>[x,2.68-.71*t,-2.79],.043,'584d42',1)
+ for(let y of [2.03,2.39])box(x,y,-2.79,.105,.052,.11,'403932')
+}
+box(-2.575,1.953,-2.86,.39,.066,.26,'56483c')
+box(-1.88,2.21,-2.94,.145,.16,.09,'594d41')
+wire(t=>[-1.88+.018*sin(6*t),2.16-.93*t,-2.945],.01,'282722')
+box(-1.88,1.23,-2.93,.085,.12,.064,'b4a58c')
+box(-1.88,1.23,-2.89,.045,.072,.02,'7c705d')
+wire(t=>[-2.947,1.32+.234*cos(6.28*t),.6+.189*sin(6.28*t)],.025,'725940',48)
+// Rubble, peeling plaster, scraps
+let seed=518
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function chip(x,z,r,h,color){
+ let a=rand()*6.28,w=.36+rand()*.36
+ function point(i,y){let u=i%3?r:-r,v=i<2?r*w:-r*w;return [x+u*cos(a)-v*sin(a),y,z+v*cos(a)+u*sin(a)]}
+ let top=[0,1,2,3].map(i=>point(i,h*(.65+rand()*.35)))
+ quad(...top,color,0)
+ for(let i=0;i<4;i++){let j=(i+1)%4;quad(point(i,.001),point(j,.001),top[j],top[i],color,0)}
+}
+for(let i=0;i<125;i++){
+ let pile=i<53,x=pile?.16+(rand()-rand())*1.02:rand()*5.6-2.8,z=pile?-1.98+(rand()-rand())*.64:(i%3?-2.76+rand()*.42:rand()*5.3-2.65)
+ let brick=i<14
+ chip(x,z,brick?.096+rand()*.1:.015+rand()*.053,brick?.07+rand()*.085:.005+rand()*.023,brick?['844b39','65372c','965742'][i%3]:['98907f','a79a87','615b51','645349'][i%4])
+}
+for(let [x,z] of [[-1.6,-2.32],[2,-1.65],[-2.43,.34]])chip(x,z,.122,.009,'b4a88c')
 // Props
 box(0,2.49,-.1,.017,.43,.017,'211e1a');box(0,2.26,-.1,.073,.12,.073,'372920')
 ball(0,2.145,-.1,.078,.092,.078,'b6b29f',1)
@@ -215,7 +322,7 @@ window.onkeydown=e=>{
 const uniform=s=>gl.getUniformLocation(program,s)
 function frame(ms){
  const dt=Math.min(.05,(ms-last)/1000);last=ms
- let w=Math.min(innerWidth,1440),h=Math.round(w*innerHeight/innerWidth)
+ let w=Math.min(innerWidth,1920),h=Math.round(w*innerHeight/innerWidth)
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}
  let a=sin(yaw),b=cos(yaw),s=sin(pitch),q=cos(pitch),look=[a*q,s,-b*q]
  if(mode==='play'){
