@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.3</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.4</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030505;color:#e3dfd2;font:17px Arial;overflow:hidden}
 canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
@@ -32,10 +32,14 @@ layout(location=2) in vec3 color;
 layout(location=3) in float kind;
 layout(location=4) in vec2 uv;
 uniform vec3 eye,right,up,look;
-uniform float aspect;
+uniform float aspect,t;
 out vec3 p,n,col;out float k;out vec2 st;
 void main(){
  p=pos;n=norm;col=color;k=kind;st=uv;
+ if(kind==4.||kind==9.||kind==12.){
+ float breathe=sin(t*1.52)*smoothstep(.85,1.48,p.y);
+ p.y+=.004*breathe;p.z+=.002*breathe;
+ }
  vec3 d=p-eye;float z=dot(d,look);
  gl_Position=vec4(dot(d,right)*1.48/aspect,dot(d,up)*1.48,z*1.004-.071,z);
 }`)
@@ -121,12 +125,30 @@ void main(){
  float sheen=pow(max(0.,dot(reflect(ray,vec3(0,1,0)),normalize(l))),14.);
  rgb+=vec3(.21,.164,.1)*sheen*light*smoothstep(.35,.68,a);
  }
- if(m==4)rgb*=.32+1.37*done;
+ if(m==4||m==12){
+ vec3 key=normalize(vec3(.74,.52,.45));
+ float diffuse=.57+.55*max(0.,dot(n,key));
+ rgb=col*diffuse*(.09+done*.97)*(.93+.12*grain);
+ if(m==12){
+ float rib=sin(atan(p.x+2.12,p.z+1.92)*91.);
+ rgb*=.86+.11*rib+.14*grain;
+ }
+ }
  if(m==9){
+ vec3 N=normalize(n);
  vec3 pic=texture(portrait,st).rgb;
  float lum=dot(pic,vec3(.299,.587,.114));
- vec3 skin=mix(vec3(lum)*vec3(1.,.806,.66),pic*vec3(.92,.9,.68),.34);
- rgb=skin*(.048+done*(.58+.23*max(0.,n.z)+lit*.19))*(.89+.08*n.y);
+ float blend=smoothstep(.31,.76,col.r)*(1.-smoothstep(.568,.612,st.y));
+ vec3 flesh=vec3(.69,.493,.385);
+ vec3 skin=mix(flesh,vec3(1.,.775,.641)*clamp((lum-.58)*1.24+.64,.12,.88),blend);
+ skin*=1.-.18*exp(-pow(abs(st.y-.36)*140.,2.))*smoothstep(.028,.055,abs(st.x-.478))*(1.-smoothstep(.16,.19,abs(st.x-.478)));
+ vec3 key=normalize(vec3(.81,.52,.31));
+ float direct=max(0.,dot(N,key));
+ float rim=max(0.,dot(N,normalize(vec3(-.84,.36,-.24))));
+ float brow=1.-.31*smoothstep(1.59,1.625,p.y);
+ float chin=.61+.39*smoothstep(1.456,1.507,p.y);
+ vec3 shine=vec3(.066)*pow(max(0.,dot(N,normalize(key+normalize(eye-p)))),24.);
+ rgb=(skin*(vec3(.45,.469,.487)+vec3(.68,.62,.56)*direct+vec3(.19,.235,.29)*rim)+shine)*brow*chin*(.067+.95*done);
  }
  if(m==1)rgb+=vec3(1.7,1.3,.73)*light+.09;
  if(m==2||m==3)rgb+=base*.29;
@@ -295,10 +317,14 @@ box(2.68,1.18,-1.92,.17,.066,.24,'e4cfa7',3);box(2.68,1.216,-1.92,.15,.01,.215,'
 box(2.593,1.18,-1.92,.005,.043,.19,"90251b",3)
 for(let i=-2;i<=2;i++)box(2.68,1.222,-1.92+i*.035,.12,.003,.006,'f4c98f',3)
 
-// Tapered coat, trousers and hood. The front of the head samples the portrait.
+// The same local frame drives the pose, the clothing and the head.
 const turn=.34
-function pep(x,y,z){return [-2.12+x*cos(turn)+z*sin(turn),y,-1.92+z*cos(turn)-x*sin(turn)]}
-function suit(rows,color,k=4,count=18){
+function pep(x,y,z){
+ let lean=Math.max(0,Math.min(1,(y-.38)/1.07))
+ x+=.034*(1-lean);z+=.032*Math.max(0,y-1.08);y-=.061*x*lean
+ return [-2.12+x*cos(turn)+z*sin(turn),y,-1.92+z*cos(turn)-x*sin(turn)]
+}
+function suit(rows,color,k=4,count=24){
  function at(i,j){
  let [y,w,d,z=0,x=0]=rows[i],a=2*Math.PI*j/count
  return pep(x+w*sin(a),y,z+d*cos(a))
@@ -306,34 +332,59 @@ function suit(rows,color,k=4,count=18){
  for(let i=1;i<rows.length;i++)for(let j=0;j<count;j++)
  quad(at(i-1,j),at(i-1,j+1),at(i,j+1),at(i,j),color,k)
 }
-for(let side of [-1,1]){
- let x=side*.113
- suit([[.05,.076,.124,0,x],[.21,.074,.086,0,x],[.245,.085,.097,0,x],[.48,.078,.099,.009,x],[.85,.108,.124,0,x]],'28282b')
- suit([[.012,.094,.157,.052,x],[.049,.095,.16,.052,x],[.096,.089,.148,.048,x],[.153,.076,.088,-.01,x]],'191819')
- suit([[.825,.056,.073,.064,side*.269],[.87,.07,.084,.057,side*.27],[1.09,.075,.09,-.019,side*.285],[1.128,.085,.096,-.015,side*.281],[1.35,.094,.114,0,side*.222],[1.416,.052,.084,0,side*.21],[1.45,.002,.003,0,side*.186]],'46454a')
- ball(...pep(side*.267,.786,.077),.045,.084,.058,'866351',4)
+for(let s of [-1,1]){
+ let x=s*.112,z=s*.058
+ suit([[.073,.063,.069,z,x],[.18,.067,.078,z,x],[.207,.073,.082,z,x],[.23,.066,.081,z,x],[.46,.071,.084,z*.7+.02,x],[.49,.077,.089,z*.7+.024,x],[.54,.076,.085,z*.67,x],[.85,.103,.105,0,s*.09]],'26262a')
+ suit([[.012,.001,.001,z,x],[.012,.079,.153,z+.04,x],[.04,.08,.154,z+.04,x],[.05,.076,.148,z+.04,x],[.081,.075,.141,z+.04,x],[.131,.077,.089,z,x],[.134,.003,.003,z,x]],'161518')
+ suit([[.81,.049,.058,.095,s*.233],[.84,.054,.064,.09,s*.235],[.86,.05,.058,.084,s*.235],[1.025,.067,.068,.012,s*.254],[1.055,.071,.079,.01,s*.252],[1.075,.064,.07,.01,s*.253],[1.105,.068,.081,-.007,s*.253],[1.136,.064,.074,-.012,s*.25],[1.336,.074,.097,-.008,s*.202],[1.381,.064,.08,0,s*.181],[1.403,.028,.05,0,s*.159],[1.411,.001,.003,0,s*.15]],'39383b')
+ ball(...pep(s*.232,.776,.111),.033,.061,.039,'926851',4)
+ for(let j=0;j<4;j++)ball(...pep(s*.236,.731+.004*j,.092+j*.015),.013,.034,.011,'88604a',4)
+ ball(...pep(s*.215,.774,.144),.015,.035,.017,'9b7259',4)
 }
-suit([[.59,.257,.176],[.648,.254,.175],[1.02,.216,.159],[1.28,.248,.17],[1.389,.262,.15],[1.461,.136,.132],[1.487,.073,.067]],'49474a')
-suit([[1.317,.121,.181],[1.437,.162,.169],[1.511,.146,.119],[1.562,.11,.11]],'232329')
-for(let side of [-1,1]){
- let lapel=(x,y,z)=>pep(side*x,y,z)
- quad(lapel(.002,1.11,.178),lapel(.167,1.344,.135),lapel(.089,1.37,.166),lapel(.12,1.469,.128),'636066',4)
- quad(lapel(.002,1.11,.178),lapel(.12,1.469,.128),lapel(.112,1.496,.104),lapel(.03,1.36,.184),'59555b',4)
+suit([[.63,.222,.148],[.644,.223,.149],[.81,.211,.144],[1,.184,.128],[1.04,.185,.134],[1.087,.182,.128],[1.28,.215,.149],[1.357,.224,.128],[1.407,.184,.112],[1.44,.104,.091],[1.45,.071,.068]],'403e40')
+suit([[1.33,.074,.068],[1.433,.064,.064],[1.514,.061,.068,.012],[1.55,.057,.061,.015]],'90614e')
+suit([[1.104,.004,.004,.14],[1.21,.063,.035,.126],[1.28,.083,.05,.115],[1.349,.109,.068,.096],[1.398,.12,.099,.034],[1.435,.128,.126],[1.446,.103,.105,-.012],[1.45,.07,.071]],'222226')
+for(let s of [-1,1]){
+ let pt=(x,y,z)=>pep(s*x,y,z)
+ quad(pt(.003,1.08,.14),pt(.139,1.303,.123),pt(.108,1.327,.137),pt(.081,1.359,.149),'504c4d',4)
+ quad(pt(.081,1.359,.149),pt(.15,1.348,.107),pt(.105,1.442,.077),pt(.061,1.417,.12),'484549',4)
+ quad(pt(.076,.847,.146),pt(.176,.93,.091),pt(.176,.953,.091),pt(.076,.873,.146),'2a292c',4)
 }
-for(let y of [.728,.889,1.05,1.21])ball(...pep(.017,y,.175),.013,.013,.012,'19191b',4)
-suit([[1.418,.077,.102],[1.55,.139,.129,-.013],[1.703,.136,.124,-.01],[1.757,.105,.1]],'28262a')
-suit([[1.661,.136,.149,.006],[1.669,.147,.152,.006],[1.71,.144,.147,.006],[1.72,.133,.136],[1.779,.109,.114],[1.813,.052,.059],[1.825,.002,.002]],'292934',4,28)
-// y, half width, depth, source pixel y, source half width
-const profile=[[1.432,.042,.116,726,66],[1.448,.073,.136,690,112],[1.499,.095,.139,604,150],[1.536,.107,.144,550,166],[1.589,.11,.141,441,171],[1.634,.107,.132,352,161],[1.684,.099,.126,270,144]]
-function face(i,j){
- let [y,w,d,py,pw]=profile[i],a=(j/20-.5)*Math.PI,u=sin(a)
- let nose=[0,0,.002,.024,.009,0,0][i]*Math.exp(-u*u*23)
- return [pep(w*u,y,.019+d*cos(a)+nose),[(327+pw*u)/684,(py-u*12)/1216]]
+wire(t=>pep(0,1.115+.28*t,.15+.019*sin(2.57*t)),.0035,'8b847a',6)
+for(let [y,z] of [[.704,.148],[.836,.145],[.969,.134],[1.102,.135]])ball(...pep(.015,y,z),.012,.012,.008,'171719',4)
+// Continuous skull. Cross sections in millimetres: height, radius, front, back, portrait row.
+const rings=[[1459,8,79,63,742],[1465,29,101,39,722],[1477,48,108,5,699],[1492,62,107,-31,660],[1508,70,105,-58,609],[1520,75,107,-74,582],[1534,79,108,-83,546],[1551,84,108,-89,507],[1569,86,106,-93,464],[1578,86,106,-95,439],[1593,85,109,-96,401],[1606,84,109,-96,371],[1628,84,105,-91,316],[1654,82,99,-81,260],[1680,69,76,-65,210],[1700,28,46,-28,165],[1704,1,16,14,140]]
+function pointHead(y,a){
+ let i=1;while(i<rings.length-1&&rings[i][0]<y)i++
+ const b=rings[i],c=rings[i-1],f=(y-c[0])/(b[0]-c[0])
+ let [,w,front,back,py]=c.map((v,j)=>v+f*(b[j]-v))
+ let x=w*sin(a),X=Math.abs(x),z=(front+back+(front-back)*cos(a))/2
+ function g(u,v,h,d){return Math.exp(-(((X-u)/h)**2+((y-v)/d)**2))}
+ if(cos(a)>0){
+  z+= (12*g(0,1556,12,34)+14*g(0,1539,15,12)+8*g(14,1535,8,7)
+    -9*g(33,1578,19,12)+6*g(33,1577,11,5)+6*g(32,1595,25,8)
+    +7*g(49,1558,23,17)+4*g(0,1512,29,12)-3*g(0,1494,21,6)
+    +4*g(0,1478,22,10)-4*g(32,1511,5,11))*Math.min(1,cos(a)*3)
+ }
+ return [pep(x*.001,y*.001,z*.001+.015),[(327+2.29*x)/684,(py-.089*x)/1216],cos(a)]
 }
-for(let i=0;i<profile.length-1;i++)for(let j=0;j<20;j++){
- let a=face(i,j),b=face(i,j+1),c=face(i+1,j+1),d=face(i+1,j)
- for(let [u,v,w] of [[a,b,c],[a,c,d]])tri(u[0],v[0],w[0],'ffffff',9,[u[1],v[1],w[1]])
+function vertex(y,a){
+ let [p,uv,fade]=pointHead(y,a),diff=(q,r)=>q[0].map((v,i)=>v-r[0][i])
+ let [x,b,z]=diff(pointHead(y,a+.035),pointHead(y,a-.035)),[u,v,w]=diff(pointHead(y+2,a),pointHead(y-2,a))
+ let n=[b*w-z*v,z*u-x*w,x*v-b*u],l=Math.hypot(...n)||1
+ return [...p,...n.map(q=>q/l),fade,0,0,9,...uv]
 }
+let lastRing
+for(let i=0;i<=70;i++){
+ let row=Array.from({length:89},(_,j)=>vertex(1459+245*i/70,(j-44)*Math.PI/44))
+ if(i)for(let j=0;j<88;j++)verts.push(...lastRing[j],...lastRing[j+1],...row[j+1],...lastRing[j],...row[j+1],...row[j])
+ lastRing=row
+}
+for(let s of [-1,1]){
+ ball(...pep(s*.085,1.555,.014),.014,.033,.019,'ae8065',4)
+ ball(...pep(s*.092,1.555,.017),.008,.021,.013,'734d3c',4)
+}
+suit([[1.611,.084,.103,.019],[1.618,.091,.109,.019],[1.622,.096,.116,.019],[1.661,.097,.115,.019],[1.666,.092,.11,.019],[1.686,.089,.104,.012],[1.714,.073,.087,.005],[1.737,.04,.051,-.002],[1.745,.001,.001,-.004]],'272634',12,44)
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW)
 ;[3,3,3,1,2].forEach((size,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,[0,12,24,36,40][i])})
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
@@ -359,7 +410,7 @@ function play(){mode='play';panel.style.display='none';$('hud').hidden=false}
 function pause(){if(['start','pause','end'].includes(mode))return;ctx?.suspend();overlay('pause','<small>ПАУЗА</small><h1>Подвал</h1>Нажми, чтобы продолжить')}
 function polaroid(){
  return `<rect x="7" y="10" width="370" height="424" fill="#24150b" opacity=".34"/>
- <path d="M0 0H370V424H0Z" fill="#faf6ea" stroke="#cfc3ac"/>
+ <path d="M0 0H370V424H0Z" fill="#cfc4aa" stroke="#cfc3ac"/>
  <svg x="14" y="14" width="342" height="326" viewBox="0 0 684 652"><image href="${photo}" xlink:href="${photo}" y="-110" width="684" height="1216"/></svg>
  <g text-anchor="middle" fill="#242b35" font-size="19" font-family="Caveat, Comic Sans MS, cursive" font-style="italic">
  <text x="185" y="373">${caption.split(' самые')[0]} самые</text>
@@ -368,11 +419,13 @@ function polaroid(){
 function book(){
  let dots='',seed=1
  const r=()=>((seed=seed*16807%2147483647)/2147483647)
- for(let i=0;i<420;i++)dots+='<circle cx="'+Math.floor(43+r()*1010)+'" cy="'+Math.floor(50+r()*536)+'" r="'+(.35+r()**5*2.7).toFixed(2)+'"/>'
- return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1100 666" width="1100" height="666" class="journal" font-family="Georgia, serif" fill="#3c2a23">
+ for(let i=0;i<820;i++)dots+='<circle cx="'+Math.floor(43+r()*1010)+'" cy="'+Math.floor(50+r()*536)+'" r="'+(.35+r()**5*2.7).toFixed(2)+'"/>'
+ return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1100 666" width="1100" height="666" class="journal" font-family="Georgia, serif" fill="#241a13">
  <defs>
- <linearGradient id="spine"><stop stop-color="#6f4219" stop-opacity=".47"/><stop offset=".045" stop-color="#fff3cd" stop-opacity=".05"/><stop offset=".39" stop-color="#ffffe9" stop-opacity=".21"/><stop offset=".485" stop-color="#6c3e1d" stop-opacity=".36"/><stop offset=".5" stop-color="#301808" stop-opacity=".88"/><stop offset=".516" stop-color="#6b4026" stop-opacity=".36"/><stop offset=".62" stop-color="#fff6de" stop-opacity=".2"/><stop offset=".94" stop-color="#fff6cd" stop-opacity=".05"/><stop offset="1" stop-color="#693715" stop-opacity=".5"/></linearGradient>
- <radialGradient id="paper" r=".68"><stop stop-color="#f6e8be"/><stop offset=".75" stop-color="#dbc48e"/><stop offset="1" stop-color="#a97140"/></radialGradient>
+ <linearGradient id="spine"><stop stop-color="#6f4219" stop-opacity=".47"/><stop offset=".045" stop-color="#a69677" stop-opacity=".05"/><stop offset=".39" stop-color="#d0b98e" stop-opacity=".21"/><stop offset=".485" stop-color="#6c3e1d" stop-opacity=".36"/><stop offset=".5" stop-color="#301808" stop-opacity=".88"/><stop offset=".516" stop-color="#6b4026" stop-opacity=".36"/><stop offset=".62" stop-color="#b6a07c" stop-opacity=".2"/><stop offset=".94" stop-color="#fff6cd" stop-opacity=".05"/><stop offset="1" stop-color="#693715" stop-opacity=".5"/></linearGradient>
+ <radialGradient id="paper" r=".68"><stop stop-color="#c3af86"/><stop offset=".75" stop-color="#a18a62"/><stop offset="1" stop-color="#604329"/></radialGradient>
+ <radialGradient id="stain"><stop stop-color="#29190b" stop-opacity="0"/><stop offset=".62" stop-color="#29190b" stop-opacity=".04"/><stop offset="1" stop-color="#1b1108" stop-opacity=".57"/></radialGradient>
+ <filter id="smudge"><feTurbulence baseFrequency=".022 .036" numOctaves="5" seed="12"/><feColorMatrix values="0 0 0 0 .11 0 0 0 0 .073 0 0 0 0 .035 2 0 0 0 -.83"/></filter>
  <filter id="fibers"><feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
  <path id="pages" d="M41 54Q240 13 490 36L550 56Q660 10 1057 46L1061 209L1057 218L1062 230L1059 584Q715 557 550 606Q446 564 42 591L44 395L49 386L42 380Z"/>
  <clipPath id="cut"><use xlink:href="#pages"/></clipPath>
@@ -382,7 +435,7 @@ function book(){
  <use xlink:href="#pages" fill="#bb915b" stroke="#715231" stroke-width="4" transform="translate(0 13)"/>
  <use xlink:href="#pages" fill="#ddc59b" stroke="#896741" stroke-width="3" transform="translate(0 7)"/>
  <use xlink:href="#pages" fill="url(#paper)"/><use xlink:href="#pages" fill="url(#spine)"/>
- <g clip-path="url(#cut)"><rect width="1100" height="630" filter="url(#fibers)" opacity=".235"/>
+ <g clip-path="url(#cut)"><rect width="1100" height="630" filter="url(#fibers)" opacity=".32"/>
  <g fill="#67360e" opacity=".22">${dots}</g>
  <g stroke="#914d23" opacity=".18" fill="none"><circle cx="976" cy="452" r="94" stroke-width="7" stroke-dasharray="262 13 93 9"/><circle cx="971" cy="451" r="89" stroke-width="2"/><circle cx="92" cy="150" r="56" stroke-width="6"/></g></g>
  <path d="M932 31L996 36L989 122L961 101L926 116Z" fill="#812f24"/>
@@ -395,12 +448,12 @@ function book(){
  <g transform="translate(810,274)">
  ${found&2?`<g transform="rotate(-16) translate(-140 -117)">
  <rect x="6" y="13" width="169" height="237" rx="10" fill="#493224" opacity=".4"/>
- <rect width="169" height="237" rx="10" fill="#fbf0d7" stroke="#68473a" stroke-width="2"/>
+ <rect width="169" height="237" rx="10" fill="#bcaf91" stroke="#68473a" stroke-width="2"/>
  <rect x="9" y="9" width="151" height="219" rx="6" fill="url(#back)"/>
  <circle cx="84" cy="118" r="45" fill="#8d352b" stroke="#f1dfb7" stroke-width="4"/><text x="84" y="138" font-size="61" fill="#f3deb1" text-anchor="middle">♠</text></g>
  <g transform="rotate(12) translate(-24 -130)">
  <rect x="6" y="9" width="167" height="237" rx="10" fill="#442814" opacity=".4"/>
- <rect width="167" height="237" rx="10" fill="#f9f1dc" stroke="#4b392f" stroke-width="2"/>
+ <rect width="167" height="237" rx="10" fill="#c7b89b" stroke="#4b392f" stroke-width="2"/>
  <rect x="8" y="8" width="151" height="221" rx="5" fill="none" stroke="#954536"/>
  <text x="84" y="38" font-weight="bold" font-size="20" letter-spacing="3" text-anchor="middle">JOKER</text>
  <g stroke="#372922" stroke-width="3"><path d="M48 128L23 71L68 95L85 57L102 95L145 71L120 128Z" fill="#a0362b"/>
@@ -411,9 +464,16 @@ function book(){
  '<circle r="100" fill="none" stroke="#634932" stroke-width="2" stroke-dasharray="5 6"/><text text-anchor="middle" y="26" font-size="92" font-style="italic" opacity=".47">?</text>'}
  </g>
  <g font-family="Caveat, Comic Sans MS, cursive" font-style="italic" text-anchor="middle">
- <text x="810" y="465" font-size="37" fill="#782d22">${found&2?'Покерная колода':'Предмет не найден'}</text>
+ <text x="810" y="465" font-size="37" fill="#511e17">${found&2?'Покерная колода':'Предмет не найден'}</text>
  <path d="M684 477Q810 482 936 472" stroke="#762f26" stroke-width="2" fill="none"/>
  ${found&2?'<text x="810" y="522" font-size="25">Десять карт. Десятая — джокер.</text>':''}</g>
+ <g clip-path="url(#cut)">
+ <rect x="30" y="24" width="1040" height="590" fill="url(#stain)" opacity=".51"/>
+ <rect width="1100" height="608" opacity=".39" filter="url(#smudge)"/>
+ <path d="M37 151L143 42M1066 379L901 578M367 584L547 339M954 32L1065 146" stroke="#ffe8b1" stroke-width="2" opacity=".16" fill="none"/>
+ <path d="M37 154L143 45M1066 382L901 581M367 587L547 342M954 35L1065 149" stroke="#281910" stroke-width="2" opacity=".22" fill="none"/>
+ <path d="M41 160l26 7 -26 -2M1060 357l-47 8 47 -3M1061 465l-24 -5 24 11M117 590l9 -21 -3 22M42 390l40 -11 -40 16" fill="#51351c" opacity=".78"/>
+ </g>
  <g font-family="monospace" font-size="16"><text x="86" y="567">Фотографии: ${found&1}/1</text><text x="1008" y="561" text-anchor="end">Предметы: ${found>>1}/1</text></g>
  <text x="550" y="654" font-family="Arial" font-size="19" fill="#efe9db" text-anchor="middle">${found&1?'E — рассмотреть фото　 ·　 ':''}Tab — закрыть</text></svg>`
 }
