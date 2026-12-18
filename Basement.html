@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.5</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.6</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030505;color:#e3dfd2;font:17px Arial;overflow:hidden}
 canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
@@ -70,8 +70,8 @@ void main(){
  float dust=.88+.16*(grain-.5)+.32*(chips-.5)+.21*broad;
  if(m==5||m==8){
  float paint=1.-smoothstep(1.34,1.35,p.y+.025*(chips-.5)+.021*(broad-.5));
- base=m==8?col:mix(vec3(.74,.698,.61),vec3(.104,.336,.301),paint);
- float threshold=m==8?.21:mix(.232,.334,paint);
+ base=m==8?col:mix(vec3(.74,.698,.61),vec3(.105,.302,.277),paint);
+ float threshold=m==8?.21:mix(.243,.347,paint);
  vec3 stone=mix(vec3(.435,.365,.325),vec3(.76,.696,.61),smoothstep(threshold-.15,threshold,edge));
  base=mix(stone,base,smoothstep(threshold,threshold+.016,edge));
  base*=1.-.44*exp(-abs(edge-threshold-.021)*107.);
@@ -88,8 +88,9 @@ void main(){
  if(p.x>2.98)base*=1.-.48*exp(-abs(p.y-.988)*7.)*(1.-smoothstep(.48,.81,abs(p.z+1.97)));
  }
  }else{
- base*=.85+.24*broad;
+ base*=.69+.38*broad;
  if(p.y<.03){
+ base*=.76+.42*noise(v*3.5)+.2*(chips-.5);
  float crack=abs(noise(warped*1.9)+.18*noise(v*9.)-.51);
  base*=1.-.31*(1.-smoothstep(.0,.012,crack))*smoothstep(.42,.7,broad);
  base*=1.-.52*exp(-length((p.xz-vec2(.18,-1.96))*vec2(1.4,2.7)));
@@ -100,13 +101,34 @@ void main(){
  if(m==11)base=mix(col*(.49+.64*a),vec3(.39,.21,.128),smoothstep(.59,.72,chips));
  if(m==2)base=texture(portrait,st).rgb;
  vec3 l=vec3(0,2.12,-.1)-p;
- float atten=(.34+.85*max(0.,dot(n,normalize(l))))/(1.+dot(l,l)*.42);
+ float atten=(.205+1.12*max(0.,dot(n,normalize(l))))/(1.+dot(l,l)*.52);
+ // Soft projection of Pep and shelf from the pendant bulb
+ vec3 lampPos=vec3(0,2.12,-.1);
+ float f=clamp(dot(vec2(-2.12,-1.82),-l.xz)/max(dot(l.xz,l.xz),.001),0.,1.);
+ vec3 proj=lampPos-l*f;
+ float rad= mix(.24,.105,smoothstep(1.34,1.53,proj.y));
+ float shadow=(1.-smoothstep(rad-.06,rad+.19,distance(proj.xz,vec2(-2.12,-1.92))))*(1.-smoothstep(1.64,1.81,proj.y));
+ if(m==5||m==6)atten*=1.-.86*shadow;
 
  vec3 h=vec3(3.35,2.18,1.5)-p;
- vec3 lit=vec3(.185,.222,.25)+vec3(.51,.68,.78)*2.1/(2.4+dot(h,h)*.61);
- lit+=vec3(1.,.809,.61)*atten*light*1.64+vec3(.232,.207,.17)*done;
+ vec3 lit=vec3(.168,.206,.23)+vec3(.46,.606,.71)*2.24/(2.4+dot(h,h)*.61);
+ lit+=vec3(1.,.753,.492)*atten*light*1.82+vec3(.146,.137,.116)*done;
  float sky=length((p-vec3(0,1.82,-2.81))*vec3(.9,.65,.82));
- lit+=vec3(.09,.144,.19)*exp(-sky*1.35);
+ lit+=vec3(.072,.148,.22)*exp(-sky*1.11);
+ if(m==5&&p.x>2.98)lit*=1.-.52*smoothstep(.86,1.03,p.y)*(1.-smoothstep(1.11,1.16,p.y))*(1.-smoothstep(.59,.78,abs(p.z+1.97)));
+ if(m==5&&p.z< -2.985){
+ float cableY=2.42-.192*pow(abs(sin(6.283*(p.x+2.92)/5.86)),2.);
+ lit*=1.-.37*exp(-abs(p.y-cableY-.017)*58.);
+ lit*=1.-.42*exp(-abs(p.y-1.465)*9.)*(1.-smoothstep(.5,.71,abs(p.x)));
+ }
+ if(m==6&&p.y<.03){
+ float shoes=min(length((p.xz-vec2(-2.2,-1.92))*vec2(1.5,.75)),length((p.xz-vec2(-1.91,-1.86))*vec2(1.5,.75)));
+ lit*=.52+.48*smoothstep(.04,.21,shoes);
+ float pool=exp(-length((p.xz-vec2(.12,-.57))*vec2(.78,.65)));
+ lit+=vec3(.53,.36,.19)*pool*light;
+ lit*=1.-.56*exp(-length((p.xz-vec2(.21,-1.99))*vec2(1.4,3.8)));
+ 
+ }
  float dist=distance(eye,p);
  if(m==6&&p.y<.03){
  lit*=.48+.52*smoothstep(0.,.48,min(3.-abs(p.x),3.-abs(p.z)));
@@ -127,14 +149,15 @@ void main(){
  }
  if(m==4||m>=12){
  vec3 N=normalize(n),L=normalize(l),V=normalize(eye-p);
+ if(m==15&&N.z<0.&&p.z> -1.86)N=-N;
  float key=max(0.,dot(N,L));
- float rim=pow(1.-abs(clamp(dot(N,V),-1.,1.)),3.);
+ float rim=m==4?0.:pow(1.-abs(clamp(dot(N,V),-1.,1.)),3.);
  float knit=hash(floor(vec2(st.x*.131,st.y)*683.));
  float shade=.39+.66*key+.09*max(0.,N.y);
  float occlusion=.65+.35*smoothstep(.01,.24,p.y);
  vec3 albedo=col;
  if(m==15||m==13){
- albedo*=.87+.22*knit+.1*sin(st.x*14.+st.y*8.);
+ albedo*=.916+.145*knit+.04*sin(st.x*14.+st.y*8.);
  if(m==13)albedo*=.85+.22*grain;
  if(m==15)occlusion*=.69+.31*smoothstep(.0,.11,abs(p.y-1.424));
  }
@@ -142,7 +165,7 @@ void main(){
  occlusion*=.78+.22*smoothstep(.72,.86,p.y);
  occlusion*=1.-.41*exp(-abs(p.y-1.458)*32.)-.22*exp(-abs(p.y-1.17)*26.);
  }
- if(m==12)albedo*=.63+.72*noise(v*685.);
+ if(m==12)albedo*=.88+.12*cos(st.x*84.)+.12*grain;
  rgb=(albedo*shade*vec3(1.,.945,.889)+rim*vec3(.039,.043,.048))*occlusion*(.082+done*.96);
  }
  if(m==9){
@@ -171,16 +194,20 @@ void main(){
  if(m==1)rgb+=vec3(1.7,1.3,.73)*light+.09;
  if(m==2||m==3)rgb+=base*.29;
  if(m==7)rgb+=vec3(.34,.48,.58);
- if(m>=1&&m<=4&&dist<2.&&(m!=1||light<.5)&&(m!=4||done>.5))
+ if(m>=1&&m<=3&&dist<2.&&(m!=1||light<.5))
  rgb+=vec3(.95,.83,.57)*(.07+.14*(1.-step(.4,abs(k-focus))));
- rgb=mix(rgb,vec3(.055,.078,.09),smoothstep(2.,11.,dist)*.65);
+ if(m!=4)rgb=mix(rgb,vec3(.055,.078,.09),smoothstep(2.,11.,dist)*.65);
  if(p.z>3.01){
  float mist=noise(p.xy*1.36+vec2(t*.079,t*.033)+p.z*.33)*.16+noise(p.xy*2.7-t*.052)*.06;
  float fog=1.-exp(-(p.z-3.)*(.54+mist));
  rgb=mix(rgb,vec3(.43,.505,.53)*(.65+.4*mist+.24*p.y+.19*light),fog);
  }
- rgb=rgb/(1.+.28*rgb);
- rgb+=(hash(gl_FragCoord.xy+floor(t*18.))-.5)*.009;
+ float grey=dot(rgb,vec3(.26,.64,.10));
+ rgb=mix(vec3(grey),rgb,.88);
+ rgb=rgb/(1.+.24*rgb);
+ rgb=rgb*vec3(1.035,1.,.981)+vec3(.006,.009,.013);
+ 
+ rgb+=(hash(gl_FragCoord.xy+floor(t*18.))-.5)*.018;
  outColor=vec4(rgb,1.);
 }`)
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
@@ -242,7 +269,8 @@ for(let row=0;row<7;row++){
 for(let i=0;i<2;i++)box(-.444+i*.265,1.626,-3.254,.258,.108,.174,'744335',10)
 for(let i=0;i<11;i++)ball(.36*sin(i*7),1.586,-3.03+.046*cos(i),.046,.023,.032,'766756',6)
 for(let y of [.16,.26,2.48]){
- box(0,y,-2.91,5.95,.058,.06,'6a4536');box(-2.93,y,0,.064,.06,6,'634736')
+ wire(t=>[-2.965+5.93*t,y,-2.91],.032,'684335',1)
+ wire(t=>[-2.93,y,-3+6*t],.032,'604033',1)
  for(let x of [-2,-.4,1.2,2.6])box(x,y,-2.91,.042,.08,.08,'383332')
 }
 
@@ -302,7 +330,10 @@ for(let i=0;i<125;i++){
 }
 for(let [x,z] of [[-1.6,-2.32],[2,-1.65],[-2.43,.34]])chip(x,z,.122,.009,'b4a88c')
 // Props
-box(0,2.49,-.1,.017,.43,.017,'211e1a');box(0,2.26,-.1,.073,.12,.073,'372920')
+wire(t=>[.012*sin(t*3.14),2.7-.435*t,-.1],.005,'211e1a',12)
+box(0,2.678,-.1,.108,.041,.108,'746355')
+for(let y of [2.209,2.224,2.239])box(0,y,-.1,.081,.008,.081,'937962')
+box(0,2.26,-.1,.073,.12,.073,'372920')
 ball(0,2.145,-.1,.078,.092,.078,'b6b29f',1)
 box(-1.14,1.48,-2.94,.39,.57,.07,'4b3022')
 box(-1.14,1.48,-2.89,.328,.51,.035,'b6a387')
@@ -338,6 +369,8 @@ for(let i=-2;i<=2;i++)box(2.68,1.222,-1.92+i*.035,.12,.003,.006,'f4c98f',3)
 // The same local frame drives the pose, the clothing and the head.
 const turn=.39
 function pep(x,y,z){
+ let mass=Math.max(0,Math.min(1,(1.5-y)/.16))*Math.min(1,y/.66)
+ x*=1+.105*mass;z*=1+.125*mass
  let lean=Math.max(0,Math.min(1,(y-.35)/1.07))
  x+=.057*(1-lean)-.018*lean;z+=.042*Math.max(0,y-1.08);y-=.081*x*lean
  if(y>1.45){x-=.037*(y-1.45);y+=.084*x*Math.min(1,(y-1.45)*14)}
@@ -354,6 +387,7 @@ function loft(rows,hex,mat=4,count=24,shape=null){
    q[0]=pivot+dx*cos(angle)-dz*sin(angle)
    q[2]-=dz*(1-cos(angle))-dx*sin(angle)
   }
+  if(mat===14&&Math.abs(x)>.135)q[0]+=Math.sign(x)*.04
   return pep(...(shape?shape(q,a,i):q))
  }
  function vert(i,a){
@@ -373,7 +407,7 @@ const skin='b78064'
 for(let s of [-1,1]){
  let x=s*(s>0?.108:.153),z=s*.082
  function leg(q,a,i){let [u,y,v]=q;return [u+.002*sin(a*7+i),y+.008*sin(2*a+i*.6),v+.003*cos(5*a+y*4)]}
- loft([[.083,.062,.074,z,x],[.116,.068,.084,z,x],[.135,.069,.083,z,x],[.151,.064,.073,z,x],[.17,.071,.082,z,x],[.197,.065,.076,z,x],[.33,.073,.08,z*.86,x],[.427,.069,.073,z*.78+.01,x*.96],[.456,.073,.078,z*.76+.024,x*.95],[.471,.069,.074,z*.76+.022,x*.95],[.498,.075,.08,z*.73+.029,x*.94],[.531,.079,.084,z*.7+.025,x*.93],[.624,.084,.093,z*.45+.011,x*.86],[.794,.092,.115,0,s*.085],[.928,.078,.09,0,s*.072]],'323940',13,26,leg)
+ loft([[.083,.062,.074,z,x],[.116,.068,.084,z,x],[.135,.069,.083,z,x],[.151,.064,.073,z,x],[.17,.071,.082,z,x],[.197,.065,.076,z,x],[.33,.073,.08,z*.86,x],[.427,.069,.073,z*.78+.01,x*.96],[.456,.073,.078,z*.76+.024,x*.95],[.471,.069,.074,z*.76+.022,x*.95],[.498,.075,.08,z*.73+.029,x*.94],[.531,.079,.084,z*.7+.025,x*.93],[.624,.084,.093,z*.45+.011,x*.86],[.794,.092,.115,0,s*.085],[.928,.078,.09,0,s*.072]],'29282b',13,26,leg)
  function shoe(q){q[0]+=s*.16*(q[2]-z);return q}
  loft([[.008,.001,.001,z+.048,x],[.009,.063,.151,z+.048,x],[.032,.065,.155,z+.048,x],[.039,.064,.153,z+.048,x]],'494641',4,24,shoe)
  loft([[.031,.066,.153,z+.048,x],[.056,.065,.151,z+.048,x],[.079,.062,.134,z+.034,x],[.098,.061,.099,z+.002,x],[.141,.061,.076,z,x],[.148,.001,.001,z,x]],'201f20',4,24,shoe)
@@ -387,16 +421,28 @@ for(let s of [-1,1]){
  loft([[h,.002,.003,v-.009,s*(.184+i*.005)],[h+.005,.008,.008,v-.008,s*(.186+i*.005)],[h+.032,.009,.009,v,s*(.197+i*.004)],[.74,.01,.011,v,s*.215],[.758,.009,.01,v,s*.216]],skin,14,10)
  }
  loft([[.708,.005,.006,.17+dz,s*.186],[.715,.01,.01,.17+dz,s*.187],[.747,.014,.013,.162+dz,s*.19],[.783,.016,.018,.134+dz,s*.21]],skin,14,12)
- loft([arm(1.152,.057,.072,.226,0),arm(1.155,.064,.079,.226,0),arm(1.167,.064,.078,.225,0),arm(1.18,.064,.078,.224,0),arm(1.278,.066,.088,.205,0),arm(1.34,.067,.086,.191,0),arm(1.367,.062,.078,.169,0),arm(1.39,.039,.057,.153,0),arm(1.399,.004,.004,.133,0)],'252325',15,30,([x,y,z],a,i)=>[x+.003*sin(5*a+y*5),y+-.006*sin(a)*s,z+.005*sin(4*a+y*8)])
+
+ const sleeve=(y,w,d,x,z)=>arm(y,w,d,x+.04,z)
+ loft([sleeve(.796,.042,.054,.219,.109),sleeve(.799,.058,.068,.219,.109),sleeve(.817,.057,.068,.222,.103),
+ sleeve(.846,.054,.067,.228,.088),sleeve(.878,.058,.07,.233,.069),sleeve(.989,.063,.078,.248,.016),
+ sleeve(1.036,.061,.071,.245,-.003),sleeve(1.058,.064,.083,.244,-.006),sleeve(1.086,.059,.074,.243,-.01),
+ sleeve(1.13,.066,.081,.235,-.007),sleeve(1.302,.074,.09,.198,0),sleeve(1.364,.069,.083,.17,0),
+ sleeve(1.39,.06,.076,.148,0),sleeve(1.407,.025,.048,.119,0),sleeve(1.409,.002,.003,.111,0)],
+ '494649',15,32,([x,y,z],a)=>[x+.002*sin(a*5+y),y+.005*cos(3*a+y),z+.003*sin(a*4+y*7)])
 }
-loft([[.77,.079,.084],[.804,.154,.116],[.87,.169,.118],[.915,.14,.101]],'27282c',13)
-loft([[1.339,.089,.082],[1.405,.077,.073],[1.466,.057,.06],[1.542,.061,.064,.009],[1.56,.058,.06,.011]],'a67459',14)
-function folds([x,y,z],a,i){
- let f=.005*sin(a*9+y*6)+.003*cos(a*13-y*8)+.004*sin(52*y+4*a)*Math.max(0,1-Math.abs(y-.95)*6)
- if(y>1.378)return [x,y-.027*cos(a)*Math.min(1,(y-1.378)*25),z];return [x+sin(a)*f,y+.009*cos(a*3+2*y)+.011*sin(4*a+y*8)*Math.min(1,Math.abs(y-1.4)*4),z+cos(a)*f]
+loft([[1.34,.08,.08],[1.431,.065,.067],[1.52,.061,.063,.012]],'946549',14)
+loft([[.585,.195,.141],[.587,.225,.161],[.608,.226,.161],[.87,.214,.156],[1.019,.203,.151],[1.103,.202,.152],[1.249,.217,.158],[1.336,.229,.145],[1.38,.211,.123],[1.41,.169,.103],[1.435,.095,.082],[1.438,.067,.071]],'4c494b',15,56,
+ ([x,y,z],a)=>[x+.002*sin(a*11+y*5),y+.003*cos(3*a),z+.003*sin(a*9+y*4)])
+loft([[1.079,.004,.004,.158],[1.228,.071,.04,.128],[1.361,.113,.065,.09],[1.405,.137,.122,.028],[1.468,.108,.107,0],[1.48,.064,.068]],'201f24',15,36)
+for(let side of [-1,1]){
+ const pt=(x,y,z)=>pep(side*x,y,z)
+ quad(pt(.008,1.08,.165),pt(.149,1.303,.128),pt(.108,1.335,.15),pt(.086,1.36,.158),'615d5e',15)
+ quad(pt(.086,1.36,.158),pt(.157,1.357,.118),pt(.117,1.438,.089),pt(.056,1.431,.139),'545155',15)
+ wire(t=>pt(.082+.092*t,.832+.065*t,.152-.053*t*t-.01*t),.008,'272629',9)
 }
-loft([[.843,.173,.129],[.842,.197,.15],[.851,.199,.151],[.865,.198,.148],[.904,.193,.144],[.937,.194,.145],[.975,.184,.141],[1.016,.185,.139],[1.088,.18,.135],[1.18,.184,.137],[1.268,.203,.146],[1.33,.215,.136],[1.378,.207,.116],[1.402,.16,.097],[1.415,.101,.083],[1.419,.066,.067]],'252325',15,56,folds)
-loft([[1.411,.093,.087],[1.418,.093,.088],[1.426,.078,.078],[1.427,.059,.059]],'171617',15,36,([x,y,z],a)=>[x,y-.026*cos(a),z+.009])
+wire(t=>pep(0,1.091+.307*t,.17+.005*sin(3*t)-.014*t),.0025,'494745',9)
+wire(t=>pep(.012,.598+t*.48,.163-t*.008),.0025,'262529',10)
+for(let y of [.68,.815,.95,1.085])ball(...pep(.03,y,.165-(y-.68)*.015),.012,.012,.008,'181718',4)
 // Continuous skull. Cross sections in millimetres: height, radius, front, back, portrait row.
 const rings=[[1459,8,79,63,742],[1465,29,101,39,722],[1477,48,108,5,699],[1492,62,107,-31,660],[1508,70,105,-58,609],[1520,75,107,-74,582],[1534,79,108,-83,546],[1551,84,108,-89,507],[1569,86,106,-93,464],[1578,86,106,-95,439],[1593,85,109,-96,401],[1606,84,109,-96,371],[1628,84,105,-91,316],[1654,82,99,-81,260],[1680,69,76,-65,210],[1700,28,46,-28,165],[1704,1,16,14,140]]
 function pointHead(y,a){
@@ -426,19 +472,12 @@ for(let i=0;i<=70;i++){
  lastRing=row
 }
 for(let s of [-1,1]){
- ball(...pep(s*.085,1.555,.014),.014,.033,.019,'ae8065',4)
- ball(...pep(s*.092,1.555,.017),.008,.021,.013,'734d3c',4)
+
+ loft([[1.535,.002,.004,.017,.082*s],[1.543,.007,.01,.018,.085*s],[1.56,.007,.013,.013,.086*s],[1.578,.008,.014,.009,.088*s],[1.586,.002,.004,.008,.086*s]],'986751',14,16)
 }
-// Cropped hair with a broken, receding hairline
-function scalp([x,y,z],a,i){
- let front=Math.max(0,cos(a)),f=Math.max(0,(6-i)/6)
- return [x+.0012*sin(a*19+i),y+f*(.099*front**.64+.003*sin(4*a)+.005*sin(a*23+i))-.011*(1-f),z+.003*cos(a*17+i)]
-}
-loft([[1.553,.093,.108,.013],[1.573,.097,.117,.013],[1.607,.096,.116,.011],[1.641,.093,.11,.01],[1.673,.084,.098,.01],[1.698,.055,.064,.006],[1.712,.032,.044,.003],[1.717,.001,.002]],'37211a',12,72,scalp)
-for(let i=0;i<49;i++){
- let a=i*2.39996,r=.94*Math.sqrt(i/49)
- ball(...pep(.072*sin(a)*r,1.692-.036*r*r,.008+.082*cos(a)*r),.016,.011+rand()*.009,.019,i%3?'42281b':'503223',12)
-}
+// Knit cuff overlaps temples and ears
+loft([[1.554,.089,.107,.016],[1.569,.098,.119,.016],[1.594,.099,.12,.016],[1.601,.098,.119,.016],[1.605,.093,.113,.016],[1.668,.092,.11,.015],[1.696,.079,.095,.008],[1.727,.05,.058,.001],[1.74,.001,.001,0]],'222332',12,96,
+ ([x,y,z],a,i)=>[x,y+(i<5?.055*Math.max(0,cos(a))**2:0),z])
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW)
 ;[3,3,3,1,2].forEach((size,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,[0,12,24,36,40][i])})
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
