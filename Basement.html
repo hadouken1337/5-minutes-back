@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.2</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал 0.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030505;color:#e3dfd2;font:17px Arial;overflow:hidden}
 canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
@@ -11,7 +11,7 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 #dot{position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:50%;background:white;transform:translate(-50%,-50%)}
 #prompt,#msg,#help{position:absolute;width:100%;left:0}#prompt{top:55%}#msg{bottom:9%}#help{top:6%}
 #fade{position:fixed;inset:0;background:black;opacity:0;pointer-events:none;transition:opacity 1.3s}
-</style>
+.journal{width:min(97vw,156vh);height:auto;filter:drop-shadow(0 15px 25px #000)}.print{width:min(92vw,74vh);height:auto}</style>
 <canvas id="screen3d"></canvas><div id="shade"></div>
 <div id="hud"><div id="dot"></div><div id="prompt"></div><div id="msg"></div><div id="help"></div></div>
 <div id="panel"><small>ПРОЛОГ &nbsp; / &nbsp; ПОДВАЛ</small><h1>5 минут назад</h1><p>Нажми, чтобы начать</p></div><div id="fade"></div>
@@ -92,13 +92,15 @@ void main(){
  }}
  base*=dust;
  }
+ if(m==10)base*=.49+.58*chips+.32*grain;
+ if(m==11)base=mix(col*(.49+.64*a),vec3(.39,.21,.128),smoothstep(.59,.72,chips));
  if(m==2)base=texture(portrait,st).rgb;
  vec3 l=vec3(0,2.12,-.1)-p;
  float atten=(.34+.85*max(0.,dot(n,normalize(l))))/(1.+dot(l,l)*.42);
 
  vec3 h=vec3(3.35,2.18,1.5)-p;
  vec3 lit=vec3(.185,.222,.25)+vec3(.51,.68,.78)*2.1/(2.4+dot(h,h)*.61);
- lit+=vec3(1.,.809,.61)*atten*light*1.64+vec3(.31,.28,.218)*done;
+ lit+=vec3(1.,.809,.61)*atten*light*1.64+vec3(.232,.207,.17)*done;
  float sky=length((p-vec3(0,1.82,-2.81))*vec3(.9,.65,.82));
  lit+=vec3(.09,.144,.19)*exp(-sky*1.35);
  float dist=distance(eye,p);
@@ -106,6 +108,8 @@ void main(){
  lit*=.48+.52*smoothstep(0.,.48,min(3.-abs(p.x),3.-abs(p.z)));
  lit*=.33+.67*smoothstep(.04,.58,length((p.xz-vec2(-2.12,-1.92))*vec2(1.,1.4)));
  }
+ if(p.z< -3.001)lit*=.91-.69*smoothstep(0.,.44,-3.-p.z);
+ if(m==11)lit+=vec3(.38,.43,.48)*pow(max(0.,dot(reflect(normalize(p-eye),n),normalize(l))),12.)*(.25+light);
  vec3 rgb=base*lit;
  vec3 ray=normalize(p-eye);
  float cone=dot(l+ p-eye,ray);
@@ -117,7 +121,13 @@ void main(){
  float sheen=pow(max(0.,dot(reflect(ray,vec3(0,1,0)),normalize(l))),14.);
  rgb+=vec3(.21,.164,.1)*sheen*light*smoothstep(.35,.68,a);
  }
- if(m==4)rgb*=.29+1.12*done;
+ if(m==4)rgb*=.32+1.37*done;
+ if(m==9){
+ vec3 pic=texture(portrait,st).rgb;
+ float lum=dot(pic,vec3(.299,.587,.114));
+ vec3 skin=mix(vec3(lum)*vec3(1.,.806,.66),pic*vec3(.92,.9,.68),.34);
+ rgb=skin*(.048+done*(.58+.23*max(0.,n.z)+lit*.19))*(.89+.08*n.y);
+ }
  if(m==1)rgb+=vec3(1.7,1.3,.73)*light+.09;
  if(m==2||m==3)rgb+=base*.29;
  if(m==7)rgb+=vec3(.34,.48,.58);
@@ -152,7 +162,11 @@ function ball(x,y,z,w,h,d,color,k=0){
 }
 // Walls, corridor and entry
 const wall=(x,z,w,d)=>box(x,1.35,z,w,2.7,d,'ffffff',5)
-wall(0,-3.06,6.2,.12);wall(-3.06,0,.12,6);
+// Concrete reveal, depth 36 cm
+for(let side of [-1,1])wall(side*1.84,-3.21,2.52,.42)
+box(0,.775,-3.21,1.16,1.55,.42,'ffffff',5)
+box(0,2.535,-3.21,1.16,.33,.42,'ffffff',5)
+wall(-3.06,0,.12,6);
 wall(3.06,0,.12,6)
 box(0,-.06,0,6.1,.12,6.1,'71645b',6);box(0,2.76,0,6.1,.12,6.1,'a09a8d',6)
 // Rounded ceiling haunches
@@ -175,8 +189,18 @@ box(2.79,1.03,1.975,.04,.22,.076,'483b2d')
 box(2.739,1.065,1.922,.069,.036,.166,'927959')
 box(2.905,2.242,1.5,.13,.06,1.18,'625b50')
 box(2.85,2.228,1.5,.068,.035,1.08,'849394',7)
-box(0,1.98,-2.96,1.18,.79,.07,'3c3027');box(0,1.98,-2.91,1,.65,.045,'10191e')
-box(0,1.98,-2.87,.05,.65,.05,'584633');box(0,1.57,-2.85,1.27,.09,.3,'787167')
+
+box(0,1.96,-3.445,1.18,.84,.05,'0a1417')
+box(0,1.54,-3.13,1.24,.069,.51,'797367',6)
+box(.265,1.952,-3.344,.627,.804,.048,'695c4e',6)
+for(let row=0;row<7;row++){
+ let start=row%2?-.054:.006
+ for(let j=0;j<4;j++){
+ let l=Math.max(-.05,start-.106+j*.231),r=Math.min(.58,start+.116+j*.231)
+ if(r>l)box((l+r)/2,1.615+row*.115,-3.234+.012*sin(7*j+row),r-l,.104,.18,['854b36','6b4134','64473b','86543f'][(row*3+j)%4],10)
+ }}
+for(let i=0;i<2;i++)box(-.444+i*.265,1.626,-3.254,.258,.108,.174,'744335',10)
+for(let i=0;i<11;i++)ball(.36*sin(i*7),1.586,-3.03+.046*cos(i),.046,.023,.032,'766756',6)
 for(let y of [.16,.26,2.48]){
  box(0,y,-2.91,5.95,.058,.06,'6a4536');box(-2.93,y,0,.064,.06,6,'634736')
  for(let x of [-2,-.4,1.2,2.6])box(x,y,-2.91,.042,.08,.08,'383332')
@@ -207,8 +231,8 @@ function wire(path,r,col,segments=32){
  function rim(p,j){return p.map((q,k)=>q+r*(u[k]*cos(j*Math.PI/4)+v[k]*sin(j*Math.PI/4)))}
  for(let j=0;j<8;j++)quad(rim(a,j),rim(b,j),rim(b,j+1),rim(a,j+1),col,0)
  }}
-wire(t=>[-2.92+5.86*t,2.36-.192*sin(2*Math.PI*t)**2,-2.94],.012,'272220')
-wire(t=>[-2.92+5.86*t,2.37-.12*sin(2*Math.PI*t)**2,-2.92],.007,'534737')
+wire(t=>[-2.92+5.86*t,2.42-.192*sin(2*Math.PI*t)**2,-2.94],.012,'272220')
+wire(t=>[-2.92+5.86*t,2.44-.12*sin(2*Math.PI*t)**2,-2.92],.007,'534737')
 wire(t=>[-2.92,2.3-.26*sin(Math.PI*t),-2.94+5.88*t],.014,'332e27')
 wire(t=>[-2.92*t,2.676-.078*sin(Math.PI*t)-.46*t**7,-.1-.58*t],.013,'27211e')
 for(let x of [-2.64,-2.48]){
@@ -243,23 +267,73 @@ ball(0,2.145,-.1,.078,.092,.078,'b6b29f',1)
 box(-1.14,1.48,-2.94,.39,.57,.07,'4b3022')
 box(-1.14,1.48,-2.89,.328,.51,.035,'b6a387')
 quad([-1.29,1.24,-2.86],[-.99,1.24,-2.86],[-.99,1.72,-2.86],[-1.29,1.72,-2.86],'ffffff',2)
-box(2.77,1.11,-1.97,.46,.075,1.19,'744932')
-for(let z of [-2.4,-1.55])box(2.88,0.985,z,.21,.21,.045,'372d21')
+
+// Bent sheet steel, angle brackets, tin, bolts and plaster
+box(2.77,1.139,-1.97,.46,.014,1.19,'747b78',11)
+box(2.54,1.128,-1.97,.012,.034,1.195,'5d6465',11)
+box(2.978,1.17,-1.97,.016,.06,1.19,'4c5453',11)
+for(let z of [-2.4,-1.55]){
+ box(2.96,1.01,z,.038,.266,.042,'4b5150',11)
+ wire(t=>[2.955-.317*t,.901+.224*t,z],.014,'41494a',1)
+ ball(2.935,.957,z,.011,.014,.014,'898779',11)
+}
+for(let j=0;j<14;j++){
+ let z=j<8?-2.4+rand()*.237:-1.748+rand()*.26
+ ball(2.595+rand()*.332,1.155,z,.01+rand()*.027,.012,.022,['928a74','625b50','a0967f'][j%3],6)
+}
+for(let j=0;j<3;j++){
+ let z=-1.52+j*.049
+ box(2.72,1.155,z,.117,.012,.012,'76654e',11)
+ box(2.665,1.155,z,.014,.024,.024,'525557',11)
+}
+for(let i=0;i<16;i++){
+ let rim=(j,h,r)=>[2.83+r*cos(j*Math.PI/8),h,-2.381+r*sin(j*Math.PI/8)]
+ for(let [y,h,r] of [[1.146,1.28,.071],[1.274,1.286,.074],[1.16,1.218,.072]])
+ quad(rim(i,y,r),rim(i+1,y,r),rim(i+1,h,r),rim(i,h,r),h===1.218?'8c3928':'8e948c',11)
+}
 box(2.68,1.18,-1.92,.17,.066,.24,'e4cfa7',3);box(2.68,1.216,-1.92,.15,.01,.215,'ac2720',3)
 box(2.593,1.18,-1.92,.005,.043,.19,"90251b",3)
 for(let i=-2;i<=2;i++)box(2.68,1.222,-1.92+i*.035,.12,.003,.006,'f4c98f',3)
-// Pep, placeholder figure
-function body(x,y,z,w,h,d,color){ball(-2.12+x,y,-1.92+z,w,h,d,color,4)}
-for(let s of [-1,1]){
- body(s*.115,.47,0,.097,.46,.108,'212124');body(s*.12,.079,.047,.108,.078,.18,'171719')
- body(s*.265,1.145,.01,.086,.36,.1,'35373c');body(s*.27,.814,.035,.057,.105,.061,'97705a')
+
+// Tapered coat, trousers and hood. The front of the head samples the portrait.
+const turn=.34
+function pep(x,y,z){return [-2.12+x*cos(turn)+z*sin(turn),y,-1.92+z*cos(turn)-x*sin(turn)]}
+function suit(rows,color,k=4,count=18){
+ function at(i,j){
+ let [y,w,d,z=0,x=0]=rows[i],a=2*Math.PI*j/count
+ return pep(x+w*sin(a),y,z+d*cos(a))
+ }
+ for(let i=1;i<rows.length;i++)for(let j=0;j<count;j++)
+ quad(at(i-1,j),at(i-1,j+1),at(i,j+1),at(i,j),color,k)
 }
-body(0,1.04,0,.27,.54,.18,'373a40');body(0,1.38,0,.29,.165,.193,'41424a')
-body(0,1.602,.035,.145,.186,.143,'ad8062');body(0,1.731,.02,.159,.119,.16,'22212b')
-body(0,1.68,.02,.164,.057,.165,'2d2c37');body(0,1.576,.174,.022,.035,.024,'a27156')
-for(let s of [-1,1])body(s*.053,1.614,.168,.026,.008,.009,'33211d')
-body(0,1.517,.161,.035,.006,.008,'563528')
-for(let y of [.88,1.04,1.2,1.36])body(0,y,.184,.014,.014,.012,'171716')
+for(let side of [-1,1]){
+ let x=side*.113
+ suit([[.05,.076,.124,0,x],[.21,.074,.086,0,x],[.245,.085,.097,0,x],[.48,.078,.099,.009,x],[.85,.108,.124,0,x]],'28282b')
+ suit([[.012,.094,.157,.052,x],[.049,.095,.16,.052,x],[.096,.089,.148,.048,x],[.153,.076,.088,-.01,x]],'191819')
+ suit([[.825,.056,.073,.064,side*.269],[.87,.07,.084,.057,side*.27],[1.09,.075,.09,-.019,side*.285],[1.128,.085,.096,-.015,side*.281],[1.35,.094,.114,0,side*.222],[1.416,.052,.084,0,side*.21],[1.45,.002,.003,0,side*.186]],'46454a')
+ ball(...pep(side*.267,.786,.077),.045,.084,.058,'866351',4)
+}
+suit([[.59,.257,.176],[.648,.254,.175],[1.02,.216,.159],[1.28,.248,.17],[1.389,.262,.15],[1.461,.136,.132],[1.487,.073,.067]],'49474a')
+suit([[1.317,.121,.181],[1.437,.162,.169],[1.511,.146,.119],[1.562,.11,.11]],'232329')
+for(let side of [-1,1]){
+ let lapel=(x,y,z)=>pep(side*x,y,z)
+ quad(lapel(.002,1.11,.178),lapel(.167,1.344,.135),lapel(.089,1.37,.166),lapel(.12,1.469,.128),'636066',4)
+ quad(lapel(.002,1.11,.178),lapel(.12,1.469,.128),lapel(.112,1.496,.104),lapel(.03,1.36,.184),'59555b',4)
+}
+for(let y of [.728,.889,1.05,1.21])ball(...pep(.017,y,.175),.013,.013,.012,'19191b',4)
+suit([[1.418,.077,.102],[1.55,.139,.129,-.013],[1.703,.136,.124,-.01],[1.757,.105,.1]],'28262a')
+suit([[1.661,.136,.149,.006],[1.669,.147,.152,.006],[1.71,.144,.147,.006],[1.72,.133,.136],[1.779,.109,.114],[1.813,.052,.059],[1.825,.002,.002]],'292934',4,28)
+// y, half width, depth, source pixel y, source half width
+const profile=[[1.432,.042,.116,726,66],[1.448,.073,.136,690,112],[1.499,.095,.139,604,150],[1.536,.107,.144,550,166],[1.589,.11,.141,441,171],[1.634,.107,.132,352,161],[1.684,.099,.126,270,144]]
+function face(i,j){
+ let [y,w,d,py,pw]=profile[i],a=(j/20-.5)*Math.PI,u=sin(a)
+ let nose=[0,0,.002,.024,.009,0,0][i]*Math.exp(-u*u*23)
+ return [pep(w*u,y,.019+d*cos(a)+nose),[(327+pw*u)/684,(py-u*12)/1216]]
+}
+for(let i=0;i<profile.length-1;i++)for(let j=0;j<20;j++){
+ let a=face(i,j),b=face(i,j+1),c=face(i+1,j+1),d=face(i+1,j)
+ for(let [u,v,w] of [[a,b,c],[a,c,d]])tri(u[0],v[0],w[0],'ffffff',9,[u[1],v[1],w[1]])
+}
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW)
 ;[3,3,3,1,2].forEach((size,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,48,[0,12,24,36,40][i])})
 gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
@@ -283,9 +357,69 @@ function note(s){$('msg').textContent=s;until=elapsed+3.4}
 function overlay(m,html){keys.clear();mode=m;panel.innerHTML=html;panel.style.display='grid';$('hud').hidden=true}
 function play(){mode='play';panel.style.display='none';$('hud').hidden=false}
 function pause(){if(['start','pause','end'].includes(mode))return;ctx?.suspend();overlay('pause','<small>ПАУЗА</small><h1>Подвал</h1>Нажми, чтобы продолжить')}
-function view(album){
- let show=!album||(found&1)
- overlay(album?'album':'photo','<small>'+(album?'ЖУРНАЛ · ПОДВАЛ':'ФОТОГРАФИЯ')+'</small><br>'+(show?'<img src="'+photo+'"><p>'+caption+'</p>':'')+(album?'<p>Фотографии: '+(found&1)+'/1 &nbsp; · &nbsp; '+(found&2?'Покерная колода':'Предмет не найден')+'</p>Tab — закрыть':'E — в журнал'))
+function polaroid(){
+ return `<rect x="7" y="10" width="370" height="424" fill="#24150b" opacity=".34"/>
+ <path d="M0 0H370V424H0Z" fill="#faf6ea" stroke="#cfc3ac"/>
+ <svg x="14" y="14" width="342" height="326" viewBox="0 0 684 652"><image href="${photo}" xlink:href="${photo}" y="-110" width="684" height="1216"/></svg>
+ <g text-anchor="middle" fill="#242b35" font-size="19" font-family="Caveat, Comic Sans MS, cursive" font-style="italic">
+ <text x="185" y="373">${caption.split(' самые')[0]} самые</text>
+ <text x="185" y="400">${caption.split('самые ')[1]}</text></g>`
+}
+function book(){
+ let dots='',seed=1
+ const r=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<420;i++)dots+='<circle cx="'+Math.floor(43+r()*1010)+'" cy="'+Math.floor(50+r()*536)+'" r="'+(.35+r()**5*2.7).toFixed(2)+'"/>'
+ return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1100 666" width="1100" height="666" class="journal" font-family="Georgia, serif" fill="#3c2a23">
+ <defs>
+ <linearGradient id="spine"><stop stop-color="#6f4219" stop-opacity=".47"/><stop offset=".045" stop-color="#fff3cd" stop-opacity=".05"/><stop offset=".39" stop-color="#ffffe9" stop-opacity=".21"/><stop offset=".485" stop-color="#6c3e1d" stop-opacity=".36"/><stop offset=".5" stop-color="#301808" stop-opacity=".88"/><stop offset=".516" stop-color="#6b4026" stop-opacity=".36"/><stop offset=".62" stop-color="#fff6de" stop-opacity=".2"/><stop offset=".94" stop-color="#fff6cd" stop-opacity=".05"/><stop offset="1" stop-color="#693715" stop-opacity=".5"/></linearGradient>
+ <radialGradient id="paper" r=".68"><stop stop-color="#f6e8be"/><stop offset=".75" stop-color="#dbc48e"/><stop offset="1" stop-color="#a97140"/></radialGradient>
+ <filter id="fibers"><feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+ <path id="pages" d="M41 54Q240 13 490 36L550 56Q660 10 1057 46L1061 209L1057 218L1062 230L1059 584Q715 557 550 606Q446 564 42 591L44 395L49 386L42 380Z"/>
+ <clipPath id="cut"><use xlink:href="#pages"/></clipPath>
+ <pattern id="back" width="16" height="16" patternUnits="userSpaceOnUse"><path fill="#8d352b" d="M0 0H16V16H0Z"/><path stroke="#e8c793" fill="none" d="M0 8L8 0L16 8L8 16Z"/></pattern>
+ </defs>
+ <path d="M22 43Q330 0 550 48Q830 5 1078 38L1084 606Q759 578 550 626Q321 584 16 615Z" fill="#50281f" stroke="#28150e" stroke-width="9"/>
+ <use xlink:href="#pages" fill="#bb915b" stroke="#715231" stroke-width="4" transform="translate(0 13)"/>
+ <use xlink:href="#pages" fill="#ddc59b" stroke="#896741" stroke-width="3" transform="translate(0 7)"/>
+ <use xlink:href="#pages" fill="url(#paper)"/><use xlink:href="#pages" fill="url(#spine)"/>
+ <g clip-path="url(#cut)"><rect width="1100" height="630" filter="url(#fibers)" opacity=".235"/>
+ <g fill="#67360e" opacity=".22">${dots}</g>
+ <g stroke="#914d23" opacity=".18" fill="none"><circle cx="976" cy="452" r="94" stroke-width="7" stroke-dasharray="262 13 93 9"/><circle cx="971" cy="451" r="89" stroke-width="2"/><circle cx="92" cy="150" r="56" stroke-width="6"/></g></g>
+ <path d="M932 31L996 36L989 122L961 101L926 116Z" fill="#812f24"/>
+ <path d="M940 32L934 104L961 91L982 108L989 37" stroke="#daa378" stroke-dasharray="4 4" fill="none"/>
+ <g font-family="monospace" font-size="16" letter-spacing="3"><text x="90" y="88">01 / ПОДВАЛ</text><text x="609" y="88">НАХОДКИ</text></g>
+ <path d="M86 100Q296 94 484 104M607 102Q744 97 903 101" stroke="#5d3925" stroke-width="1.5" fill="none"/>
+ ${found&1?`<g transform="translate(113 126) scale(.93) rotate(-3 185 210)">${polaroid()}
+ <path d="M107 -14L259 -11L257 21L109 18Z" fill="#d0bc93" opacity=".79"/></g>`:
+ '<g transform="rotate(-3 280 300)"><rect x="104" y="128" width="364" height="390" stroke="#7b633d" fill="none" stroke-dasharray="10 5" stroke-width="2"/><text x="284" y="345" font-size="24" text-anchor="middle" font-style="italic">Место для фотографии</text></g>'}
+ <g transform="translate(810,274)">
+ ${found&2?`<g transform="rotate(-16) translate(-140 -117)">
+ <rect x="6" y="13" width="169" height="237" rx="10" fill="#493224" opacity=".4"/>
+ <rect width="169" height="237" rx="10" fill="#fbf0d7" stroke="#68473a" stroke-width="2"/>
+ <rect x="9" y="9" width="151" height="219" rx="6" fill="url(#back)"/>
+ <circle cx="84" cy="118" r="45" fill="#8d352b" stroke="#f1dfb7" stroke-width="4"/><text x="84" y="138" font-size="61" fill="#f3deb1" text-anchor="middle">♠</text></g>
+ <g transform="rotate(12) translate(-24 -130)">
+ <rect x="6" y="9" width="167" height="237" rx="10" fill="#442814" opacity=".4"/>
+ <rect width="167" height="237" rx="10" fill="#f9f1dc" stroke="#4b392f" stroke-width="2"/>
+ <rect x="8" y="8" width="151" height="221" rx="5" fill="none" stroke="#954536"/>
+ <text x="84" y="38" font-weight="bold" font-size="20" letter-spacing="3" text-anchor="middle">JOKER</text>
+ <g stroke="#372922" stroke-width="3"><path d="M48 128L23 71L68 95L85 57L102 95L145 71L120 128Z" fill="#a0362b"/>
+ <path d="M48 128Q83 207 120 128Q84 113 48 128Z" fill="#dfbe84"/>
+ <path d="M64 133l11 6M105 133l-11 6M72 149Q84 159 97 149" fill="none"/>
+ <circle cx="23" cy="71" r="6"/><circle cx="85" cy="57" r="6"/><circle cx="145" cy="71" r="6"/></g>
+ <text x="84" y="210" font-size="29" text-anchor="middle" fill="#943426">♦</text></g>`:
+ '<circle r="100" fill="none" stroke="#634932" stroke-width="2" stroke-dasharray="5 6"/><text text-anchor="middle" y="26" font-size="92" font-style="italic" opacity=".47">?</text>'}
+ </g>
+ <g font-family="Caveat, Comic Sans MS, cursive" font-style="italic" text-anchor="middle">
+ <text x="810" y="465" font-size="37" fill="#782d22">${found&2?'Покерная колода':'Предмет не найден'}</text>
+ <path d="M684 477Q810 482 936 472" stroke="#762f26" stroke-width="2" fill="none"/>
+ ${found&2?'<text x="810" y="522" font-size="25">Десять карт. Десятая — джокер.</text>':''}</g>
+ <g font-family="monospace" font-size="16"><text x="86" y="567">Фотографии: ${found&1}/1</text><text x="1008" y="561" text-anchor="end">Предметы: ${found>>1}/1</text></g>
+ <text x="550" y="654" font-family="Arial" font-size="19" fill="#efe9db" text-anchor="middle">${found&1?'E — рассмотреть фото　 ·　 ':''}Tab — закрыть</text></svg>`
+}
+function view(album,replay=false){
+ if(album){overlay('album',book());return}
+ overlay(replay?'replay':'photo','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="print" viewBox="0 0 400 488"><g transform="translate(12 13) rotate(-1 185 210)">'+polaroid()+'</g><text x="200" y="474" fill="#fff" text-anchor="middle" font-size="15">E — в журнал</text></svg>')
 }
 panel.onclick=()=>{
  if(mode==='end'){if(panel.textContent.includes('Сначала'))location.reload();return}
@@ -308,6 +442,8 @@ window.onkeydown=e=>{
  if(k==='Tab')e.preventDefault()
  if(e.repeat)return
  if(k==='Escape'){pause();document.exitPointerLock();return}
+ if(mode==='album'&&k==='KeyE'&&(found&1)){view(false,true);return}
+ if(mode==='replay'&&(k==='KeyE'||k==='Tab')){view(true);return}
  if(mode==='album'&&k==='Tab'){play();return}
  if(mode==='photo'&&k==='KeyE'){found|=1;play();note('Фотографии: 1/1');return}
  if(mode!=='play')return
@@ -324,6 +460,7 @@ function frame(ms){
  const dt=Math.min(.05,(ms-last)/1000);last=ms
  let w=Math.min(innerWidth,1920),h=Math.round(w*innerHeight/innerWidth)
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;gl.viewport(0,0,w,h)}
+ if(['album','photo','replay','pause'].includes(mode)){requestAnimationFrame(frame);return}
  let a=sin(yaw),b=cos(yaw),s=sin(pitch),q=cos(pitch),look=[a*q,s,-b*q]
  if(mode==='play'){
  elapsed+=dt
