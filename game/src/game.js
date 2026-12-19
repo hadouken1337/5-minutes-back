@@ -1592,23 +1592,7 @@ function reflection(){
 for(let x of [2.77,3.65])waters.push(rod(room2,[x,.743,1.108],[x,1.006,1.108],.009,new T.MeshBasicMaterial({color:0xb8deff,transparent:true,opacity:.46})))
 waters.forEach(o=>o.visible=false)
 let arm,hskin=0xb07d61
-for(let j of [0,1]){
- let guy=group(room2,j?.79:.003,0,-2.194),suit=j?0x38363d:0x263040
- guy.rotation.y=j?-.21:.2
- let body=rod(guy,[0,.86,0],[0,1.403,-.092],.162,suit,.227);body.scale.z=.66
- egg(guy,0,1.422,-.091,.232,.086,.14,suit)
- rod(guy,[0,1.42,-.084],[0,1.58,-.06],.067,hskin)
- egg(guy,0,1.626,-.055,.111,.145,.119,hskin);egg(guy,0,1.703,-.079,.119,.093,.132,j?0x3e291f:0x231e1a)
- egg(guy,0,1.615,.062,.016,.028,.019,hskin);egg(guy,0,1.563,.046,.026,.004,.006,0x482521)
- for(let d of [-1,1]){
- egg(guy,.042*d,1.643,.055,.014,.005,.005,0x302525)
- rod(guy,[.088*d,.92,0],[.117*d,.49,.16],.098,0x20232b,.084);rod(guy,[.117*d,.49,.16],[.14*d,.085,.23],.087,0x20232b,.071)
- egg(guy,.14*d,.062,.281,.079,.065,.158,0x191818)
- let a=group(guy,.201*d,1.394,-.073)
- if(j&&d===-1)arm=a
- rod(a,[0,0,0],[d*.04,-.29,-.066],.081,suit,.064);rod(a,[d*.04,-.29,-.066],[d*.072,-.48,-.205],.068,suit,.054);egg(a,d*.072,-.514,-.227,.046,.074,.042,hskin)
- }
-}
+// FRIENDS_MODULE
 function card(p,i,x,y,z,w,h,ry,rx){
  let g=group(p,x,y,z);g.rotation.order='YXZ';g.rotation.y=ry;g.rotation.x=rx;g.rotateZ(.09-i*.07)
  let edge=cube(g,0,0,0,w,h,.0015,0x968567),img=sheet(g,0,.002,.001,w*.91,h*.84,pics[i])
@@ -1625,7 +1609,7 @@ card(room2,1,3.31,1.53,1.31,.074,.086,Math.PI,0)
 card(room2,2,4.608,.49,-3.15,.074,.086,-Math.PI/2,0)
 // Two curved foil faces meet along crimped edges. Keep the print clear of the fingers.
 function packet(){
- const g=group(arm,-.07,-.546,-.298);g.rotation.x=1.93;g.rotation.z=-.12
+ const g=group(grip,.007,-.103,.029);g.rotation.x=-.035;g.rotation.z=-.12
  const print=new T.TextureLoader().load(pics[3]);print.colorSpace=T.SRGBColorSpace
  const foil=new T.MeshStandardMaterial({map:print,roughness:.48,metalness:.16,side:T.DoubleSide})
  for(const side of [-1,1]){
@@ -1751,7 +1735,7 @@ function hqTick(dt,look){
  if(track)track.gain.setTargetAtTime(muted||end>7?0:since<8?.085:.15,ctx.currentTime,.35)
  if(since>4.1&&!second){second=true;talk(4)}
  lit=Math.min(1,Math.max(0,(since-2.85)*2));sky.intensity=.32+lit*.76;warm.intensity=.58+lit*1.9
- arm.rotation.x=-1.93*Math.min(1,Math.max(0,since-6.1))*Math.max(0,1-Math.max(0,end)*2)
+ friendsPose(elapsed,Math.min(1,Math.max(0,since-6.1))*Math.max(0,1-Math.max(0,end)*2))
  phantom.visible=mirror===1;if(phantom.visible)reflection();graffiti.visible=scrawl
  if(wash>2.65){mirror=2;washing=-1;waters.forEach(o=>o.visible=false)}
  waters.forEach(o=>o.scale.x=.9+.23*sin(elapsed*48))
