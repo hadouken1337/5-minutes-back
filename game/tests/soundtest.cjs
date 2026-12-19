@@ -1,0 +1,43 @@
+process.chdir(require('path').join(__dirname,'../dist'))
+const param=()=>({value:0,setTargetAtTime(v){this.value=v},cancelScheduledValues:noop,exponentialRampToValueAtTime:noop,linearRampToValueAtTime:noop,setValueAtTime:noop})
+const node=()=>({connect:noop,start:noop,stop:noop,gain:param(),frequency:param(),Q:param(),delayTime:param(),pan:param()})
+const AudioContext=class{currentTime=1;sampleRate=48000;createGain=node;createStereoPanner=node;createBiquadFilter=node;createDelay=node;createConvolver=node;createBufferSource=node;createOscillator=node;createBuffer(){return {getChannelData:()=>new Float32Array(82000)}}decodeAudioData(b){assert(b.byteLength>3500);return {then(fn){fn({duration:1});return {catch:noop}}}}}
+const fs=require('fs'),assert=require('assert'),noop=()=>{},els={},window=global,document={getElementById:id=>els[id]??={style:{},getContext:()=>new Proxy({},{get:(o,k)=>()=>true})},exitPointerLock:noop},Image=class{},requestAnimationFrame=noop,innerWidth=800,innerHeight=480,setTimeout=noop
+const THREE={...require('../vendor/three.min.js'),WebGLRenderer:class{render(){} clearDepth(){} setSize(){} clear(){} capabilities={getMaxAnisotropy:()=>1}}}
+const Path2D=class{};document.createElement=()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==="canvas"?{}:noop}),style:{},animate:()=>({})});document.body={append:noop,animate:noop};THREE.TextureLoader.prototype.load=()=>new THREE.Texture();AudioContext.prototype.suspend=noop
+eval(fs.readFileSync("dev.html","utf8").split("<script>")[1].split("</script>")[0]+`
+fs.writeFileSync('atlas',wallMask); assert(world.children[0].geometry.drawRange.count===wristStart);play();window.onkeydown({code:'KeyT'});assert(params.classic.value===1);window.onkeydown({code:'KeyT'});assert(!params.classic.value);
+fs.writeFileSync('ao',floorAO)
+fs.writeFileSync('mesh',Buffer.from(new Float32Array(verts.slice(0,wristStart*12)).buffer))
+fs.writeFileSync('hq',Buffer.from(new Float32Array(verts.slice(hqStart*12)).buffer))
+for(let [name,a,b] of [['watch',wristStart,puffStart],['puff',puffStart,verts.length/12]])fs.writeFileSync(name,Buffer.from(new Float32Array(verts.slice(a*12,b*12)).buffer))
+audio();play();frame(0);soundFrame(.05,1);assert(walked===0);assert(!focus);window.onkeydown({code:'KeyG'});assert(low);window.onkeydown({code:'KeyF'});frame(800);assert(stats&&els.perf.textContent.includes('FPS'));window.onkeydown({code:'KeyG'});assert(!low)
+for(let direction of [-1,1]){eye[0]=-2.12+direction*.65;eye[2]=-1.92;for(let k=0;k<30;k++)frame(last+20);assert(!lamp&&!found&&direction*headYaw>.35);console.log("early",headYaw)}
+ assert(greeted);window.onkeydown({code:"KeyM"});frame(last+20);assert(mix.music.gain.value===0);window.onkeydown({code:"KeyM"});frame(last+20);assert(mix.music.gain.value>0);for(let i of [3,0,3,1,1,3,2,3]){
+ let [x,y,z]=targets[i];eye[0]=x;eye[2]=z+1;yaw=0;pitch=Math.atan2(y-1.58,1);frame(last+20)
+ window.onkeydown({code:'KeyE'});console.log(mode,focus,found,lamp)
+ if(i===3)assert.strictEqual(mix.line.buffer,clips[!lamp?"bulb":!(found&1)?"frameHint":!(found&2)?"shelf":"go"])
+ if(i==1&&mode==='play'){for(let j of [1,2])window.onkeydown({code:'Tab',preventDefault:noop});assert(mode==='play')}
+}
+assert(conversation>=0);for(let i=0;i<60;i++)frame(last+50);assert(offer===1&&focus===4);eye[0]=-1.63;eye[2]=-.66;yaw=0;pitch=Math.atan2(-.16,.9);frame(last+20);assert(focus===4);window.onkeydown({code:'KeyE'});
+assert(mode==='end'&&ready());play();eye[0]=0;eye[2]=-1.92;for(let j=0;j<20;j++)frame(last+20);assert(headYaw>0&&headYaw<.51)
+fs.writeFileSync('book.svg',book());view(true);window.onkeydown({code:'KeyE'});assert(mode==='replay');window.onkeydown({code:'KeyE'});assert(mode==='album')
+enterHQ();play();frame(last+20);yaw=0
+for(let [k,n] of [['KeyW',40],['KeyD',34],['KeyA',34]]){keys.add(k);for(let i=0;i<n;i++)frame(last+50);keys.clear();console.log(k,eye);if(k==='KeyD')assert(eye[0]>3)}
+assert(eye[0]<.5&&!canWalk(-1.1,0)&&!canWalk(4.4,-2.2)&&!canWalk(3.64,1));console.log('HQ pass')
+function step(n=1){while(n--)frame(last+50)}
+function aimAt(x,z,X,Y,Z,id){
+eye.splice(0,3,x,1.58,z);yaw=Math.atan2(X-x,z-Z);pitch=Math.atan2(Y-1.58,Math.hypot(X-x,Z-z));step();console.log(id,act);assert.equal(act,id);press()
+}
+function press(){window.onkeydown({code:'KeyE'})}
+aimAt(3.82,-2.93,4.608,.49,-3.15,'pic2');press()
+aimAt(.4,-1.1,0,1.4,-2.16,'hint');assert(els.msg.textContent.includes('кабинке'))
+aimAt(3.32,0,3.31,1.65,1.33,'mirror');aimAt(3.32,0,3.65,.88,1.11,'wash1');step(60)
+aimAt(3.32,0,3.31,1.53,1.31,'pic1');press()
+aimAt(-.1,-.85,-1.13,1.18,-.85,'mark');aimAt(-.1,-.85,-1.13,1.18,-.85,'door1');step(20)
+aimAt(-.1,.25,-1.13,1.18,.25,'door0');step(20);assert(canWalk(-1.3,.25))
+aimAt(-1.4,.25,-2.396,.901,.32,'pic0');press();assert.equal(photos,7)
+page=1;albumView();fs.writeFileSync('j.svg',panel.innerHTML);assert(panel.innerHTML.includes('Фотографии: 3/3'));play()
+eye.splice(0,3,.4,1.58,-1.05);step(160)
+aimAt(.4,-1.05,...cards[3].g.getWorldPosition(new THREE.Vector3()).toArray(),'bag');step(200);assert(mode==='end');console.log('ALL PASS')
+`)
