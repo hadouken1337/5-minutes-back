@@ -38,6 +38,7 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <script src="dist/cadet.webp.js"></script>
 <script src="dist/room47.jpg.js"></script>
 <script src="dist/kitchen47.jpg.js"></script>
+<script src="dist/ring47.png.js"></script>
 <script>
 const $=s=>document.getElementById(s),c=$('screen3d'),gl=c.getContext('webgl2',{antialias:true,alpha:false}),panel=$('panel')
 if(!gl){panel.textContent='Включи аппаратное ускорение в Chrome или Edge и перезапусти браузер.';throw Error('WebGL2')}
@@ -2148,7 +2149,7 @@ function buildApartment(){
   egg(face,x,-.106+.00075*i*i,-.107+.00034*i*i,.004,.006,.003,bone)
  }
  // Start lazily: the menu creates the scene before the first audio gesture.
- let ambience=null,quiet=false,scream=null
+ let ambience=null,quiet=false
  function toggleAmbience(){
   quiet=!quiet
   note(quiet?'Эмбиент выключен':'Эмбиент включён')
@@ -2191,18 +2192,18 @@ function buildApartment(){
   }
  }
  function bathroomScream(){
-  if(!mix||!clips.scream47||scream)return
+  if(!mix||!clips.scream47)return
   const src=ctx.createBufferSource(),gain=bus(mix.main,0),now=ctx.currentTime
-  scream=src;src.buffer=clips.scream47
+  src.buffer=clips.scream47
   gain.connect(bus(mix.room,.4))
   gain.gain.setValueAtTime(0,now)
   gain.gain.linearRampToValueAtTime(.32,now+.055)
   gain.gain.setValueAtTime(.32,now+.86)
   gain.gain.exponentialRampToValueAtTime(.0001,now+1.31)
-  src.onended=()=>{scream=null}
   src.connect(gain);src.start(now);src.stop(now+1.32)
  }
- let ajar=false,gap=0
+ let ajar=false,gap=0,scareUsed=false,faceUntil=0
+ face.visible=false
  function nearBath(){
   const dx=1.59-eye[0],dz=8.93-eye[2]
   return eye[2]>7.16&&eye[0]<2.27&&dx*sin(yaw)-dz*cos(yaw)>.6*Math.hypot(dx,dz)
@@ -2339,7 +2340,9 @@ function buildApartment(){
  }
  b(1.136,.398,4.32,.027,.31,1.09,finish(room,201,187,39,19,4,1))
  // CRT and desk.
- const tape=canvas2(192,144),picture=new T.CanvasTexture(tape.canvas)
+ const ring=new Image()
+ ring.src="data:image/png;base64,"+gameData["ring47.png"]+""
+ const tape=canvas2(384,280),picture=new T.CanvasTexture(tape.canvas)
  picture.colorSpace=T.SRGBColorSpace
  const noise=new Uint8Array(160*96*4)
  const snow=new T.DataTexture(noise,160,96)
@@ -2354,49 +2357,23 @@ function buildApartment(){
    noise[i]=noise[i+1]=noise[i+2]=v;noise[i+3]=255
   }
   snow.needsUpdate=true
-  // Original monochrome tape: an abandoned well in a windblown wood.
-  const t=elapsed,drop=frame%173>168
-  tape.fillStyle='#a1aca8';tape.fillRect(0,0,192,144)
-  tape.save();tape.translate(3*sin(t*.4),drop?9*sin(t*24):0)
-  tape.fillStyle='#d5dad4';tape.beginPath();tape.arc(134,35,17,0,2*Math.PI);tape.fill()
-  for(let i=0;i<38;i++){
-   const x=i*6-14+sin(i*7)*4,y=88+sin(i*21)*5
-   tape.strokeStyle=i%3?'#61706d':'#394440';tape.lineWidth=1+i%3
-   tape.beginPath();tape.moveTo(x,y);tape.lineTo(x+sin(i)*8,34)
-   tape.lineTo(x+sin(i)*12+2*sin(t+i),-15);tape.stroke()
-   for(let j=0;j<4;j++){
-    tape.beginPath();tape.moveTo(x+sin(i)*6,62-j*14)
-    tape.lineTo(x+16*cos(j+i)+sin(t),42-j*14);tape.stroke()
-   }
+  // Crop only the black margins so the ring stays round on the CRT.
+  tape.fillStyle='#000';tape.fillRect(0,0,384,280)
+  if(ring.naturalWidth){
+   tape.drawImage(ring,117,0,790,576,0,0,384,280)
+   const y=40+Math.floor(Math.random()*200),h=2+frame%4
+   tape.drawImage(tape.canvas,0,y,384,h,Math.round(3*sin(frame)),y,384,h)
   }
-  tape.fillStyle='#27322f';tape.fillRect(-6,82,210,80)
-  for(let j=0;j<12;j++){
-   tape.fillStyle='#e3ece62c';tape.beginPath()
-   tape.ellipse((j*67+t*9)%330-65,73+sin(j+t*.6)*11,69,6,0,0,Math.PI*2);tape.fill()
-  }
-  tape.fillStyle='#121616';tape.fillRect(69,84,55,26)
-  for(let j=0;j<4;j++)for(let i=0;i<5;i++){
-   tape.fillStyle=['#68716b','#393f3c','#545955'][(j+i*2)%3]
-   tape.fillRect(70+i*10+j%2*4,85+j*6,9,5)
-  }
-  for(const [w,h,color] of [[32,10,'#878e87'],[26,7,'#050808']]){
-   tape.fillStyle=color;tape.beginPath();tape.ellipse(96,83,w,h,0,0,Math.PI*2);tape.fill()
-  }
-  for(let x=0;x<201;x+=3){
-   tape.strokeStyle='#101716';tape.beginPath();tape.moveTo(x,155)
-   tape.lineTo(x-6+5*sin(t*2+x*.05),131-16*cos(x));tape.stroke()
-  }
-  tape.restore()
-  tape.fillStyle='#10151555'
-  for(let y=0;y<144;y+=3)tape.fillRect(0,y,192,1)
-  tape.fillStyle='#efffff66'
-  for(let i=0;i<(drop?540:48);i++)tape.fillRect(Math.random()*192,Math.random()*144,Math.random()*(drop?60:6),1)
-  tape.fillRect(0,(frame*2)%144,192,1)
+  tape.fillStyle='#0002'
+  for(let y=0;y<280;y+=4)tape.fillRect(0,y,384,1)
+  tape.fillStyle='#fff4'
+  for(let i=0;i<22;i++)tape.fillRect(84+Math.random()*206,Math.random()*280,Math.random()*7,1)
+  tape.fillStyle='#fff1';tape.fillRect(0,(frame*3)%280,384,1)
   picture.needsUpdate=true
  }
  parent=group(scene,.28,0,1.45)
  solid(2.12,.19,.59,1.13,.37,.69,wood)
- b(2.12,.71,.6,.86,.67,.55,steel);b(2.12,.72,.883,.74,.54,.035,new T.MeshBasicMaterial({map:picture})).name="well-tv"
+ b(2.12,.71,.6,.86,.67,.55,steel);b(2.12,.72,.883,.74,.54,.035,new T.MeshBasicMaterial({map:picture})).name="ring-tv"
  table(3.88,.51,1.8,.82,.77,wood)
  table(4.435,1.4,.69,.97,.77,wood)
  for(let y of [1.32,1.73])b(4.59,y,1.43,.45,.045,.86,wood)
@@ -2467,6 +2444,17 @@ function buildApartment(){
  rod(parent,[8.29,1.12,2.83],[8.29,1.25,2.96],.054,steel,.032)
  mesh(parent,new T.TorusGeometry(.117,.017,8,24,Math.PI),ink,8.29,1.21,2.74).rotation.y=half
  b(8.42,1.76,2.87,.74,.12,.76,steel);b(8.61,2.13,2.87,.36,.72,.34,steel)
+ // Upper cabinets turn the corner above the sink and meet the fridge.
+ b(8.58,1.98,4.675,.42,.8,1.55,0xd3aa80)
+ for(let z of [4.185,4.705]){
+  b(8.35,1.98,z,.04,.79,.51,0xdaba94)
+  b(8.312,1.85,z+(z<4.4?.19:-.19),.04,.17,.028,trim)
+ }
+ b(7.925,1.98,5.235, .89,.8,.43,0xd3aa80)
+ for(let x of [7.705,8.15]){
+  b(x,1.98,4.999,.434,.79,.04,0xdaba94)
+  b(x+(x<8?.16:-.16),1.85,4.959,.028,.17,.04,trim)
+ }
  // In kitchen coordinates +Z points towards the arch, +X towards the stove wall.
  // The sink is recessed into the corner worktop. The short return meets the fridge.
  solid(8.44,.39,4.74,.72,.78,1.34,wood)
@@ -2580,10 +2568,16 @@ function buildApartment(){
    if(!ambience)ambience=roomTone()
    ambience(elapsed,level)
   }
-  if(ajar&&gap<.36&&gap+dt*1.32>=.36)bathroomScream()
+  // Only trigger once, when the opening is wide enough to see the face.
+  if(!scareUsed&&!lightOn&&ajar&&gap<.76&&gap+dt*1.32>=.76){
+   scareUsed=true
+   faceUntil=elapsed+3
+   bathroomScream()
+  }
+  if(lightOn||!ajar)faceUntil=0
   gap=Math.max(0,Math.min(1,gap+dt*(ajar?1.32:-2.2)))
   bath.position.x=1.59-.242*gap*gap*(3-2*gap)
-  face.visible=gap>.01&&!lightOn
+  face.visible=elapsed<faceUntil
   face.rotation.z=.19+.021*sin(elapsed*1.5)
   face.position.y=1.625+.004*sin(elapsed*2)
   $('prompt').style.top=nearBath()?'74%':''

@@ -65,7 +65,7 @@ assert(!exploration.free(1.6,6.7))
 press();step(16);assert(exploration.free(1.6,6.7))
 function walk47(angle,n){yaw=angle;keys.add('KeyW');step(n);keys.clear()}
 walk47(Math.PI,29);assert(eye[2]>7.7)
-const tv=renderer.scene.getObjectByName('well-tv').material.map
+const tv=renderer.scene.getObjectByName('ring-tv').material.map
 const pc=renderer.scene.getObjectByName('computer-noise').material.map
 const versions=[tv.version,pc.version]
 step(3);assert(tv.version>versions[0]&&pc.version>versions[1])
@@ -74,13 +74,22 @@ window.onkeydown({code:'KeyM'});assert(els.msg.textContent.includes('Эмбие�
 const visitor=renderer.scene.getObjectByName('bathroom-visitor')
 assert(!visitor.visible&&els.prompt.textContent.includes('ванной'))
 assert(!starts.includes(clips.scream47));press();step(18);assert(starts.includes(clips.scream47));assert(visitor.visible&&!exploration.free(1.65,8.92))
-window.onkeydown({code:'KeyL'});step();assert(!visitor.visible)
-window.onkeydown({code:'KeyL'});step();assert(visitor.visible)
+step(53);assert(visitor.visible)
+step(2);assert(!visitor.visible)
+press();step(15);press();step(20);assert(!visitor.visible)
+toggleLights();assert(!visitor.visible)
 press();step(15);assert(!visitor.visible);assert.equal(starts.filter(b=>b===clips.scream47).length,1)
 yaw=0;step();press();step(16);assert(!exploration.free(1.6,6.7))
 walk47(Math.PI/2,43);assert(eye[0]>5)
 walk47(-Math.PI/2,43);assert(eye[0]<1.7)
 yaw=0;step();press();step(16);walk47(0,29);assert(eye[2]<5.4)
 assert(mode==='play')
+// A light switch interrupts the first appearance permanently.
+enterExplore(true);eye.splice(0,3,1.6,1.58,7.8);yaw=Math.PI;step()
+const nextVisitor=renderer.scene.getObjectByName('bathroom-visitor')
+press();step(18);assert(nextVisitor.visible)
+window.onkeydown({code:'KeyL'});step();assert(!nextVisitor.visible)
+window.onkeydown({code:'KeyL'});step();assert(!nextVisitor.visible)
+assert.equal(starts.filter(b=>b===clips.scream47).length,2)
 console.log('ALL PASS')
 `)
