@@ -1183,6 +1183,7 @@ let yaw=0,pitch=.12,mode='start',lamp=false,found=0,focus=0,elapsed=0,until=0,la
 const ready=()=>lamp&&found===3
 const tracks={"music": "@@duna.mp3@@", "hello": "@@hello.mp3@@", "go": "@@go.mp3@@", "bulb": "@@bulb.mp3@@", "frameHint": "@@frameHint.mp3@@", "shelf": "@@shelf.mp3@@"}
 let mix,muted=false,greeted=false,voiceUntil=0,walked=0,foot=1
+tracks.scream47='@@scream47.mp3@@'
 tracks.song='@@ak47.mp3@@'
 const clips={}
 function bus(target,level){
@@ -1214,6 +1215,7 @@ function audio(){
  }
  }).catch(()=>note('Ошибка аудио · '+name))
  }
+ if(exploration?.ownAmbience)return
  for(const hz of [53,54,103]){
  const src=ctx.createOscillator();src.frequency.value=hz;src.connect(bus(main,hz===53?.017:.006));src.start()
  }
@@ -1365,8 +1367,9 @@ function enterExplore(flat){
  const cam=new T.PerspectiveCamera(69,1,.04,48)
  let on=false,level=0
  exploration={
-  title:flat?'47 квартира':'Заря',free:area.free,
+  ownAmbience:flat,title:flat?'47 квартира':'Заря',free:area.free,
   key(k){
+   if(flat&&k==='KeyM'){area.toggleAmbience();return true}
    if(k==='KeyL'){on=!on;fx(1300,.12,.1);return true}
    if(k==='KeyE')area.use?.()
    return ['Tab','KeyT','KeyE'].includes(k)

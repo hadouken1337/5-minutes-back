@@ -28,6 +28,7 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <script src="dist/bulb.mp3.js"></script>
 <script src="dist/frameHint.mp3.js"></script>
 <script src="dist/shelf.mp3.js"></script>
+<script src="dist/scream47.mp3.js"></script>
 <script src="dist/ak47.mp3.js"></script>
 <script src="dist/stall.jpg.js"></script>
 <script src="dist/mirror.jpg.js"></script>
@@ -1222,6 +1223,7 @@ let yaw=0,pitch=.12,mode='start',lamp=false,found=0,focus=0,elapsed=0,until=0,la
 const ready=()=>lamp&&found===3
 const tracks={"music": ""+gameData["duna.mp3"]+"", "hello": ""+gameData["hello.mp3"]+"", "go": ""+gameData["go.mp3"]+"", "bulb": ""+gameData["bulb.mp3"]+"", "frameHint": ""+gameData["frameHint.mp3"]+"", "shelf": ""+gameData["shelf.mp3"]+""}
 let mix,muted=false,greeted=false,voiceUntil=0,walked=0,foot=1
+tracks.scream47=''+gameData["scream47.mp3"]+''
 tracks.song=''+gameData["ak47.mp3"]+''
 const clips={}
 function bus(target,level){
@@ -1253,6 +1255,7 @@ function audio(){
  }
  }).catch(()=>note('Ошибка аудио · '+name))
  }
+ if(exploration?.ownAmbience)return
  for(const hz of [53,54,103]){
  const src=ctx.createOscillator();src.frequency.value=hz;src.connect(bus(main,hz===53?.017:.006));src.start()
  }
@@ -1404,8 +1407,9 @@ function enterExplore(flat){
  const cam=new T.PerspectiveCamera(69,1,.04,48)
  let on=false,level=0
  exploration={
-  title:flat?'47 квартира':'Заря',free:area.free,
+  ownAmbience:flat,title:flat?'47 квартира':'Заря',free:area.free,
   key(k){
+   if(flat&&k==='KeyM'){area.toggleAmbience();return true}
    if(k==='KeyL'){on=!on;fx(1300,.12,.1);return true}
    if(k==='KeyE')area.use?.()
    return ['Tab','KeyT','KeyE'].includes(k)
@@ -2040,7 +2044,7 @@ function buildApartment(){
  }
  floor(2.625,4.075,5.25,5.25,false)
  floor(1.15,7.8,2.3,2.2,true)
- floor(4.55,8.35,4.5,3.3,true)
+ floor(4.55,8.575,4.5,3.75,true)
  const plaster=canvas2(256,256)
  plaster.fillStyle='#d5c6ab';plaster.fillRect(0,0,256,256)
  for(let i=0;i<24000;i++){
@@ -2057,11 +2061,11 @@ function buildApartment(){
   b(x,2.65,z,w+.04,.1,d+.04,cream)
  }
  wall(2.625,1.4,5.35,.1);wall(-.05,5.2,.1,7.5)
- wall(5.3,4.075,.1,5.25);wall(6.85,8.35,.1,3.4)
+ wall(5.3,4.075,.1,5.25);wall(6.85,8.575,.1,3.85)
  wall(.53,8.95,1.16,.1);wall(2.21,8.95,.28,.1)
- wall(4.55,10.05,4.6,.1,0x964934)
+ wall(4.55,10.5,4.6,.1,0x964934)
  wall(.5,6.7,1,.14);wall(4.5,6.7,4.6,.14)
- wall(2.3,6.9,.14,.4);wall(2.3,9.25,.14,1.5)
+ wall(2.3,6.9,.14,.4);wall(2.3,9.475,.14,1.95)
  // Rounded arch, clear width 1.4 m.
  const arch=new T.Shape()
  arch.moveTo(-.7,2.7);arch.lineTo(-.7,1.89)
@@ -2143,6 +2147,61 @@ function buildApartment(){
   egg(face,x,y,-.112+.00034*i*i,.004,.009+.003*sin(i),.004,bone)
   egg(face,x,-.106+.00075*i*i,-.107+.00034*i*i,.004,.006,.003,bone)
  }
+ // Start lazily: the menu creates the scene before the first audio gesture.
+ let ambience=null,quiet=false,scream=null
+ function toggleAmbience(){
+  quiet=!quiet
+  note(quiet?'Эмбиент выключен':'Эмбиент включён')
+ }
+ function roomTone(){
+  const output=bus(mix.main,0)
+  output.connect(bus(mix.room,.55))
+  function tone(hz,level,side){
+   const osc=ctx.createOscillator(),pan=ctx.createStereoPanner()
+   pan.pan.value=side;pan.connect(output)
+   osc.frequency.value=hz;osc.connect(bus(pan,level));osc.start()
+   return osc
+  }
+  tone(67,.036,-.32);tone(67.49,.032,.32)
+  const overtone=tone(134,.014,.1)
+  const air=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
+  air.buffer=mix.noise;air.loop=true
+  filter.type='bandpass';filter.Q.value=2.7
+  air.connect(filter);filter.connect(bus(output,.094));air.start()
+  let next=4
+  return (t,level)=>{
+   const now=ctx.currentTime
+   output.gain.setTargetAtTime(quiet?0:(1-.68*level)*(.78+.14*sin(t*.39)),now,.28)
+   overtone.frequency.setTargetAtTime(134+1.6*sin(.27*t)+.64*sin(.53*t),now,.18)
+   filter.frequency.setTargetAtTime(460+160*sin(t*.31)+100*cos(t*.81),now,.2)
+   if(t<next)return
+   next=t+8+Math.random()*10
+   const pan=ctx.createStereoPanner()
+   pan.pan.value=Math.random()*1.7-.85;pan.connect(output)
+   const base=185+Math.random()*105
+   for(const [ratio,volume] of [[1,.019],[1.51,.01],[2.03,.005]]){
+    const src=ctx.createOscillator(),gain=bus(pan,0)
+    src.frequency.setValueAtTime(base*ratio,now)
+    src.frequency.exponentialRampToValueAtTime(base*1.14*ratio,now+.65)
+    src.frequency.exponentialRampToValueAtTime(base*.93*ratio,now+2.7)
+    gain.gain.linearRampToValueAtTime(volume,now+.55)
+    gain.gain.exponentialRampToValueAtTime(.0001,now+3.1)
+    src.connect(gain);src.start();src.stop(now+3.2)
+   }
+  }
+ }
+ function bathroomScream(){
+  if(!mix||!clips.scream47||scream)return
+  const src=ctx.createBufferSource(),gain=bus(mix.main,0),now=ctx.currentTime
+  scream=src;src.buffer=clips.scream47
+  gain.connect(bus(mix.room,.4))
+  gain.gain.setValueAtTime(0,now)
+  gain.gain.linearRampToValueAtTime(.32,now+.055)
+  gain.gain.setValueAtTime(.32,now+.86)
+  gain.gain.exponentialRampToValueAtTime(.0001,now+1.31)
+  src.onended=()=>{scream=null}
+  src.connect(gain);src.start(now);src.stop(now+1.32)
+ }
  let ajar=false,gap=0
  function nearBath(){
   const dx=1.59-eye[0],dz=8.93-eye[2]
@@ -2168,7 +2227,15 @@ function buildApartment(){
   b(1.22+sign*(.82-d),.019,7.83,.022,.003,1.24-2*d,0xb28958)
  }
  print(.006,1.35,4.12,3.97,2.7,roses,half)
- print(5.24,1.34,5.99,1.26,2.68,city,-half)
+ // One road and skyline, with continuous UVs around the sofa corner.
+ const corner=1.42/(1.42+2.89)
+ function mural(x,z,width,angle,start,end){
+  const panel=print(x,1.34,z,width,2.68,city,angle)
+  const uv=panel.geometry.attributes.uv
+  for(let i=0;i<uv.count;i++)uv.setX(i,start+(end-start)*uv.getX(i))
+ }
+ mural(5.244,5.914,1.42,-half,0,corner)
+ mural(3.799,6.624,2.89,Math.PI,corner,1)
  print(4.21,1.87,1.46,1.38,1.05,photos)
  const moon=glow(0x263957),lace=new T.MeshStandardMaterial({color:0xddcbbd,transparent:true,opacity:.43,side:T.DoubleSide})
  function windowAt(x,z){
@@ -2191,6 +2258,18 @@ function buildApartment(){
   solid(x,h,z,w,.075,d,m)
   for(let i of [-1,1])for(let j of [-1,1])b(x+i*(w/2-.069),h/2,z+j*(d/2-.069),.054,h,.054,trim)
  }
+ // Inflated cloth surfaces with a pinched seam and soft corners.
+ function pillow(x,y,z,w,h,d,m){
+  const geo=new T.SphereGeometry(1,40,28),pos=geo.attributes.position
+  const soft=v=>Math.sign(v)*Math.pow(Math.abs(v),.61)
+  for(let i=0;i<pos.count;i++){
+   const u=soft(pos.getX(i)),v=soft(pos.getY(i)),t=pos.getZ(i)
+   const puff=t*(1+.08*cos(8*u)*cos(5*v))
+   pos.setXYZ(i,u*w*.5,v*h*.5,d*.5*(puff+.19*u*v-.08*v*v))
+  }
+  geo.computeVertexNormals()
+  return mesh(parent,geo,m,x,y,z)
+ }
  // Sofa bed, cupboards, soft furnishings and shelves.
  parent=group(scene,0,0,1.28)
  solid(.58,.24,2.99,1.03,.44,2.32,cloth(0xb77b72))
@@ -2202,8 +2281,8 @@ function buildApartment(){
  for(let z of [1.87,4.11])b(.57,.48,z,1.05,.42,.18,0x855045)
  b(.71,.49,3,.84,.12,2,finish(room,201,187,39,19,3,7))
  for(let i of [0,1]){
-  const cushion=b(.56,.74,2.26+i*1.42,.22,.46,.54,cloth(i?0xdf9585:0x433e48))
-  cushion.rotation.set(.19,.12,-.45)
+  const cushion=pillow(.56,.74,2.26+i*1.42,.62,.49,.28,cloth(i?0xdf9585:0x433e48))
+  cushion.rotation.set(.05,half-.1,-.45)
  }
  for(let z of [1.45,4.53]){
   solid(.3,1.19,z,.6,2.38,.64,trim)
@@ -2249,7 +2328,7 @@ function buildApartment(){
  for(let x of [3.01,3.81,4.61])b(x,.485,6.015,.785,.145,.75,denim)
  b(4.66,.485,5.185,.79,.145,.88,denim)
  for(let x of [2.94,4.49]){
-  const cushion=b(x,.758,6.22,.52,.45,.21,cloth(x<4?0x817071:0x5c6170))
+  const cushion=pillow(x,.758,6.22,.61,.52,.28,cloth(x<4?0x817071:0x5c6170))
   cushion.rotation.set(.29,.11,x<4?.19:-.21)
  }
  const blanket=cloth(0x877466)
@@ -2260,9 +2339,64 @@ function buildApartment(){
  }
  b(1.136,.398,4.32,.027,.31,1.09,finish(room,201,187,39,19,4,1))
  // CRT and desk.
+ const tape=canvas2(192,144),picture=new T.CanvasTexture(tape.canvas)
+ picture.colorSpace=T.SRGBColorSpace
+ const noise=new Uint8Array(160*96*4)
+ const snow=new T.DataTexture(noise,160,96)
+ snow.colorSpace=T.SRGBColorSpace
+ let lastFrame=-1
+ function updateScreens(){
+  const frame=Math.floor(elapsed*18)
+  if(frame===lastFrame)return
+  lastFrame=frame
+  for(let i=0;i<noise.length;i+=4){
+   const v=Math.random()*255
+   noise[i]=noise[i+1]=noise[i+2]=v;noise[i+3]=255
+  }
+  snow.needsUpdate=true
+  // Original monochrome tape: an abandoned well in a windblown wood.
+  const t=elapsed,drop=frame%173>168
+  tape.fillStyle='#a1aca8';tape.fillRect(0,0,192,144)
+  tape.save();tape.translate(3*sin(t*.4),drop?9*sin(t*24):0)
+  tape.fillStyle='#d5dad4';tape.beginPath();tape.arc(134,35,17,0,2*Math.PI);tape.fill()
+  for(let i=0;i<38;i++){
+   const x=i*6-14+sin(i*7)*4,y=88+sin(i*21)*5
+   tape.strokeStyle=i%3?'#61706d':'#394440';tape.lineWidth=1+i%3
+   tape.beginPath();tape.moveTo(x,y);tape.lineTo(x+sin(i)*8,34)
+   tape.lineTo(x+sin(i)*12+2*sin(t+i),-15);tape.stroke()
+   for(let j=0;j<4;j++){
+    tape.beginPath();tape.moveTo(x+sin(i)*6,62-j*14)
+    tape.lineTo(x+16*cos(j+i)+sin(t),42-j*14);tape.stroke()
+   }
+  }
+  tape.fillStyle='#27322f';tape.fillRect(-6,82,210,80)
+  for(let j=0;j<12;j++){
+   tape.fillStyle='#e3ece62c';tape.beginPath()
+   tape.ellipse((j*67+t*9)%330-65,73+sin(j+t*.6)*11,69,6,0,0,Math.PI*2);tape.fill()
+  }
+  tape.fillStyle='#121616';tape.fillRect(69,84,55,26)
+  for(let j=0;j<4;j++)for(let i=0;i<5;i++){
+   tape.fillStyle=['#68716b','#393f3c','#545955'][(j+i*2)%3]
+   tape.fillRect(70+i*10+j%2*4,85+j*6,9,5)
+  }
+  for(const [w,h,color] of [[32,10,'#878e87'],[26,7,'#050808']]){
+   tape.fillStyle=color;tape.beginPath();tape.ellipse(96,83,w,h,0,0,Math.PI*2);tape.fill()
+  }
+  for(let x=0;x<201;x+=3){
+   tape.strokeStyle='#101716';tape.beginPath();tape.moveTo(x,155)
+   tape.lineTo(x-6+5*sin(t*2+x*.05),131-16*cos(x));tape.stroke()
+  }
+  tape.restore()
+  tape.fillStyle='#10151555'
+  for(let y=0;y<144;y+=3)tape.fillRect(0,y,192,1)
+  tape.fillStyle='#efffff66'
+  for(let i=0;i<(drop?540:48);i++)tape.fillRect(Math.random()*192,Math.random()*144,Math.random()*(drop?60:6),1)
+  tape.fillRect(0,(frame*2)%144,192,1)
+  picture.needsUpdate=true
+ }
  parent=group(scene,.28,0,1.45)
  solid(2.12,.19,.59,1.13,.37,.69,wood)
- b(2.12,.71,.6,.86,.67,.55,steel);b(2.12,.72,.883,.74,.54,.035,0x131521)
+ b(2.12,.71,.6,.86,.67,.55,steel);b(2.12,.72,.883,.74,.54,.035,new T.MeshBasicMaterial({map:picture})).name="well-tv"
  table(3.88,.51,1.8,.82,.77,wood)
  table(4.435,1.4,.69,.97,.77,wood)
  for(let y of [1.32,1.73])b(4.59,y,1.43,.45,.045,.86,wood)
@@ -2276,8 +2410,8 @@ function buildApartment(){
  b(3.293,.856,.781,.234,.008,.16,cream)
  b(3.484,.982,.696,.027,.012,.014,glow(0x9fe278))
  b(3.91,.92,.4,.09,.3,.1,ink);b(3.91,1.18,.4,.72,.47,.08,ink)
- const screen=glow(0x526998)
- b(3.91,1.18,.445,.66,.4,.012,screen);b(3.91,.83,.76,.53,.04,.18,ink)
+ const screen=new T.MeshBasicMaterial({map:snow})
+ b(3.91,1.18,.445,.66,.4,.012,screen).name="computer-noise";b(3.91,.83,.76,.53,.04,.18,ink)
  b(4.55,1.05,.46,.31,.52,.52,ink)
  solid(3.8,.49,1.39,.54,.12,.57,ink)
  b(3.8,.956,1.682,.47,.89,.124,ink).rotation.x=.12
@@ -2315,6 +2449,7 @@ function buildApartment(){
  windowAt(6.99,1.02)
  print(5.58,.54,2.44,2.87,1.08,brick,half)
  print(5.59,1.65,1.85,.58,.52,finish(kitchen,219,107,27,25),half)
+ parent=group(scene,7.8,0,1.65);parent.rotation.y=-half
  solid(8.44,.46,2.54,.72,.92,3.05,wood)
  b(8.41,.94,2.55,.78,.06,3.07,steel)
  for(let z of [1.42,2.14,3.58]){
@@ -2351,6 +2486,19 @@ function buildApartment(){
  mesh(parent,new T.TubeGeometry(pipe,18,.023,8,false),0xbabdc2,0,0,0)
  b(8.41,1.005,5.04,.23,.055,.12,0xbaa23b)
  for(let i=0;i<4;i++)rod(parent,[8.23,.971+.022*i,3.85],[8.23,.99+.022*i,3.85],.14,cream)
+ parent=group(scene,7.8,0,1.2);parent.rotation.y=-half
+ // Drawer unit along the return, between the fridge and sink.
+ solid(8.145,.447,5.08,.427,.89,.73,wood)
+ b(8.145,.94,5.08,.43,.06,.73,steel)
+ for(let y of [.167,.463,.759]){
+  b(8.145,y,4.699,.409,.279,.035,0xdaba94)
+  b(8.145,y+.058,4.667,.186,.025,.038,trim)
+ }
+ for(let i=0;i<2;i++){
+  const x=8.05+.19*i
+  rod(parent,[x,.97,5.22],[x,1.17,5.22],.074,i?0x806044:cream)
+  rod(parent,[x,1.17,5.22],[x,1.2,5.22],.078,trim)
+ }
  solid(7.65,.96,5.05,.56,1.92,.76,steel)
  for(let y of [.4,1.37])b(7.65,y,4.641,.56,y<1?.76:1.13,.061,0xb7af9f)
  for(let y of [.63,1.03])b(7.49,y,4.58,.055,.27,.04,trim)
@@ -2371,7 +2519,7 @@ function buildApartment(){
   return Math.hypot(u-t*cos(angle),v+t*sin(angle))<.24
  }
  function free(x,z){
-  if(x<.23||x>6.57||(z<6.7&&(x>5.02||z<1.68))||z>9.77||(x<2.6&&z>8.67))return false
+  if(x<.23||x>6.57||(z<6.7&&(x>5.02||z<1.68))||z>10.22||(x<2.6&&z>8.67))return false
   if(Math.abs(z-6.7)<.3&&(x<1.27||x>1.93))return false
   if(z>6.7&&Math.abs(x-2.3)<.3&&(z<7.35||z>8.25))return false
   return !hitsDoor(x,z,door.rotation.y)&&!obstacles.some(([a,c,w,d])=>Math.abs(x-a)<w&&Math.abs(z-c)<d)
@@ -2428,6 +2576,11 @@ function buildApartment(){
   const angle=Math.max(0,Math.min(half,door.rotation.y+(open?1:-1)*dt*2.7))
   if(hitsDoor(eye[0],eye[2],angle))open=!open
   else door.rotation.y=angle
+  if(mix){
+   if(!ambience)ambience=roomTone()
+   ambience(elapsed,level)
+  }
+  if(ajar&&gap<.36&&gap+dt*1.32>=.36)bathroomScream()
   gap=Math.max(0,Math.min(1,gap+dt*(ajar?1.32:-2.2)))
   bath.position.x=1.59-.242*gap*gap*(3-2*gap)
   face.visible=gap>.01&&!lightOn
@@ -2441,10 +2594,10 @@ function buildApartment(){
   ambient.intensity=.22+.72*level
   scene.fog.density=.117-.1*level
   monitor.intensity=(.45+.16*sin(elapsed*15)*sin(elapsed*2))*(1-level*.85)
-  screen.color.setRGB(.12,.2,.28+monitor.intensity)
+  updateScreens()
   lamp.color.setRGB(.04+level,.04+.85*level,.06+.57*level)
   lights.forEach((l,i)=>l.intensity=level*[6.4,4.6,1.7][i])
  }
- return {scene,free,tick,use}
+ return {scene,free,tick,use,toggleAmbience}
 }
 </script></html>

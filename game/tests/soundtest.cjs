@@ -1,6 +1,7 @@
 process.chdir(require('path').join(__dirname,'../dist'))
 const param=()=>({value:0,setTargetAtTime(v){this.value=v},cancelScheduledValues:noop,exponentialRampToValueAtTime:noop,linearRampToValueAtTime:noop,setValueAtTime:noop})
-const node=()=>({connect:noop,start:noop,stop:noop,gain:param(),frequency:param(),Q:param(),delayTime:param(),pan:param()})
+const starts=[]
+const node=()=>({connect:noop,start(){if(this.buffer)starts.push(this.buffer)},stop:noop,gain:param(),frequency:param(),Q:param(),delayTime:param(),pan:param()})
 const AudioContext=class{currentTime=1;sampleRate=48000;createGain=node;createStereoPanner=node;createBiquadFilter=node;createDelay=node;createConvolver=node;createBufferSource=node;createOscillator=node;createBuffer(){return {getChannelData:()=>new Float32Array(82000)}}decodeAudioData(b){assert(b.byteLength>3500);return {then(fn){fn({duration:1});return {catch:noop}}}}}
 const fs=require('fs'),assert=require('assert'),noop=()=>{},els={},window=global,document={getElementById:id=>els[id]??={style:{},getContext:()=>new Proxy({},{get:(o,k)=>()=>true})},exitPointerLock:noop},Image=class{},requestAnimationFrame=noop,innerWidth=800,innerHeight=480,setTimeout=noop
 const THREE={...require('../vendor/three.min.js'),WebGLRenderer:class{render(scene){this.scene=scene} clearDepth(){} setSize(){} clear(){} capabilities={getMaxAnisotropy:()=>1}}}
@@ -57,19 +58,25 @@ for(const [x,z] of [[21.6,8.9],[6,7.45]]){
 enterExplore(true);play();step();toggleLights()
 assert(exploration.free(eye[0],eye[2])&&!exploration.free(.7,3)&&!exploration.free(6.2,3))
 assert(!exploration.free(4.5,5.1)&&!exploration.free(2.65,6)&&!exploration.free(1.32,2.4))
-assert(!exploration.free(2.75,8.91)&&!exploration.free(3.28,9.58)&&exploration.free(3.6,8.65))
+assert(!exploration.free(2.75,8.91)&&!exploration.free(3.28,10.05)&&!exploration.free(2.74,9.34)&&exploration.free(3.6,8.65))
 assert(!exploration.free(4,6.7)&&!exploration.free(1.5,9.3)&&!exploration.free(2.3,8.65))
 eye[2]=5.32;yaw=Math.PI;step();press();step(16)
 assert(!exploration.free(1.6,6.7))
 press();step(16);assert(exploration.free(1.6,6.7))
 function walk47(angle,n){yaw=angle;keys.add('KeyW');step(n);keys.clear()}
 walk47(Math.PI,29);assert(eye[2]>7.7)
+const tv=renderer.scene.getObjectByName('well-tv').material.map
+const pc=renderer.scene.getObjectByName('computer-noise').material.map
+const versions=[tv.version,pc.version]
+step(3);assert(tv.version>versions[0]&&pc.version>versions[1])
+window.onkeydown({code:'KeyM'});assert(els.msg.textContent.includes('Эмбиент выключен'))
+window.onkeydown({code:'KeyM'});assert(els.msg.textContent.includes('Эмбиент включён'))
 const visitor=renderer.scene.getObjectByName('bathroom-visitor')
 assert(!visitor.visible&&els.prompt.textContent.includes('ванной'))
-press();step(18);assert(visitor.visible&&!exploration.free(1.65,8.92))
+assert(!starts.includes(clips.scream47));press();step(18);assert(starts.includes(clips.scream47));assert(visitor.visible&&!exploration.free(1.65,8.92))
 window.onkeydown({code:'KeyL'});step();assert(!visitor.visible)
 window.onkeydown({code:'KeyL'});step();assert(visitor.visible)
-press();step(15);assert(!visitor.visible)
+press();step(15);assert(!visitor.visible);assert.equal(starts.filter(b=>b===clips.scream47).length,1)
 yaw=0;step();press();step(16);assert(!exploration.free(1.6,6.7))
 walk47(Math.PI/2,43);assert(eye[0]>5)
 walk47(-Math.PI/2,43);assert(eye[0]<1.7)
