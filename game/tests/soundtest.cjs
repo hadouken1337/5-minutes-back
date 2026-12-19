@@ -55,13 +55,17 @@ for(const [x,z] of [[21.6,8.9],[6,7.45]]){
  eye.splice(0,3,x,1.58,z);step();press();step();assert(mode==='play'&&(!els.prompt.textContent||els.prompt.textContent.includes('дверь')))
 }
 enterExplore(true);play();step();toggleLights()
-assert(exploration.free(eye[0],eye[2])&&!exploration.free(.7,3)&&!exploration.free(8.35,3))
-assert(!exploration.free(5.5,2)&&exploration.free(5.5,4.48))
-eye[2]=4.48;yaw=0
-for(const key of ['KeyD','KeyA']){
- keys.add(key);step(53);keys.clear()
- assert(key==='KeyD'?eye[0]>7:eye[0]<3)
- press();step();assert(mode==='play'&&(!els.prompt.textContent||els.prompt.textContent.includes('дверь')))
-}
+assert(exploration.free(eye[0],eye[2])&&!exploration.free(.7,3)&&!exploration.free(6.2,3))
+assert(!exploration.free(4,6.7)&&!exploration.free(1.5,9.3)&&!exploration.free(2.3,8.65))
+eye[2]=5.32;yaw=Math.PI;step();press();step(16)
+assert(!exploration.free(1.6,6.7))
+press();step(16);assert(exploration.free(1.6,6.7))
+function walk47(angle,n){yaw=angle;keys.add('KeyW');step(n);keys.clear()}
+walk47(Math.PI,29);assert(eye[2]>7.7)
+yaw=0;step();press();step(16);assert(!exploration.free(1.6,6.7))
+walk47(Math.PI/2,43);assert(eye[0]>5)
+walk47(-Math.PI/2,43);assert(eye[0]<1.7)
+yaw=0;step();press();step(16);walk47(0,29);assert(eye[2]<5.4)
+assert(mode==='play')
 console.log('ALL PASS')
 `)
