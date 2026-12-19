@@ -1,14 +1,6 @@
 // Plan coordinates in metres, origin at the upper left, +Z towards entrance.
-let club=null
-function enterZarya(){
- hq=true;ending=washing=-1;watchStart=null;elapsed=until=focus=0;keys.clear()
- eye.splice(0,3,5.25,1.58,15.75);yaw=.34;pitch=-.06
- c.style.filter=c.style.transform='';$('fade').style.opacity=0
- $('msg').textContent=$('prompt').textContent=''
- club=buildZarya()
-}
 function buildZarya(){
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.04,48)
+ const scene=new T.Scene()
  scene.background=new T.Color(0x100c19)
  scene.fog=new T.FogExp2(0x191129,.059)
  const solids=[],gates=[],batches=new Map(),cube=new T.BoxGeometry(),dummy=new T.Object3D()
@@ -149,9 +141,6 @@ function buildZarya(){
   sign('VIP  '+n,20.71,2.68,z,-half,1.28)
   gates.push({z,leaf,open:false,t:0})
  }
- const tape=group(scene,22.53,.84,8.15)
- mesh(tape,new T.BoxGeometry(.28,.11,.42),pink,0,0,0)
- for(let z of [-.1,.1])mesh(tape,new T.CylinderGeometry(.052,.052,.02,16),black,0,.06,z)
  for(const [m,matrices] of batches){
   const batch=new T.InstancedMesh(cube,m.isMaterial?m:new T.MeshStandardMaterial({color:m,roughness:.51}),matrices.length)
   matrices.forEach((v,i)=>batch.setMatrixAt(i,v));scene.add(batch)
@@ -166,14 +155,13 @@ function buildZarya(){
  lightAt(15,4,0x267dff,15,9);lightAt(18,11,0xa346ff,10,9)
  lightAt(5.3,14,0xff9842,5,6);lightAt(22,6,0xffab68,6,7)
  const lamps=[[7,5],[14,12],[18,4],[3,10]].map(([x,z])=>lightAt(x,z,0xffbd78,0,11))
- let on=false,level=0,held=false,action=null,played=false
+ let action=null
  function free(x,z){
   return !solids.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)
    && !gates.some(g=>Math.abs(x-20.8)<.29&&Math.abs(z-g.leaf.position.z)<.99)
  }
- function tick(dt){
+ function tick(dt,level){
   const [x,,z]=eye
-  level+=(+on-level)*dt*5
   ambient.intensity=.52+level*.87
   ambient.color.setHex(0xc9bbff).lerp(new T.Color(0xffe6c6),level)
   for(let l of lamps)l.intensity=level*11
@@ -187,26 +175,10 @@ function buildZarya(){
    g.leaf.position.z=g.z+.75-1.47*g.t
    if(Math.abs(x-20.8)<1.45&&Math.abs(z-g.z-.55)<1.05)action=g
   }
-  if(!held&&x>21.13&&Math.hypot(x-22.53,z-8.15)<1.55)action='take'
-  if(held&&Math.hypot(x-4.5,z-7.45)<2.05)action='play'
-  $('prompt').textContent=!action?'': 'E — '+(action==='take'?'взять кассету':action==='play'?'включить запись':action.open?'закрыть дверь':'открыть дверь')
-  $('help').textContent='L — '+(on?'выключить':'включить')+' свет　·　'+(held?'Включи запись за стойкой «Заря»':'Найди кассету в VIP 6')
+  $('prompt').textContent=action?'E — '+(action.open?'закрыть дверь':'открыть дверь'):''
  }
- function key(k){
-  if(k==='KeyL'){on=!on;fx(1300,.12,.1);return true}
-  if(k!=='KeyE')return k==='Tab'||k==='KeyT'
-  if(action==='take'){held=true;tape.visible=false;fx(950,.19,.12);note('На кассете написано «Пять минут назад»')}
-  else if(action==='play'){
-   played=true;mix.wall.frequency.setTargetAtTime(9600,ctx.currentTime,.25);mix.music.gain.setTargetAtTime(.42,ctx.currentTime,.35);fx(600,.23,.15)
-   overlay('end','<small>ЗАРЯ　 /　 МИССИЯ ВЫПОЛНЕНА</small><h1>Пять минут назад</h1><p>Запись запущена · Сначала</p>')
-   document.exitPointerLock()
-  }else if(action){action.open=!action.open;fx(320,.44,.11)}
-  action=null
-  return true
+ function use(){
+  if(action){action.open=!action.open;fx(320,.44,.11)}
  }
- function draw(w,h,look){
-  cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.fromArray(eye)
-  cam.lookAt(...eye.map((n,i)=>n+look[i]));renderer.clear();renderer.render(scene,cam)
- }
- return {free,tick,key,draw,get playing(){return played}}
+ return {scene,free,tick,use}
 }
