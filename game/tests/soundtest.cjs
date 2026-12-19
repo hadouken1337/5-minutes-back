@@ -55,7 +55,15 @@ toggleLights()
 for(const [x,z] of [[21.6,8.9],[6,7.45]]){
  eye.splice(0,3,x,1.58,z);step();press();step();assert(mode==='play'&&(!els.prompt.textContent||els.prompt.textContent.includes('дверь')))
 }
-enterExplore(true);play();step();toggleLights()
+enterExplore(true);play();step()
+assert(renderer.scene.getObjectByName('radio47'))
+const monitor47=renderer.scene.getObjectByName('computer-noise').material
+const static47=monitor47.map
+window.onkeydown({code:'KeyL'});step(2)
+assert(monitor47.map!==static47&&monitor47.map.isCanvasTexture)
+window.onkeydown({code:'KeyL'});step(2)
+assert(monitor47.map===static47)
+toggleLights()
 assert(exploration.free(eye[0],eye[2])&&!exploration.free(.7,3)&&!exploration.free(6.2,3))
 assert(!exploration.free(4.5,5.1)&&!exploration.free(2.65,6)&&!exploration.free(1.32,2.4))
 assert(!exploration.free(2.75,8.91)&&!exploration.free(3.28,10.05)&&!exploration.free(2.74,9.34)&&exploration.free(3.6,8.65))

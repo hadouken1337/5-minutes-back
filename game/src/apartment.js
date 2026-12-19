@@ -360,11 +360,20 @@ function buildApartment(){
  const noise=new Uint8Array(160*96*4)
  const snow=new T.DataTexture(noise,160,96)
  snow.colorSpace=T.SRGBColorSpace
- let lastFrame=-1
- function updateScreens(){
+ const day=daytimeScreens47(tape),dial=receiver47(scene)
+ let lastFrame=-1,wasLit=false,music47=null
+ function updateScreens(lit){
   const frame=Math.floor(elapsed*18)
-  if(frame===lastFrame)return
+  if(frame===lastFrame&&lit===wasLit)return
+  wasLit=lit
+  screen.map=lit?day.texture:snow
+  dial.color.setHex(lit?0xffba57:0x37291b)
   lastFrame=frame
+  if(lit){
+   day.draw(elapsed)
+   picture.needsUpdate=true
+   return
+  }
   for(let i=0;i<noise.length;i+=4){
    const v=Math.random()*255
    noise[i]=noise[i+1]=noise[i+2]=v;noise[i+3]=255
@@ -438,7 +447,35 @@ function buildApartment(){
  parent=group(scene,7.8,0,1.2);parent.rotation.y=-half
  windowAt(6.99,1.02)
  print(5.58,.54,2.44,2.87,1.08,brick,half)
- print(5.59,1.65,1.85,.58,.52,finish(kitchen,219,107,27,25),half)
+ // Calendar to the left of the two-tier wooden rack, facing the table.
+ const calendar=canvas2(320,286)
+ calendar.fillStyle='#fffae9';calendar.fillRect(0,0,320,286)
+ calendar.fillStyle='#912720';calendar.font='bold 34px Georgia';calendar.fillText('ДЕКАБРЬ',63,40)
+ calendar.font='bold 22px Arial'
+ for(let i=0;i<7;i++){
+  calendar.fillStyle=i<5?'#332b29':'#b52422'
+  calendar.fillText(['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'][i],14+i*43,79)
+  for(let d=i;d<=31;d+=7)if(d)calendar.fillText(String(d),18+i*43,117+Math.floor(d/7)*36)
+ }
+ const page=new T.CanvasTexture(calendar.canvas);page.colorSpace=T.SRGBColorSpace
+ b(5.589,1.646,2.62,.023,.67,.374,trim)
+ print(5.607,1.806,2.62,.36,.33,finish(kitchen,220,107,10,18),half)
+ print(5.608,1.48,2.62,.36,.32,new T.MeshStandardMaterial({map:page}),half)
+ b(5.617,1.643,2.62,.012,.014,.37,steel)
+ b(5.602,1.77,1.98,.058,.472,.644,trim)
+ for(let z of [1.667,2.293])b(5.694,1.775,z,.227,.492,.032,wood)
+ for(let y of [1.55,1.79]){
+  b(5.697,y,1.98,.245,.031,.664,wood)
+  for(let i=0;i<4;i++){
+   const z=1.77+i*.14,h=.13+.028*(i%3)
+   rod(parent,[5.708,y+.016,z],[5.708,y+h,z],.05,[0x693719,cream,0x897241,0x446142][i])
+   rod(parent,[5.708,y+h,z],[5.708,y+h+.023,z],.052,i%2?trim:0xa33320)
+   rod(parent,[5.708,y+.049,z],[5.708,y+.092,z],.051,0xdbc699)
+  }
+ }
+ b(5.68,1.502,2.201,.136,.021,.023,steel)
+ b(5.73,1.304,2.201,.03,.398,.177,cloth(0xece3cd))
+ for(let y of [1.145,1.18])b(5.748,y,2.201,.01,.018,.178,trim)
  parent=group(scene,7.8,0,1.65);parent.rotation.y=-half
  solid(8.44,.46,2.54,.72,.92,3.05,wood)
  b(8.41,.94,2.55,.78,.06,3.07,steel)
@@ -506,7 +543,7 @@ function buildApartment(){
  for(let i=0;i<4;i++)b(7.46+i*.13,1.41+.19*sin(i*2),4.6,.109,.105,.018,[trim,cream,wood,0x456372][i]).rotation.z=.29*sin(i)
  table(6,2.57,.79,1.62,.76,finish(kitchen,211,206,44,12,4,8))
  for(let z of [1.5,3.62])table(6,z,.43,.42,.44,wood)
- for(let z of [2.26,2.95]){
+ for(let z of [2.54,3.06]){
   rod(parent,[6,.8,z],[6,.83,z],.17,cream)
   rod(parent,[5.8,.8,z+.16],[5.8,.95,z+.16],.065,0x88473b)
  }
@@ -580,6 +617,8 @@ function buildApartment(){
   if(mix){
    if(!ambience)ambience=roomTone()
    ambience(elapsed,level)
+   if(lightOn&&!music47)music47=dayAudio47()
+   if(music47)music47(lightOn)
   }
   // Only trigger once, when the opening is wide enough to see the face.
   if(!scareUsed&&!lightOn&&ajar&&gap<.76&&gap+dt*1.32>=.76){
@@ -601,7 +640,7 @@ function buildApartment(){
   ambient.intensity=.22+.72*level
   scene.fog.density=.117-.1*level
   monitor.intensity=(.45+.16*sin(elapsed*15)*sin(elapsed*2))*(1-level*.85)
-  updateScreens()
+  updateScreens(lightOn)
   lamp.color.setRGB(.04+level,.04+.85*level,.06+.57*level)
   lights.forEach((l,i)=>l.intensity=level*[6.4,4.6,1.7][i])
  }
