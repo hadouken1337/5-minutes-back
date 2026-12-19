@@ -20,7 +20,7 @@ a=sum(tone(f*k)/k**.93 for k in range(1,11))
 x=(a*.31+noise(t,480,2300)*.058)*np.sin(t*np.pi/1.15)**.8*(.66+.23*tone(17+15*t)+.11*noise(t,9,65))
 for s in [.01,.09,.43,.83,1.04]:
  u=np.maximum(0,t-s);x+=(u>0)*np.exp(-45*u)*(.4*np.sin(890*u)+.13*noise(t,133,1450))
-save('hinge',x)
+# Preserve the RNG sequence for shock and night. hinge.mp3 is supplied separately.
 t=time(1.25)
 x=sum(tone(f+45*np.exp(-26*t)-9*t)*a for f,a in [(53,.82),(61,.55),(112,.42),(119,.41),(178,.33)])
 x+=noise(t,45,230)*.51+noise(t,400,3200)*np.exp(-19*t)*.34

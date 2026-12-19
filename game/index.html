@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал и Штаб 0.29 · Three.js</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал и Штаб 0.29.1 · Three.js</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030505;color:#e3dfd2;font:17px Arial;overflow:hidden}
 canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
@@ -1760,7 +1760,7 @@ function handle(k){
  if(!hq||k!=='KeyE')return false
  let i=+act.slice(-1)
  if(act==='mark'){scrawl=true;for(let j=0;j<7;j++)fx(3800,.16,.043,.09*j)}
- if(act.startsWith('door')){opened[i]=!opened[i];if(opened[i])playSample('hinge',.51);else fx(160,.26,.23,.35)}
+ if(act.startsWith('door')){opened[i]=!opened[i];playSample('hinge',.51,false,opened[i]?0:.16)}
  if(act==='mirror'){mirror=1;playSample('shock',.84);note('Что-то мне не хорошо... Надо умыться.')}
  if(act.startsWith('wash')){washing=elapsed;waters[i].visible=true;for(let j=0;j<19;j++){fx(1870,.42,.076,j*.11);fx(640,.31,.052,j*.11)}}
  if(act.startsWith('pic'))showPic(i)
@@ -1769,12 +1769,12 @@ function handle(k){
  act='';return true
 }
 let track,second=false,air,score
-function playSample(name,gain,loop=false){
+function playSample(name,gain,loop=false,delay=0){
  if(!mix||!clips[name])return
  const src=ctx.createBufferSource(),volume=bus(mix.main,gain)
  src.buffer=clips[name];src.loop=loop;src.connect(volume)
  if(!loop)volume.connect(bus(mix.room,.55))
- src.start();return volume
+ src.start(ctx.currentTime+delay);return volume
 }
 function hqTick(dt,look){
  if(!air&&mix){
