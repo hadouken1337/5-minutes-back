@@ -1357,7 +1357,7 @@ function canWalk(x,z){
 let exploration=null
 function enterExplore(flat){
  hq=true;ending=washing=-1;watchStart=null;elapsed=until=focus=0;keys.clear()
- if(flat){eye.splice(0,3,1.6,1.58,5.67);yaw=.32;pitch=-.12}
+ if(flat){eye.splice(0,3,1.6,1.58,6.12);yaw=.24;pitch=-.12}
  else{eye.splice(0,3,5.25,1.58,15.75);yaw=.34;pitch=-.06}
  c.style.filter=c.style.transform='';$('fade').style.opacity=0
  $('msg').textContent=$('prompt').textContent=''
@@ -1374,7 +1374,7 @@ function enterExplore(flat){
   tick(dt){
    level+=(+on-level)*dt*5
    $('help').textContent='L — '+(on?'выключить':'включить')+' свет'
-   area.tick(dt,level)
+   area.tick(dt,level,on)
   },
   draw(w,h,look){
    cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.fromArray(eye)

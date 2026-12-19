@@ -3,7 +3,7 @@ const param=()=>({value:0,setTargetAtTime(v){this.value=v},cancelScheduledValues
 const node=()=>({connect:noop,start:noop,stop:noop,gain:param(),frequency:param(),Q:param(),delayTime:param(),pan:param()})
 const AudioContext=class{currentTime=1;sampleRate=48000;createGain=node;createStereoPanner=node;createBiquadFilter=node;createDelay=node;createConvolver=node;createBufferSource=node;createOscillator=node;createBuffer(){return {getChannelData:()=>new Float32Array(82000)}}decodeAudioData(b){assert(b.byteLength>3500);return {then(fn){fn({duration:1});return {catch:noop}}}}}
 const fs=require('fs'),assert=require('assert'),noop=()=>{},els={},window=global,document={getElementById:id=>els[id]??={style:{},getContext:()=>new Proxy({},{get:(o,k)=>()=>true})},exitPointerLock:noop},Image=class{},requestAnimationFrame=noop,innerWidth=800,innerHeight=480,setTimeout=noop
-const THREE={...require('../vendor/three.min.js'),WebGLRenderer:class{render(){} clearDepth(){} setSize(){} clear(){} capabilities={getMaxAnisotropy:()=>1}}}
+const THREE={...require('../vendor/three.min.js'),WebGLRenderer:class{render(scene){this.scene=scene} clearDepth(){} setSize(){} clear(){} capabilities={getMaxAnisotropy:()=>1}}}
 const Path2D=class{};document.createElement=()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==="canvas"?{}:noop}),style:{},animate:()=>({})});document.body={append:noop,animate:noop};THREE.TextureLoader.prototype.load=()=>new THREE.Texture();AudioContext.prototype.suspend=noop
 eval(fs.readFileSync("dev.html","utf8").split("<script>")[1].split("</script>")[0]+`
 fs.writeFileSync('atlas',wallMask); assert(world.children[0].geometry.drawRange.count===wristStart);play();window.onkeydown({code:'KeyT'});assert(params.classic.value===1);window.onkeydown({code:'KeyT'});assert(!params.classic.value);
@@ -56,12 +56,20 @@ for(const [x,z] of [[21.6,8.9],[6,7.45]]){
 }
 enterExplore(true);play();step();toggleLights()
 assert(exploration.free(eye[0],eye[2])&&!exploration.free(.7,3)&&!exploration.free(6.2,3))
+assert(!exploration.free(4.5,5.1)&&!exploration.free(2.65,6)&&!exploration.free(1.32,2.4))
+assert(!exploration.free(2.75,8.91)&&!exploration.free(3.28,9.58)&&exploration.free(3.6,8.65))
 assert(!exploration.free(4,6.7)&&!exploration.free(1.5,9.3)&&!exploration.free(2.3,8.65))
 eye[2]=5.32;yaw=Math.PI;step();press();step(16)
 assert(!exploration.free(1.6,6.7))
 press();step(16);assert(exploration.free(1.6,6.7))
 function walk47(angle,n){yaw=angle;keys.add('KeyW');step(n);keys.clear()}
 walk47(Math.PI,29);assert(eye[2]>7.7)
+const visitor=renderer.scene.getObjectByName('bathroom-visitor')
+assert(!visitor.visible&&els.prompt.textContent.includes('ванной'))
+press();step(18);assert(visitor.visible&&!exploration.free(1.65,8.92))
+window.onkeydown({code:'KeyL'});step();assert(!visitor.visible)
+window.onkeydown({code:'KeyL'});step();assert(visitor.visible)
+press();step(15);assert(!visitor.visible)
 yaw=0;step();press();step(16);assert(!exploration.free(1.6,6.7))
 walk47(Math.PI/2,43);assert(eye[0]>5)
 walk47(-Math.PI/2,43);assert(eye[0]<1.7)
