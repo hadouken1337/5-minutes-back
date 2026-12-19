@@ -483,9 +483,9 @@ void main(){
  vec3 N=normalize(n);
  vec3 pic=texture(faceMap,st).rgb;
  float beard=smoothstep(.765,.91,st.y+.29*abs(st.x-.48));
- float side=1.-smoothstep(.24,.68,col.r);
- vec2 cheekUV=vec2(st.x<.47?.222:.723,.59+.38*(st.y-.59));
- vec3 cheek=texture(faceMap,cheekUV).rgb*vec3(.92,.93,.95);
+ float side=1.-smoothstep(.21,.76,col.r);
+ vec2 cheekUV=vec2(mix(.222,.723,smoothstep(.35,.59,st.x)),.59+.38*(st.y-.59));
+ vec3 cheek=(texture(faceMap,cheekUV).rgb*.5+.25*(texture(faceMap,cheekUV+vec2(.018,.014)).rgb+texture(faceMap,cheekUV-vec2(.018,.014)).rgb))*vec3(.92,.93,.95);
  cheek=mix(cheek,vec3(.69,.406,.299),.73*side);
  float speck=mix(noise(st*vec2(123.,159.)),noise(vec2(col.r*29.,col.b*12.)),side);
  vec3 flesh=mix(cheek,vec3(.32,.16,.095)*(.67+.66*speck),beard);
@@ -1609,7 +1609,7 @@ card(room2,1,3.31,1.53,1.31,.074,.086,Math.PI,0)
 card(room2,2,4.608,.49,-3.15,.074,.086,-Math.PI/2,0)
 // Two curved foil faces meet along crimped edges. Keep the print clear of the fingers.
 function packet(){
- const g=group(grip,.007,-.103,.029);g.rotation.x=-.035;g.rotation.z=-.12
+ const g=group(grip,.007,-.124,.034);g.rotation.x=-.035;g.rotation.z=-.12
  const print=new T.TextureLoader().load(pics[3]);print.colorSpace=T.SRGBColorSpace
  const foil=new T.MeshStandardMaterial({map:print,roughness:.48,metalness:.16,side:T.DoubleSide})
  for(const side of [-1,1]){

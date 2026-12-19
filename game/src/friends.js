@@ -68,6 +68,13 @@ function portrait3(parent,big){
  const tmp=canvas2(360,512),[cx,cy,w,h]=big?[267,354,155,234]:[1383,450,141,209]
  tmp.drawImage(image,(cx-w/2)*1.25,(cy-h/2)*1.25,w*1.25,h*1.25,0,0,360,512)
  const src=tmp.getImageData(0,0,360,512).data,atlas=skin.createImageData(1024,512)
+ // Separate broad illumination from local features. Sample both cheekbones
+ // inside the portrait, never the source background, for the scalp tint.
+ const low=canvas2(360,512)
+ low.filter='blur(19px)';low.drawImage(tmp.canvas,0,0)
+ const blur=low.getImageData(0,0,360,512).data
+ const tint=[0,1,2].map(i=>(blur[4*(96+316*360)+i]+blur[4*(264+316*360)+i])*.565)
+ const fade=x=>clamp(x)**2*(3-2*clamp(x))
  for(let row=0;row<512;row++)for(let col=0;col<1024;col++){
  const a=(col/1023-.5)*Math.PI*2,y=119-row*241/511
  const [x,,z,ear,ridge,pit,radius]=shape(y,a)
@@ -77,16 +84,19 @@ function portrait3(parent,big){
  const sx=Math.round(179+offset+Math.max(-157,Math.min(157,x*(big?2.36:2.43)))),sy=Math.round(255-2.13*y)
  const j=4*(sx+360*sy),dst=4*(col+1024*row)
  const limit=(big?153:139)-Math.max(0,-y-33)*.99
- const edge=clamp((limit-Math.abs(sx-180))/35)
- const photoWeight=edge*edge*(3-2*edge)*clamp((1.29-Math.abs(a))/.52)*clamp((y+111)/20)*clamp((85-y)/19)
+ const edge=clamp((limit-Math.abs(sx-180))/53)
+ const photoWeight=edge*edge*(3-2*edge)*fade((1.34-Math.abs(a))/.75)*fade((y+115)/30)*fade((89-y)/28)
  const grain=4*sin(col*36.82+row*24.124)*cos(col*row*.136)
  const hair=clamp((y-line(a)+5+grain*.5)/11)*clamp((radius-.76)*4)
  const tone=(1+.13*ear+.1*ridge-.47*pit-.16*clamp((1-radius)*6))*(.74+.26*clamp((y+118)/68))*(.83+.17*cos(a))
  for(let i=0;i<3;i++){
  const val=src[j+i],sharp=val*1.13+.42*(val-.25*(src[j+i-12]+src[j+i+12]+src[j+i-4320]+src[j+i+4320]))
- const base=(big?[162,114,97]:[149,104,89])[i]*tone
- let value=base+(sharp-base)*photoWeight
- if(y< -99||y>84)value=base+(value-base||0)
+ const base=tint[i]*tone
+ const detail=sharp-1.13*blur[j+i]
+ const feature=1-.92*fade((Math.abs(x)-30)/24)*fade((10-y)/32)
+ const pigment=.68*feature*(1.13*blur[j+i]-tint[i])
+ let value=base+(detail+pigment)*photoWeight
+ if(!Number.isFinite(value))value=base
  atlas.data[dst+i]=value*(1-.79*hair)+grain*(1+hair*2)
  }
  atlas.data[dst+3]=255
@@ -145,14 +155,102 @@ function limb(p,a,b,r1,r2,m){
  const base=group(p,...a);base.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize())
  tailor(base,[[-.029,.006,.006],[-.015,r1*.83,r1*.83],[.017,r1,r1],[length*.65,r2*1.08,r2*1.08],[length*.82,r2*.99,r2*.99],[length*.87,r2*1.06,r2*1.06],[length,r2,r2],[length+.004,.003,.003]],m)
 }
-function fingers(p,x,y,z,d,angle){
- const g=group(p,x,y,z);g.rotation.z=angle
- egg(g,0,-.036,0,.041,.053,.024,flesh)
- for(let i=0;i<4;i++){
- let len=[.039,.044,.042,.034][i]
- egg(g,(i-1.5)*.018*d,-.064-len*.55,.005,.0096,len,.012,flesh).rotation.x=.16
+// Surface nets over a blended palm, thenar and articulated digits. Millimetres,
+// +x toward thumb, +y from cuff to fingertips, +z toward back of hand.
+function handForm(){
+ const points=[],faces=[],nails=[],bones=[]
+ const digits=[[29,83,32,31,96,10],[9,87,10,11,107,9.7],[-11,84,-11,-13,102,9.3],[-30,77,-31,-34,78,8.1]]
+ function joint(a,b,r,s){
+ const axis=b.map((v,i)=>v-a[i])
+ bones.push([...a,...axis,1/axis.reduce((v,n)=>v+n*n,0),r,s-r])
  }
- egg(g,-d*.036,-.041,.012,.014,.036,.014,flesh).rotation.z=-d*.48
+ for(const [x,y,m,k,len,r] of digits){
+ const a=[x,y,1],b=[m,y+len*.38,1],c=[k,y+len*.59,0],d=[k,y+len*.76,-1]
+ joint(a,b,r,r*.86);joint(b,c,r*.9,r*.75);joint(c,d,r*.75,r*.72)
+ nails.push([k,d[1]-4,r*.72-1,r*.48])
+ }
+ joint([24,31,-4],[46,58,-6],15,11)
+ joint([46,58,-6],[53,80,-7],11,9)
+ joint([53,80,-7],[54,97,-9],9,8)
+ nails.push([54,92,-.6,5.1])
+ const merge=(a,b,k)=>Math.min(a,b)-Math.max(0,k-Math.abs(a-b))**2/(4*k)
+ function field(x,y,z){
+ let d=(Math.sqrt((x/40)**2+((y-55)/53)**2+(z/17)**2)-1)*17
+ d=merge(d,(Math.sqrt((x/30)**2+((y-4)/44)**2+(z/19)**2)-1)*19,9)
+ d=merge(d,(Math.sqrt((x/39)**2+((y-77)/22)**2+(z/12)**2)-1)*12,6)
+ for(let i=0;i<bones.length;i++){
+ const b=bones[i],u=x-b[0],v=y-b[1],w=z-b[2]
+ if(Math.abs(u)>36||Math.abs(v)>62)continue
+ const t=Math.max(0,Math.min(1,(u*b[3]+v*b[4]+w*b[5])*b[6]))
+ const sd=Math.sqrt((u-t*b[3])**2+(v-t*b[4])**2+(w-t*b[5])**2)-b[7]-t*b[8]
+ d=merge(d,sd,i%3===0?5:1.6)
+ }
+ return d
+ }
+ const X=49,Y=94,Z=23,S=X*Y,stride=[1,X,S],samples=new Float32Array(S*Z),ids=new Int32Array(S*Z)
+ for(let z=0;z<Z;z++)for(let y=0;y<Y;y++)for(let x=0;x<X;x++)
+ samples[x+y*X+z*S]=field(x*2.5-49,y*2.5-45,z*2.5-27)
+ const corners=[0,1,X,X+1,S,S+1,S+X,S+X+1]
+ for(let z=0;z<Z-1;z++)for(let y=0;y<Y-1;y++)for(let x=0;x<X-1;x++){
+ const i=x+y*X+z*S,inside=samples[i]<0
+ if(corners.every(v=>(samples[i+v]<0)===inside))continue
+ const p=[0,0,0];let count=0
+ for(let c=0;c<8;c++)for(let k=0;k<3;k++){
+ if(c&(1<<k))continue
+ const j=i+corners[c],a=samples[j],b=samples[j+stride[k]]
+ if((a<0)===(b<0))continue
+ for(let n=0;n<3;n++)p[n]+=(c>>n)&1
+ p[k]+=a/(a-b);count++
+ }
+ ids[i]=points.length
+ points.push([(x+p[0]/count)*2.5-49,(y+p[1]/count)*2.5-45,(z+p[2]/count)*2.5-27])
+ for(let k=0;k<3;k++){
+ if((samples[i+stride[k]]<0)===inside)continue
+ const u=stride[(k+1)%3],v=stride[(k+2)%3],a=ids[i],b=ids[i-u],c=ids[i-u-v],d=ids[i-v]
+ faces.push(...(inside?[a,b,c,a,c,d]:[a,d,c,a,c,b]))
+ }
+ }
+ return {points,faces,nails}
+}
+const handData=handForm()
+function fingers(p,wrist,d,angle,pose){
+ const g=group(p,...wrist),pos=[],colors=[],cross=pose==='upper'||pose==='lower'
+ g.rotation.z=angle
+ if(pose==='sill')g.rotation.y=.35
+ function bend(x,y,z){
+ const t=Math.max(0,y-76)/100
+ if(cross){
+ // Wrap over the outer edge of the opposite upper sleeve.
+ const lower=pose==='lower'
+ z-=(lower?23:12)*Math.max(0,y)/100+(lower?41:55)*t*t
+ z+=Math.max(0,x-38)*.42
+ z-=(lower?3:14)*Math.sin(Math.min(1,Math.max(0,y)/95)*1.57)
+ x*=1-.09*t
+ }else if(pose==='sill'){
+ z-=t*t*19
+ }else{
+ z+=t*t*32
+ if(x>36){const f=Math.min(1,Math.max(0,(y-34)/59))*Math.min(1,(x-36)/6);z+=f*51;x-=f*12}
+ }
+ return [d*x*.001,-y*.001,z*.001]
+ }
+ for(let [x,y,z] of handData.points){
+ pos.push(...bend(x,y,z))
+ const joint=Math.exp(-(((y-85)/10)**2))+.7*Math.exp(-(((y-122)/7)**2))
+ const tendon=Math.cos(.31*x+.012*y)*Math.exp(-(((y-51)/30)**2))
+ const light=.94+.055*tendon+.035*sin(x*17+y*43)-.15*Math.max(0,1-z/10)*Math.min(1,Math.max(0,y/80))
+ colors.push(light,light-.105*joint,light-.09*joint)
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.setIndex(d<0?handData.faces:handData.faces.slice().reverse());geo.computeVertexNormals()
+ mesh(g,geo,new T.MeshStandardMaterial({color:0xad7965,roughness:.8,vertexColors:true}),0,0,0)
+ const nail=new T.MeshStandardMaterial({color:0xc38f81,roughness:.55,side:T.DoubleSide})
+ for(const [x,y,z,r] of handData.nails)patch3(g,nail,12,6,(u,v)=>{
+ const a=u*6.283,t=.96*v
+ return [...bend(x+r*cos(a)*t,y+6*sin(a)*t,z+.65-1.6*t*t),u,v]
+ })
 }
 // Sweep one continuous sleeve through the elbow. Transport the cross-section
 // without flipping when the forearm crosses the chest.
@@ -276,15 +374,17 @@ function friend(big){
  head.rotation.z=big?-.037:.026
  if(big){
  sleeve(torso,[.202,1.421,0],[.261,1.129,-.103],[.24,.863,-.178])
- fingers(torso,.24,.862,-.18,1,1.44)
+ fingers(torso,[.24,.862,-.18],-1,1.59,'sill')
  arm=group(torso,-.206,1.415,0)
  sleeve(arm,[0,0,0],[-.033,-.308,-.034],[-.027,-.58,.09])
  grip=group(arm,-.027,-.584,.091)
- fingers(grip,0,0,0,-1,.05)
+ fingers(grip,[0,0,0],1,.05,'offer')
  }else for(let d of [-1,1]){
- const elbow=[d*.206,d<0?1.151:1.118,.148],wrist=[-d*.134,d<0?1.292:1.22,d<0?.231:.164]
- sleeve(torso,[d*.202,1.422,0],elbow,[wrist[0]-d*.022,wrist[1]+.008,wrist[2]])
- fingers(torso,wrist[0]-d*.014,wrist[1],wrist[2],d,-d*1.93)
+ const upper=d<0
+ const elbow=[d*.222,upper?1.188:1.04,upper?.161:.207]
+ const wrist=upper?[.113,1.31,.184]:[-.112,1.18,.276]
+ sleeve(torso,[d*.202,1.422,0],elbow,wrist)
+ fingers(torso,wrist,-d,upper?1.86:-1.84,upper?'upper':'lower')
  }
  pair.push({head,p})
 }
