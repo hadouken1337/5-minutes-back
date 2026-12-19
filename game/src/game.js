@@ -1268,7 +1268,7 @@ function soundFrame(dt,travel){
 function note(s){$('msg').textContent=s;until=elapsed+3.4}
 function overlay(m,html){keys.clear();mode=m;panel.innerHTML=html;panel.style.display='grid';$('hud').hidden=true}
 function play(){mode='play';panel.style.display='none';$('hud').hidden=false}
-function pause(){if(['start','pause','end'].includes(mode))return;ctx?.suspend();overlay('pause','<small>ПАУЗА</small><h1>'+ (hq?'Штаб':'Подвал') +'</h1>Нажми, чтобы продолжить')}
+function pause(){if(['start','pause','end'].includes(mode))return;ctx?.suspend();overlay('pause','<small>ПАУЗА</small><h1>'+ (club?'Заря':hq?'Штаб':'Подвал') +'</h1>Нажми, чтобы продолжить')}
 function polaroid(){
  return `<rect x="7" y="10" width="370" height="424" fill="#24150b" opacity=".34"/>
  <path d="M0 0H370V424H0Z" fill="#cfc4aa" stroke="#cfc3ac"/>
@@ -1357,6 +1357,7 @@ function canWalk(x,z){
 panel.onclick=e=>{
  if(mode==='start'&&e.target.id==='direct')enterHQ()
 
+ if((mode==='start'||mode==='end')&&e.target.id==='zarya'){enterZarya();mode='start'}
  if(mode==='end'){if(panel.textContent.includes('Сначала'))location.reload();return}
  if(!['pause','start'].includes(mode))return
  if(mode==='start'){$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}))}
@@ -1393,7 +1394,7 @@ window.onkeydown=e=>{
  let k=e.code
  if(k==='Tab')e.preventDefault()
  if(e.repeat)return
- if(handle(k))return
+ if(club ? mode==='play'&&club.key(k) : handle(k))return
  if(k==='Escape'){pause();document.exitPointerLock();return}
  if(mode==='album'&&k==='KeyE'&&(found&1)){view(false,true);return}
  if(mode==='replay'&&(k==='KeyE'||k==='Tab')){view(true);return}
@@ -1445,7 +1446,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(hq)return canWalk(x,z);return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
+ function free(x,z){if(club)return club.free(x,z);if(hq)return canWalk(x,z);return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x
@@ -1473,10 +1474,12 @@ function frame(ms){
  $('msg').textContent=u<2.6?'Пеп — Го раскумар.':''
  if(focus===4)$('prompt').textContent=u>=2.6?'E — взять самокрутку':''
  }
- if(hq)hqTick(dt,look)
+ if(club)club.tick(dt)
+ else if(hq)hqTick(dt,look)
  soundFrame(dt,Math.hypot(eye[0]-ox,eye[2]-oz))
  light+=(+lamp-light)*dt*8;done+=(+ready()-done)*dt*2
  }
+ if(club){club.draw(w,h,look);requestAnimationFrame(frame);return}
  for(let [name,v] of Object.entries({eye,right:[b,0,a],up:[-a*s,q,b*s],look}))params[name].value.fromArray(v)
  for(let [name,v] of Object.entries({aspect:w/h,offer,say,headYaw,low:+low,light,done,focus,found,t:elapsed}))params[name].value=v
  params.bright.value=lit;renderer.clear();renderer.render(hq?hqScene:world,camera);if(hq)drawExtra(w,h,look)
@@ -1708,7 +1711,7 @@ function hqTick(dt,look){
  let fall=Math.min(1,Math.max(0,(end-6.55)/1.62))
  c.style.filter='blur('+(Math.max(0,end-5.3)*3)+'px)';eye[1]=1.58-1.37*fall*fall;pitch=-.78*fall;c.style.transform='scale('+(1+.8*fall)+') rotate('+fall*42+'deg)'
  if(end>7.72)$('fade').style.opacity=1
- if(end>9.45){ctx.suspend();overlay('end','<small>ШТАБ　 /　 КОНЕЦ ДЕМО</small><p>Сначала</p>');$('fade').style.opacity=0;document.exitPointerLock()}
+ if(end>9.45){ctx.suspend();overlay('end','<small>УРОВЕНЬ 2</small><h1>Заря</h1><button id="zarya" style="padding:16px;cursor:pointer">Войти в клуб</button>');$('fade').style.opacity=0;document.exitPointerLock()}
  }
 }
 let itemSmoke=false,laughed=false

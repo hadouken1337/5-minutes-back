@@ -39,5 +39,12 @@ aimAt(-.1,.25,-1.13,1.18,.25,'door0');step(20);assert(canWalk(-1.3,.25))
 aimAt(-1.4,.25,-2.396,.901,.32,'pic0');press();assert.equal(photos,7)
 page=1;albumView();fs.writeFileSync('j.svg',panel.innerHTML);assert(panel.innerHTML.includes('Фотографии: 3/3'));play()
 eye.splice(0,3,.4,1.58,-1.05);step(160)
-aimAt(.4,-1.05,...cards[3].g.getWorldPosition(new THREE.Vector3()).toArray(),'bag');step(200);assert(mode==='end');console.log('ALL PASS')
+aimAt(.4,-1.05,...cards[3].g.getWorldPosition(new THREE.Vector3()).toArray(),'bag');step(200);assert(mode==='end');enterZarya();play();step()
+assert(club.free(5.25,15.75)&&club.free(6.6,4.2)&&club.free(20,10.6)&&!club.free(14,7))
+for(let z of [4.45,8.9]){
+ eye.splice(0,3,20,1.58,z);step();assert(!club.free(20.8,z));press();step(12);assert(club.free(20.8,z))
+}
+for(let i=0;i<2;i++){window.onkeydown({code:'KeyL'});step(20)}
+eye.splice(0,3,21.6,1.58,8.9);step();press();step();assert(els.help.textContent.includes('Включи'))
+eye.splice(0,3,6,1.58,7.45);step();press();assert(mode==='end'&&club.playing);console.log('ALL PASS')
 `)

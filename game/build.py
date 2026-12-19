@@ -12,7 +12,7 @@ def write(name, data):
 
 (root / "dist").mkdir(exist_ok=True)
 template = read("src/template.html")
-source = read("src/game.js")
+source = read("src/game.js") + "\n" + read("src/zarya.js")
 pattern = r"@@([\w.-]+)@@"
 assets = {name: base64.b64encode((root / "assets" / name).read_bytes()).decode()
           for name in re.findall(pattern, source)}
