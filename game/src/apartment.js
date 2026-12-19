@@ -111,6 +111,7 @@ function buildApartment(){
  }
  // The bathroom door only travels a handspan into its pocket.
  const bath=group(scene,1.59,0,8.969)
+ bath.name="bathroom-door"
  const voidMat=glow(0x020204)
  b(1.59,2.4,8.95,.96,.6,.1,paint)
  b(1.59,1.05,9.42,1.1,2.12,.06,voidMat)
@@ -215,14 +216,21 @@ function buildApartment(){
   gain.gain.exponentialRampToValueAtTime(.0001,now+1.31)
   src.connect(gain);src.start(now);src.stop(now+1.32)
  }
- let ajar=false,gap=0,scareUsed=false,faceUntil=0
+ let ajar=false,gap=0,occupiedPlayed=false,scareUsed=false,faceUntil=0
  face.visible=false
  function nearBath(){
   const dx=1.59-eye[0],dz=8.93-eye[2]
   return eye[2]>7.16&&eye[0]<2.27&&dx*sin(yaw)-dz*cos(yaw)>.6*Math.hypot(dx,dz)
  }
- function use(){
+ function use(lightOn){
   if(nearBath()){
+   if(lightOn){
+    if(!occupiedPlayed&&clips.occupied47){
+     speak('occupied47')
+     occupiedPlayed=true
+    }
+    return
+   }
    ajar=!ajar;fx(183,.49,.078);fx(742,.24,.032,.16)
   }else if(nearDoor()){open=!open;fx(460,.19,.068)}
  }
@@ -370,7 +378,7 @@ function buildApartment(){
   dial.color.setHex(lit?0xffba57:0x37291b)
   lastFrame=frame
   if(lit){
-   day.draw(elapsed)
+   day.draw(elapsed,music47?.progress??0)
    picture.needsUpdate=true
    return
   }
@@ -620,6 +628,7 @@ function buildApartment(){
    if(lightOn&&!music47)music47=dayAudio47()
    if(music47)music47(lightOn)
   }
+  if(lightOn)ajar=false
   // Only trigger once, when the opening is wide enough to see the face.
   if(!scareUsed&&!lightOn&&ajar&&gap<.76&&gap+dt*1.32>=.76){
    scareUsed=true
@@ -633,7 +642,7 @@ function buildApartment(){
   face.rotation.z=.19+.021*sin(elapsed*1.5)
   face.position.y=1.625+.004*sin(elapsed*2)
   $('prompt').style.top=nearBath()?'74%':''
-  $('prompt').textContent=nearBath()?'E — '+(ajar?'закрыть':'приоткрыть')+' дверь ванной':nearDoor()?'E — '+(open?'закрыть':'открыть')+' дверь':''
+  $('prompt').textContent=nearBath()?'E — '+(lightOn?'попробовать открыть':ajar?'закрыть':'приоткрыть')+' дверь ванной':nearDoor()?'E — '+(open?'закрыть':'открыть')+' дверь':''
   film.uniforms.frame.value=Math.floor(elapsed*15)%128
   film.uniforms.amount.value=.052-level*.027
   ambient.color.setHex(0x8697cd).lerp(warm,level)

@@ -1,45 +1,5 @@
-// Original eight-bar instrumental. Palm-muted power chords, half-time snare and double kick.
-function breakdown47(){
- const rate=24000,step=2000,size=128*step
- const buffer=ctx.createBuffer(1,size,rate),out=buffer.getChannelData(0)
- const tau=2*Math.PI,random=()=>Math.random()*2-1
- function voice(at,duration,render){
-  for(let i=0;i<duration*rate;i++)out[(at*step+i)%size]+=render(i/rate)
- }
- const riffs=['0.00..0...1.00..','0.00..0...6.31..','0...0..00...0.1.','0...0..03...1...']
- for(let n=0;n<128;n++){
-  const beat=n%16,bar=n>>4,hit=riffs[[0,1,0,3,2,3,2,1][bar]][beat]
-  if(hit!=='.'){
-   const f=55*2**(Number(hit)/12)
-   let low=0,body=0
-   voice(n,bar<4?.165:.24,t=>{
-    const a=tau*f*(t+.0016*(1-Math.exp(-90*t)))
-    const strings=sin(a)+.72*sin(a*1.498)+.44*sin(a*2.013)+.27*sin(a*3.017)+.16*sin(a*4.97)
-    const pick=random()*.48*Math.exp(-129*t)
-    const amp=Math.tanh((strings+pick)*7*Math.exp(-20*t))
-    low+=.61*(amp-low);body+=.12*(low-body)
-    return (.31*(low-body)+.19*body+.19*sin(a*.5))*Math.exp(-12*t)*Math.min(1,t*900)
-   })
-  }
-  if(hit!=='.'||(bar<4&&beat>=12)||beat===1){
-   voice(n,.19,t=>.59*sin(tau*(49*t+2.7*(1-Math.exp(-72*t))))*Math.exp(-24*t)+.26*random()*Math.exp(-170*t))
-  }
-  if(beat===8||(bar===7&&beat>=13)){
-   voice(n,.34,t=>.32*sin(tau*193*t)*Math.exp(-22*t)+.36*random()*Math.exp(-13*t))
-  }
-  if(n%4===0){
-   let last=0
-   voice(n,.65,t=>{
-    const v=random(),high=v-last;last=v
-    return .095*high*Math.exp(-(beat===0?5:21)*t)
-   })
-  }
- }
- for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]*1.45)
- return buffer
-}
-
 function dayAudio47(){
+ let started=0,duration=0
  function speaker(x,z,radio){
   const gain=bus(mix.main,0),pan=ctx.createStereoPanner()
   const high=ctx.createBiquadFilter(),low=ctx.createBiquadFilter()
@@ -50,23 +10,28 @@ function dayAudio47(){
    const source=ctx.createBufferSource()
    source.buffer=buffer;source.loop=true;source.connect(input);source.start()
   }
-  if(radio){
-   loop(mix.noise,bus(high,.019))
-   const bytes=Uint8Array.from(atob('@@akcent47.mp3@@'),c=>c.charCodeAt(0))
-   ctx.decodeAudioData(bytes.buffer).then(buf=>loop(buf,high))
-    .catch(()=>note('Ошибка декодирования аудио · Akcent'))
-  }else loop(breakdown47(),high)
+  if(radio)loop(mix.noise,bus(high,.019))
+  const encoded=radio?'@@akcent47.mp3@@':'@@breath47.m4a@@'
+  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
+  ctx.decodeAudioData(bytes.buffer).then(buf=>{
+   if(!radio){started=ctx.currentTime;duration=buf.duration}
+   loop(buf,high)
+  }).catch(()=>note('Ошибка декодирования аудио · '+(radio?'Akcent':'Your Last Breath')))
   return active=>{
    const dx=x-eye[0],dz=z-eye[2],d=Math.hypot(dx,dz)
    const wall=radio?eye[2]<6.7:eye[2]>6.7
    const target=(param,v)=>param.setTargetAtTime(v,ctx.currentTime,.065)
    target(pan.pan,.83*(dx*cos(yaw)+dz*sin(yaw))/Math.max(.4,d))
    target(low.frequency,wall?730:radio?3380:8700)
-   target(gain.gain,active?(radio?.64:.44)*(wall?.12:1)/(1+.32*d*d):0)
+   target(gain.gain,active?(radio?.32:.22)*(wall?.12:1)/(1+.32*d*d):0)
   }
  }
  const radio=speaker(5.74,7.095,true),computer=speaker(4.2,2.1,false)
- return active=>{radio(active);computer(active)}
+ function update(active){
+  radio(active);computer(active)
+  update.progress=duration?(ctx.currentTime-started)%duration/duration:0
+ }
+ return update
 }
 
 function receiver47(scene){
@@ -132,7 +97,7 @@ function daytimeScreens47(tv){
   stage.text('ТНТ',326,62,22,'#ffcc67')
   for(let i=32;i<248;i+=3)stage.rect(0,i,384,1,'#0002')
  }
- function player(t){
+ function player(t,progress){
   const {rect,text,line}=web
   rect(0,0,512,308,'#f5f5f5')
   rect(10,9,38,25,'#f00');text('▶',21,29,18,'white');text('YouTube',53,31,26,'#101010')
@@ -143,11 +108,10 @@ function daytimeScreens47(tv){
    const h=(8+Math.abs(46*sin(2*i+6*t))*Math.abs(cos(6*Math.PI*t)))*(.6+.4*sin(i))
    rect(30+7*i,146-h,4,h*2,i%3?'#872233':'#b63939')
   }
-  text('FRACTURE',69,153,41,'#f8f2e7')
-  const progress=t*24000/(128*2000)%1
+  text('YOUR LAST BREATH',37,153,29,'#f8f2e7')
   rect(21,224,334,4,'#aaa');rect(21,224,334*progress,4,'#f00')
   rect(23,232,3,8,'white');rect(29,232,3,8,'white')
-  text('FRACTURE · Deathcore Instrumental',13,270,18,'#0e0e0e')
+  text('Disfigured Elegance — Your Last Breath',13,270,16,'#0e0e0e')
   for(let j=0;j<4;j++){
    rect(378,47+j*63,119,51,['#372c42','#181920','#8c423e','#24404c'][j])
    text(['LIVE','METAL','BREAKDOWN','MIX'][j],386,79+j*63,15,'#fff')
@@ -155,5 +119,5 @@ function daytimeScreens47(tv){
   line(15,288,259,288,5,'#c2c2c2');rect(287,280,76,19,'#ec1515')
   texture.needsUpdate=true
  }
- return {texture,draw(t){show(t);player(t)}}
+ return {texture,draw(t,progress){show(t);player(t,progress)}}
 }

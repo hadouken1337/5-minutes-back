@@ -1183,6 +1183,7 @@ let yaw=0,pitch=.12,mode='start',lamp=false,found=0,focus=0,elapsed=0,until=0,la
 const ready=()=>lamp&&found===3
 const tracks={"music": "@@duna.mp3@@", "hello": "@@hello.mp3@@", "go": "@@go.mp3@@", "bulb": "@@bulb.mp3@@", "frameHint": "@@frameHint.mp3@@", "shelf": "@@shelf.mp3@@"}
 let mix,muted=false,greeted=false,voiceUntil=0,walked=0,foot=1
+tracks.occupied47='@@occupied47.mp3@@'
 tracks.scream47='@@scream47.mp3@@'
 tracks.song='@@ak47.mp3@@'
 const clips={}
@@ -1371,7 +1372,7 @@ function enterExplore(flat){
   key(k){
    if(flat&&k==='KeyM'){area.toggleAmbience();return true}
    if(k==='KeyL'){on=!on;fx(1300,.12,.1);return true}
-   if(k==='KeyE')area.use?.()
+   if(k==='KeyE')area.use?.(on)
    return ['Tab','KeyT','KeyE'].includes(k)
   },
   tick(dt){
