@@ -2226,20 +2226,33 @@ function buildApartment(){
    ajar=!ajar;fx(183,.49,.078);fx(742,.24,.032,.16)
   }else if(nearDoor()){open=!open;fx(460,.19,.068)}
  }
- // Hall coat rack and runner.
- b(.06,1.69,7.81,.1,.24,1.52,trim)
- for(let z of [7.24,7.61,7.98,8.35])b(.15,1.68,z,.14,.038,.045,0xbd9861)
- for(let z of [7.61,7.98]){
-  const fabric=z<7.8?0x363338:0x544538
-  egg(scene,.18,1.49,z,.13,.21,.23,fabric)
-  b(.17,1.09,z,.21,.76,.35,fabric)
-  b(.28,1.22,z,.11,.62,.14,fabric).rotation.z=.13
+ // Hand-painted «нет пути 1337» on the plaster opposite the kitchen arch.
+ const graffiti=canvas2(1024,512)
+ graffiti.strokeStyle=graffiti.fillStyle='#080706'
+ graffiti.lineJoin='round';graffiti.lineCap='round'
+ const strokes=[
+  'M77 88L66 213M67 154L147 137M151 76L141 205',
+  'M191 151Q279 141 259 99C229 47 157 166 205 194Q235 211 271 176',
+  'M292 89L391 75M349 84L331 199',
+  'M463 195L476 82L551 69L539 186',
+  'M584 76Q583 252 662 96M671 65Q652 250 594 240',
+  'M712 70L811 57M766 67L749 184',
+  'M843 64Q827 289 927 52L919 173',
+  'M246 335L310 277L299 445',
+  'M371 297Q521 226 402 350C522 316 452 461 356 434',
+  'M515 289Q675 216 550 342C672 309 603 457 499 427',
+  'M654 278L799 260L691 433M674 349L767 338'
+ ]
+ strokes.forEach((path,i)=>{
+  graffiti.lineWidth=i<7?19:25
+  graffiti.stroke(new Path2D(path))
+ })
+ for(const [x,y,length] of [[66,211,37],[143,202,15],[539,183,48],[920,170,26],[300,441,42],[694,427,18]]){
+  graffiti.fillRect(x-2,y,4,length)
+  graffiti.beginPath();graffiti.arc(x,y+length,3,0,Math.PI*2);graffiti.fill()
  }
- b(1.22,.009,7.83,1.72,.016,1.32,0x582e2c)
- for(let d of [0,.055,.11])for(let sign of [-1,1]){
-  b(1.22,.019,7.83+sign*(.62-d),1.64-2*d,.003,.022,0xb28958)
-  b(1.22+sign*(.82-d),.019,7.83,.022,.003,1.24-2*d,0xb28958)
- }
+ const lettering=new T.MeshStandardMaterial({map:new T.CanvasTexture(graffiti.canvas),transparent:true,depthWrite:false,roughness:1})
+ print(.004,1.53,7.83,1.92,.96,lettering,half)
  print(.006,1.35,4.12,3.97,2.7,roses,half)
  // One road and skyline, with continuous UVs around the sofa corner.
  const corner=1.42/(1.42+2.89)
