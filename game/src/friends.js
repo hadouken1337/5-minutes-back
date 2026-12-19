@@ -14,8 +14,8 @@ const rib=fabricMap('data:image/jpeg;base64,@@cottonNormal.jpg@@')
 function suiting(color,map,normalMap,strength){
  return new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(strength,strength),roughness:.86,side:T.DoubleSide})
 }
-const cloth=suiting(0x424248,suitWool,weave,.52)
-const trim=suiting(0x525257,suitWool,weave,.42)
+const cloth=suiting(0x4c4c54,suitWool,weave,.52)
+const trim=suiting(0x73717a,suitWool,weave,.42)
 const linen=suiting(0xfffcf6,poplin,rib,.29)
 const flesh=new T.MeshStandardMaterial({color:0xad7c65,roughness:.88})
 function patch3(p,m,n,h,point){
@@ -71,15 +71,20 @@ function portrait3(parent,big){
  for(let row=0;row<512;row++)for(let col=0;col<1024;col++){
  const a=(col/1023-.5)*Math.PI*2,y=119-row*241/511
  const [x,,z,ear,ridge,pit,radius]=shape(y,a)
- const sx=Math.round(179+Math.max(-157,Math.min(157,x*2.28))),sy=Math.round(255-2.13*y)
+ // The class portrait is slightly turned. Register the nose independently
+ // of the pupils and feather inside the photographed jaw, excluding the window.
+ const offset=big?3*Math.exp(-sqr((y+35)/20)):-3-10*Math.exp(-sqr((y+34)/17))
+ const sx=Math.round(179+offset+Math.max(-157,Math.min(157,x*(big?2.36:2.43)))),sy=Math.round(255-2.13*y)
  const j=4*(sx+360*sy),dst=4*(col+1024*row)
- const photoWeight=clamp((1.28-Math.abs(a))/.47)*clamp((y+111)/20)*clamp((85-y)/19)
+ const limit=(big?153:139)-Math.max(0,-y-33)*.99
+ const edge=clamp((limit-Math.abs(sx-180))/35)
+ const photoWeight=edge*edge*(3-2*edge)*clamp((1.29-Math.abs(a))/.52)*clamp((y+111)/20)*clamp((85-y)/19)
  const grain=4*sin(col*36.82+row*24.124)*cos(col*row*.136)
  const hair=clamp((y-line(a)+5+grain*.5)/11)*clamp((radius-.76)*4)
  const tone=(1+.13*ear+.1*ridge-.47*pit-.16*clamp((1-radius)*6))*(.74+.26*clamp((y+118)/68))*(.83+.17*cos(a))
  for(let i=0;i<3;i++){
  const val=src[j+i],sharp=val*1.13+.42*(val-.25*(src[j+i-12]+src[j+i+12]+src[j+i-4320]+src[j+i+4320]))
- const base=[161,112,92][i]*tone
+ const base=(big?[162,114,97]:[149,104,89])[i]*tone
  let value=base+(sharp-base)*photoWeight
  if(y< -99||y>84)value=base+(value-base||0)
  atlas.data[dst+i]=value*(1-.79*hair)+grain*(1+hair*2)
@@ -149,6 +154,39 @@ function fingers(p,x,y,z,d,angle){
  }
  egg(g,-d*.036,-.041,.012,.014,.036,.014,flesh).rotation.z=-d*.48
 }
+// Sweep one continuous sleeve through the elbow. Transport the cross-section
+// without flipping when the forearm crosses the chest.
+function sleeve(p,a,b,c){
+ const A=new T.Vector3(...a),B=new T.Vector3(...b),C=new T.Vector3(...c)
+ const start=A.clone().lerp(B,-.225),end=C.clone().lerp(B,.07)
+ const curve=new T.CatmullRomCurve3([start,A,A.clone().lerp(B,.72),B,B.clone().lerp(C,.24),end])
+ const frames=curve.computeFrenetFrames(84,false)
+ const bend=curve.getLengths(200)[120]/curve.getLength()
+ const cols=[]
+ patch3(p,clothSleeve,40,84,(u,t,j)=>{
+ const angle=u*6.2831853,s=sin(angle),h=cos(angle)
+ const axis=frames.normals[j].clone().multiplyScalar(h).addScaledVector(frames.binormals[j],s)
+ const f=t-bend+.046*h+.014*sin(angle*2+1)
+ const wave=sin(110*f+1.6*s)*Math.exp(-f*f*65)*(.6+.4*s)
+ const pull=sin(84*t+4*h)*Math.exp(-((t-.8)**2)*50)
+ const cap=Math.sqrt(Math.max(.003,1-Math.max(0,1-t/.117)**2))
+ const radius=(.079-.027*t+.003*sin(5*angle+6*t)+.0065*wave+.0025*pull+.002*cos(3*angle-3*t))*cap
+ const q=curve.getPointAt(t).addScaledVector(axis,radius)
+ const light=.91+.24*wave+.08*pull-.36*Math.exp(-((t-.982)**2)*90000)-.24*Math.exp(-((t-.138)**2)*25000)
+ cols.push(light,light,light)
+ return [...q.toArray(),u,t*1.35]
+ }).geometry.setAttribute('color',new T.Float32BufferAttribute(cols,3))
+ rod(p,end.toArray(),c,.046,linen,.044)
+ rod(p,end.toArray(),end.clone().lerp(C,.15).toArray(),.053,cloth)
+ for(let i=0;i<3;i++){
+ const t=.953-i*.031,j=Math.round(t*84)
+ const q=curve.getPointAt(t).addScaledVector(frames.binormals[j],.055)
+ egg(p,...q.toArray(),.005,.005,.005,0x151519)
+ }
+}
+const clothSleeve=cloth.clone()
+clothSleeve.vertexColors=true
+const collarShadow=new T.MeshStandardMaterial({color:0x958a81,side:T.DoubleSide})
 function friend(big){
  const p=group(room2,big?.775:.012,0,big?-2.382:-2.165)
  p.rotation.y=big?-.175:.19
@@ -174,47 +212,78 @@ function friend(big){
  const l=rows[k-1],r=rows[k],f=(y-l[0])/(r[0]-l[0])
  return (l[2]+f*(r[2]-l[2]))*Math.sqrt(Math.max(.02,1-(x/(l[1]+f*(r[1]-l[1])))**2))
  }
- const seam=(v)=>.086*v+.009*sin(3.14*v)
- // All panels share the jacket surface and a few millimetres of fabric allowance.
- patch3(torso,linen,24,52,(u,v)=>{
- const y=1.108+.402*v,x=(2*u-1)*seam(v)
- return [x,y,front(x,y)+.005+.0012*cos(10*u+v*5)*sin(v*3.14)+.002*Math.exp(-((u-.5)**2)*560),x*2,y*2]
+ const seam=v=>.071*v+.008*sin(3.14*v)
+ // Raised placket, shaded folds under the collar and tension toward the button.
+ const shirt=linen.clone(),tints=[]
+ shirt.vertexColors=true
+ patch3(torso,shirt,48,70,(u,v)=>{
+ const y=1.145+.369*v,x=(2*u-1)*seam(v),s=Math.abs(x)
+ const fold=sin(176*s+6*v+sin(28*v))*.0016+sin(95*y+70*s)*.0009
+ const shadow=.89-.26*Math.exp(-((s-.044)**2)/.0006-((y-1.465)**2)/.0019)-.19*Math.abs(2*u-1)**6
+ tints.push(shadow,shadow,shadow)
+ return [x,y,front(x,y)+.006+fold,x*3,y*3]
+ }).geometry.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+ patch3(torso,linen,8,36,(u,v)=>{
+ const x=(u-.5)*.021,y=1.195+.297*v
+ return [x,y,front(x,y)+.009+.001*sin(3.14*u),x*3,y*3]
  })
+ const piping=new T.MeshStandardMaterial({color:0x15151c,roughness:.88})
+ function line3(points,r,m){
+ mesh(torso,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>new T.Vector3(...q))),24,r,6,false),m,0,0,0)
+ }
  for(let d of [-1,1]){
- patch3(torso,trim,10,44,(u,v)=>{
- const y=1.102+.394*v,x=d*(seam(v)*.94+u*(.066*sin(2.84*v)+.013*v))
- return [x,y,front(x,y)+.007+.004*sin(u*3.14),x*2,y*2]
+ // Each row describes the inner and outer edges of a rolled notch lapel.
+ const cut=[[1.136,0,.005],[1.18,.007,.029],[1.27,.024,.075],[1.35,.04,.113],[1.412,.053,.141],[1.431,.057,.118],[1.438,.059,.102],[1.458,.063,.131],[1.482,.066,.103],[1.509,.062,.074]]
+ const outline=[]
+ patch3(torso,trim,22,54,(u,v)=>{
+ const f=v*(cut.length-1),k=Math.min(Math.floor(f),cut.length-2)
+ const lerp=i=>cut[k][i]+(cut[k+1][i]-cut[k][i])*(f-k)
+ const y=lerp(0),x=d*(lerp(1)*(1-u)+lerp(2)*u)
+ const z=front(x,y)+.009+(.008*(1-u)+.007*sin(Math.PI*u))*sin(Math.PI*v)**.6
+ if(u===1)outline.push([x,y,z-.001])
+ return [x,y,z,x*3,y*3]
  })
- patch3(torso,linen,12,16,(u,v)=>{
- const x=d*(.049*(1-v)+v*.068*u+.035*(1-v)*u),y=1.414+.087*v+.014*u
- return [x,y,front(x,y)+.012+.002*sin(3.14*u),x*3,y*3]
+ line3(outline,.0018,piping)
+ // Turned-down collar with a shadow on the shirt.
+ for(let shadow of [true,false])patch3(torso,shadow?collarShadow:linen,16,16,(u,v)=>{
+ const x=d*((.008+.06*u)*(1-v)+(.046+.002*u)*v)
+ const y=1.506+.015*u-(.068+.015*u)*v-(shadow?.004:0)
+ const z=front(x,y)+.016+.006*sin(Math.PI*u)+.003*v-(shadow?.004:0)
+ return [x,y,z,x*4,y*4]
  })
- egg(torso,d*.196,1.407,0,.077,.075,.082,cloth)
- patch3(torso,trim,10,3,(u,v)=>{
- const x=d*(.058+u*.098),y=.992-.017*u+.021*v
- return [x,y,front(x,y)+.004,x*3,y*3]
+ patch3(torso,trim,16,5,(u,v)=>{
+ const x=d*(.049+u*.104),y=.983-.019*u+.036*v+.003*sin(3.14*u)
+ return [x,y,front(x,y)+.006+.002*sin(v*3.14),x*3,y*3]
  })
  }
- for(let y of [1.207,1.282,1.357,1.432])egg(torso,0,y,front(0,y)+.009,.005,.005,.003,0xbfb8ac)
- for(let y of [1.1,1.022])egg(torso,.008,y,front(0,y)+.006,.011,.011,.006,0x0f1014)
+ line3([[.001,1.144,.119],[.006,1.03,.128],[.005,.927,.137],[-.008,.842,.134],[-.045,.796,.128]],.002,piping)
+ patch3(torso,trim,12,4,(u,v)=>{
+ const x=.099+.068*u,y=1.287+.012*u+.013*v
+ return [x,y,front(x,y)+.006,x*3,y*3]
+ })
+ for(let y of [1.223,1.306,1.389,1.476]){
+ const z=front(0,y)+.012
+ egg(torso,0,y,z,.005,.005,.002,0xeee6d9)
+ for(let d of [-1,1])egg(torso,d*.0015,y,z+.002,.0008,.0008,.0005,0x65594e)
+ }
+ for(let y of [1.139,1.055]){
+ const z=front(0,y)+.012
+ egg(torso,.004,y,z,.011,.011,.005,0x37333a)
+ egg(torso,.004,y,z+.003,.008,.008,.003,0x161419)
+ }
  const head=portrait3(torso,big)
  if(big)head.scale.x=.94
  head.rotation.z=big?-.037:.026
  if(big){
- limb(torso,[.202,1.421,0],[.261,1.129,-.103],.079,.062,cloth)
- limb(torso,[.261,1.129,-.103],[.24,.863,-.178],.062,.05,cloth)
+ sleeve(torso,[.202,1.421,0],[.261,1.129,-.103],[.24,.863,-.178])
  fingers(torso,.24,.862,-.18,1,1.44)
  arm=group(torso,-.206,1.415,0)
- limb(arm,[0,0,0],[-.033,-.308,-.034],.081,.061,cloth)
- limb(arm,[-.033,-.308,-.034],[-.027,-.56,.082],.063,.052,cloth)
- rod(arm,[-.027,-.56,.082],[-.027,-.58,.09],.048,linen)
+ sleeve(arm,[0,0,0],[-.033,-.308,-.034],[-.027,-.58,.09])
  grip=group(arm,-.027,-.584,.091)
  fingers(grip,0,0,0,-1,.05)
  }else for(let d of [-1,1]){
  const elbow=[d*.206,d<0?1.151:1.118,.148],wrist=[-d*.134,d<0?1.292:1.22,d<0?.231:.164]
- limb(torso,[d*.202,1.422,0],elbow,.079,.062,cloth)
- limb(torso,elbow,wrist,.067,.053,cloth)
- rod(torso,wrist,[wrist[0]-d*.022,wrist[1]+.008,wrist[2]],.047,linen)
+ sleeve(torso,[d*.202,1.422,0],elbow,[wrist[0]-d*.022,wrist[1]+.008,wrist[2]])
  fingers(torso,wrist[0]-d*.014,wrist[1],wrist[2],d,-d*1.93)
  }
  pair.push({head,p})
