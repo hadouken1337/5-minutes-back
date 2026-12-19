@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал и Штаб 0.33 · Three.js</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>5 минут назад · Подвал и Штаб 0.34 · Three.js</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#030505;color:#e3dfd2;font:17px Arial;overflow:hidden}
 canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
@@ -43,6 +43,12 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <script src="dist/woolNormal.jpg.js"></script>
 <script src="dist/cotton.jpg.js"></script>
 <script src="dist/cottonNormal.jpg.js"></script>
+<script src="dist/voice1.mp3.js"></script>
+<script src="dist/voice2.mp3.js"></script>
+<script src="dist/voice3.mp3.js"></script>
+<script src="dist/voice4.mp3.js"></script>
+<script src="dist/voice5.mp3.js"></script>
+<script src="dist/voice6.mp3.js"></script>
 <script>
 const $=s=>document.getElementById(s),c=$('screen3d'),gl=c.getContext('webgl2',{antialias:true,alpha:false}),panel=$('panel')
 if(!gl){panel.textContent='Включи аппаратное ускорение в Chrome или Edge и перезапусти браузер.';throw Error('WebGL2')}
@@ -1232,7 +1238,12 @@ tracks.song=''+gameData["ak47.mp3"]+''
 tracks.hinge=''+gameData["hinge.mp3"]+''
 tracks.shock=''+gameData["shock.mp3"]+''
 tracks.night=''+gameData["night.mp3"]+''
-
+tracks.v0=''+gameData["voice1.mp3"]+''
+tracks.v1=''+gameData["voice2.mp3"]+''
+tracks.v2=''+gameData["voice3.mp3"]+''
+tracks.v3=''+gameData["voice4.mp3"]+''
+tracks.v4=''+gameData["voice5.mp3"]+''
+tracks.v5=''+gameData["voice6.mp3"]+''
 const clips={}
 function bus(target,level){
  const g=ctx.createGain();g.gain.value=level;g.connect(target);return g
@@ -1278,11 +1289,21 @@ function fx(hz,duration,level,lag=0,side=0,pitch=0){
  src.connect(filter);filter.connect(env);env.connect(pan);pan.connect(mix.main);pan.connect(mix.room)
  src.start(t);src.stop(t+duration)
 }
+let actor=-1
+function mouthLevel(){
+ if(!mix?.line||ctx.currentTime>=voiceUntil)return 0
+ const b=mix.line.buffer,data=b.getChannelData(0)
+ const i=Math.max(0,Math.floor((ctx.currentTime-voiceUntil+b.duration)*b.sampleRate))
+ let power=0
+ for(let j=i;j<Math.min(i+1024,data.length);j+=4)power+=data[j]*data[j]
+ return Math.min(1,Math.max(0,Math.sqrt(power/256)*6-.035))
+}
 function speak(key){
  if(!mix||!clips[key])return
  if(mix.line)mix.line.stop()
  const src=ctx.createBufferSource();src.buffer=clips[key];src.connect(mix.voice);src.start();mix.line=src
  voiceUntil=ctx.currentTime+src.buffer.duration
+ actor=/^v[045]$/.test(key)?0:/^v[123]$/.test(key)?1:-1
 }
 function soundFrame(dt,travel){
  if(!mix)return
@@ -1744,7 +1765,23 @@ function portrait3(parent,big){
  }
  image.src=classPhoto
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.91,side:T.DoubleSide})
- patch3(head,mat,208,112,(u,v)=>shape(v*241-122,(u-.5)*Math.PI*2).slice(0,3).map(n=>n*.001))
+ const face=patch3(head,mat,208,112,(u,v)=>shape(v*241-122,(u-.5)*Math.PI*2).slice(0,3).map(n=>n*.001))
+ const rest=face.geometry.attributes.position,open=rest.clone(),lip=big?-65:-69
+ for(let i=0;i<rest.count;i++){
+ const x=rest.getX(i)*1000,y=rest.getY(i)*1000,z=rest.getZ(i)*1000
+ const jaw=clamp((lip+2-y)/6)*clamp((z-12)/54)*Math.exp(-sqr(x/32))
+ open.setY(i,(y-jaw*(y<lip-15?5:8))*.001)
+ }
+ face.geometry.morphAttributes.position=[open];face.updateMorphTargets()
+ const mouth=patch3(head,new T.MeshStandardMaterial({color:0x321619,side:T.DoubleSide}),32,4,(u,v)=>{
+ const a=(u-.5)*.64,[x,,z]=shape(lip,a)
+ return [x*.001,-.008*v*sin(Math.PI*u),z*.001+.0012]
+ })
+ mouth.position.y=lip*.001
+ head.userData.speak=value=>{
+ face.morphTargetInfluences[0]=value
+ mouth.visible=value>.04;mouth.scale.y=value
+ }
  // Bundled tapered locks follow the skull, flow back on Sanya and across Kirya's forehead.
  let seed=big?442:629
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -1861,10 +1898,10 @@ function fingers(p,wrist,d,angle,pose){
  if(cross){
  // Wrap over the outer edge of the opposite upper sleeve.
  const lower=pose==='lower'
- z-=(lower?23:12)*Math.max(0,y)/100+(lower?41:55)*t*t
+ z-=(lower?80:5)*Math.max(0,y)/100+(lower?0:32)*t*t
  z+=Math.max(0,x-38)*.42
- z-=(lower?3:14)*Math.sin(Math.min(1,Math.max(0,y)/95)*1.57)
- x*=1-.09*t
+ z-=(lower?4:9)*Math.sin(Math.min(1,Math.max(0,y)/95)*1.57)
+ if(lower){y*=.64; x*=.53}else x*=1-.09*t
  }else if(pose==='sill'){
  z-=t*t*19
  }else{
@@ -1893,10 +1930,10 @@ function fingers(p,wrist,d,angle,pose){
 }
 // Sweep one continuous sleeve through the elbow. Transport the cross-section
 // without flipping when the forearm crosses the chest.
-function sleeve(p,a,b,c){
+function sleeve(p,a,b,c,forward=0){
  const A=new T.Vector3(...a),B=new T.Vector3(...b),C=new T.Vector3(...c)
  const start=A.clone().lerp(B,-.225),end=C.clone().lerp(B,.07)
- const curve=new T.CatmullRomCurve3([start,A,A.clone().lerp(B,.72),B,B.clone().lerp(C,.24),end])
+ const curve=new T.CatmullRomCurve3([start,A,A.clone().lerp(B,.72).add(new T.Vector3(0,0,forward)),B,B.clone().lerp(C,.24),end])
  const frames=curve.computeFrenetFrames(84,false)
  const bend=curve.getLengths(200)[120]/curve.getLength()
  const cols=[]
@@ -2020,10 +2057,10 @@ function friend(big){
  fingers(grip,[0,0,0],1,.05,'offer')
  }else for(let d of [-1,1]){
  const upper=d<0
- const elbow=[d*.222,upper?1.188:1.04,upper?.161:.207]
- const wrist=upper?[.113,1.31,.184]:[-.112,1.18,.276]
- sleeve(torso,[d*.202,1.422,0],elbow,wrist)
- fingers(torso,wrist,-d,upper?1.86:-1.84,upper?'upper':'lower')
+ const elbow=[d*.222,upper?1.105:1.175,upper?.241:.208]
+ const wrist=upper?[.108,1.113,.310]:[-.092,1.245,.149]
+ sleeve(torso,[d*.202,1.422,0],elbow,wrist,upper?.054:0)
+ fingers(torso,wrist,-d,upper?2.38:-1.59,upper?'upper':'lower')
  }
  pair.push({head,p})
 }
@@ -2033,6 +2070,7 @@ const fillFaces=new T.PointLight(0xffeddb,1.22,2.65)
 fillFaces.position.set(.42,1.77,-1.19);room2.add(fillFaces)
 function friendsPose(t,reach){
  for(let {head,p} of pair){
+ head.userData.speak(head===pair[actor]?.head?mouthLevel():0)
  const a=Math.atan2(eye[0]-p.position.x,eye[2]-p.position.z)-p.rotation.y
  head.rotation.y+=.10*(Math.max(-.65,Math.min(.65,a))-head.rotation.y)
  head.rotation.x=(p===pair[1].p?.052:.036)+.013*sin(t*1.43+p.position.x)
@@ -2090,7 +2128,7 @@ const ember=egg(tube,.12,.071,-.21,.027,.005,.027,new T.MeshBasicMaterial({color
 const lines=['Братан, проверь че там в кабинке','Мне кажется, или там в отражении кто-то есть?...','Брр, че-то тут холодно, посмотри батарею','Пацаны, включите свет кто-нибудь, а','Ну че, урок химии прям тут проведём?','Ну всё, пизда ему, ахахах']
 function talk(i){
  let dek=[0,4,5].includes(i)
- note((dek?'Дэк':'Саня')+' — '+lines[i]);until=elapsed+3.8
+ note((dek?'Дэк':'Саня')+' — '+lines[i]);until=elapsed+Math.max(3.8,clips["v"+i]?.duration||0)
  window.speechSynthesis?.cancel()
  if(clips['v'+i])speak('v'+i)
  else if(window.speechSynthesis){
@@ -2181,7 +2219,7 @@ function hqTick(dt,look){
  if(!score&&sceneTime<0)score=playSample('night',0,true)
  if(score)score.gain.setTargetAtTime(muted||sceneTime>=0?0:.133,ctx.currentTime,.22)
  if(track)track.gain.setTargetAtTime(muted||end>7?0:since<8?.085:.15,ctx.currentTime,.35)
- if(since>4.1&&!second){second=true;talk(4)}
+ if(since>Math.max(4.1,(clips.v3?.duration||0)+.16)&&!second){second=true;talk(4)}
  lit=Math.min(1,Math.max(0,(since-2.85)*2));sky.intensity=.32+lit*.76;warm.intensity=.58+lit*1.9
  friendsPose(elapsed,Math.min(1,Math.max(0,since-6.1))*Math.max(0,1-Math.max(0,end)*2))
  phantom.visible=mirror===1;if(phantom.visible)reflection();graffiti.visible=scrawl

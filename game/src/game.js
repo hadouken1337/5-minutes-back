@@ -1233,11 +1233,21 @@ function fx(hz,duration,level,lag=0,side=0,pitch=0){
  src.connect(filter);filter.connect(env);env.connect(pan);pan.connect(mix.main);pan.connect(mix.room)
  src.start(t);src.stop(t+duration)
 }
+let actor=-1
+function mouthLevel(){
+ if(!mix?.line||ctx.currentTime>=voiceUntil)return 0
+ const b=mix.line.buffer,data=b.getChannelData(0)
+ const i=Math.max(0,Math.floor((ctx.currentTime-voiceUntil+b.duration)*b.sampleRate))
+ let power=0
+ for(let j=i;j<Math.min(i+1024,data.length);j+=4)power+=data[j]*data[j]
+ return Math.min(1,Math.max(0,Math.sqrt(power/256)*6-.035))
+}
 function speak(key){
  if(!mix||!clips[key])return
  if(mix.line)mix.line.stop()
  const src=ctx.createBufferSource();src.buffer=clips[key];src.connect(mix.voice);src.start();mix.line=src
  voiceUntil=ctx.currentTime+src.buffer.duration
+ actor=/^v[045]$/.test(key)?0:/^v[123]$/.test(key)?1:-1
 }
 function soundFrame(dt,travel){
  if(!mix)return
@@ -1642,7 +1652,7 @@ const ember=egg(tube,.12,.071,-.21,.027,.005,.027,new T.MeshBasicMaterial({color
 const lines=['Братан, проверь че там в кабинке','Мне кажется, или там в отражении кто-то есть?...','Брр, че-то тут холодно, посмотри батарею','Пацаны, включите свет кто-нибудь, а','Ну че, урок химии прям тут проведём?','Ну всё, пизда ему, ахахах']
 function talk(i){
  let dek=[0,4,5].includes(i)
- note((dek?'Дэк':'Саня')+' — '+lines[i]);until=elapsed+3.8
+ note((dek?'Дэк':'Саня')+' — '+lines[i]);until=elapsed+Math.max(3.8,clips["v"+i]?.duration||0)
  window.speechSynthesis?.cancel()
  if(clips['v'+i])speak('v'+i)
  else if(window.speechSynthesis){
@@ -1733,7 +1743,7 @@ function hqTick(dt,look){
  if(!score&&sceneTime<0)score=playSample('night',0,true)
  if(score)score.gain.setTargetAtTime(muted||sceneTime>=0?0:.133,ctx.currentTime,.22)
  if(track)track.gain.setTargetAtTime(muted||end>7?0:since<8?.085:.15,ctx.currentTime,.35)
- if(since>4.1&&!second){second=true;talk(4)}
+ if(since>Math.max(4.1,(clips.v3?.duration||0)+.16)&&!second){second=true;talk(4)}
  lit=Math.min(1,Math.max(0,(since-2.85)*2));sky.intensity=.32+lit*.76;warm.intensity=.58+lit*1.9
  friendsPose(elapsed,Math.min(1,Math.max(0,since-6.1))*Math.max(0,1-Math.max(0,end)*2))
  phantom.visible=mirror===1;if(phantom.visible)reflection();graffiti.visible=scrawl

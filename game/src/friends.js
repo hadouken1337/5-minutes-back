@@ -105,7 +105,23 @@ function portrait3(parent,big){
  }
  image.src=classPhoto
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.91,side:T.DoubleSide})
- patch3(head,mat,208,112,(u,v)=>shape(v*241-122,(u-.5)*Math.PI*2).slice(0,3).map(n=>n*.001))
+ const face=patch3(head,mat,208,112,(u,v)=>shape(v*241-122,(u-.5)*Math.PI*2).slice(0,3).map(n=>n*.001))
+ const rest=face.geometry.attributes.position,open=rest.clone(),lip=big?-65:-69
+ for(let i=0;i<rest.count;i++){
+ const x=rest.getX(i)*1000,y=rest.getY(i)*1000,z=rest.getZ(i)*1000
+ const jaw=clamp((lip+2-y)/6)*clamp((z-12)/54)*Math.exp(-sqr(x/32))
+ open.setY(i,(y-jaw*(y<lip-15?5:8))*.001)
+ }
+ face.geometry.morphAttributes.position=[open];face.updateMorphTargets()
+ const mouth=patch3(head,new T.MeshStandardMaterial({color:0x321619,side:T.DoubleSide}),32,4,(u,v)=>{
+ const a=(u-.5)*.64,[x,,z]=shape(lip,a)
+ return [x*.001,-.008*v*sin(Math.PI*u),z*.001+.0012]
+ })
+ mouth.position.y=lip*.001
+ head.userData.speak=value=>{
+ face.morphTargetInfluences[0]=value
+ mouth.visible=value>.04;mouth.scale.y=value
+ }
  // Bundled tapered locks follow the skull, flow back on Sanya and across Kirya's forehead.
  let seed=big?442:629
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -222,10 +238,10 @@ function fingers(p,wrist,d,angle,pose){
  if(cross){
  // Wrap over the outer edge of the opposite upper sleeve.
  const lower=pose==='lower'
- z-=(lower?23:12)*Math.max(0,y)/100+(lower?41:55)*t*t
+ z-=(lower?80:5)*Math.max(0,y)/100+(lower?0:32)*t*t
  z+=Math.max(0,x-38)*.42
- z-=(lower?3:14)*Math.sin(Math.min(1,Math.max(0,y)/95)*1.57)
- x*=1-.09*t
+ z-=(lower?4:9)*Math.sin(Math.min(1,Math.max(0,y)/95)*1.57)
+ if(lower){y*=.64; x*=.53}else x*=1-.09*t
  }else if(pose==='sill'){
  z-=t*t*19
  }else{
@@ -254,10 +270,10 @@ function fingers(p,wrist,d,angle,pose){
 }
 // Sweep one continuous sleeve through the elbow. Transport the cross-section
 // without flipping when the forearm crosses the chest.
-function sleeve(p,a,b,c){
+function sleeve(p,a,b,c,forward=0){
  const A=new T.Vector3(...a),B=new T.Vector3(...b),C=new T.Vector3(...c)
  const start=A.clone().lerp(B,-.225),end=C.clone().lerp(B,.07)
- const curve=new T.CatmullRomCurve3([start,A,A.clone().lerp(B,.72),B,B.clone().lerp(C,.24),end])
+ const curve=new T.CatmullRomCurve3([start,A,A.clone().lerp(B,.72).add(new T.Vector3(0,0,forward)),B,B.clone().lerp(C,.24),end])
  const frames=curve.computeFrenetFrames(84,false)
  const bend=curve.getLengths(200)[120]/curve.getLength()
  const cols=[]
@@ -381,10 +397,10 @@ function friend(big){
  fingers(grip,[0,0,0],1,.05,'offer')
  }else for(let d of [-1,1]){
  const upper=d<0
- const elbow=[d*.222,upper?1.188:1.04,upper?.161:.207]
- const wrist=upper?[.113,1.31,.184]:[-.112,1.18,.276]
- sleeve(torso,[d*.202,1.422,0],elbow,wrist)
- fingers(torso,wrist,-d,upper?1.86:-1.84,upper?'upper':'lower')
+ const elbow=[d*.222,upper?1.105:1.175,upper?.241:.208]
+ const wrist=upper?[.108,1.113,.310]:[-.092,1.245,.149]
+ sleeve(torso,[d*.202,1.422,0],elbow,wrist,upper?.054:0)
+ fingers(torso,wrist,-d,upper?2.38:-1.59,upper?'upper':'lower')
  }
  pair.push({head,p})
 }
@@ -394,6 +410,7 @@ const fillFaces=new T.PointLight(0xffeddb,1.22,2.65)
 fillFaces.position.set(.42,1.77,-1.19);room2.add(fillFaces)
 function friendsPose(t,reach){
  for(let {head,p} of pair){
+ head.userData.speak(head===pair[actor]?.head?mouthLevel():0)
  const a=Math.atan2(eye[0]-p.position.x,eye[2]-p.position.z)-p.rotation.y
  head.rotation.y+=.10*(Math.max(-.65,Math.min(.65,a))-head.rotation.y)
  head.rotation.x=(p===pair[1].p?.052:.036)+.013*sin(t*1.43+p.position.x)

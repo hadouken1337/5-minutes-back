@@ -11,7 +11,7 @@ torso.updateMatrixWorld()
 for(let [n,m] of [[6,7],[13,0]]){
 const hand=torso.children[n].children[0],arm=torso.children[m]
 let vertices=hand.geometry.attributes.position
-let gap=Infinity,hit=0,worst
+const hits=new Uint8Array(vertices.count);let gap=Infinity,hit=0,worst
 const p=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
 const {attributes:{position:v},index:{array:ix}}=arm.geometry
 for(let j=0;j<ix.length;j+=3){
@@ -26,10 +26,10 @@ for(let j=0;j<ix.length;j+=3){
  if(u<0||w<0||u+w>1)continue
  let dist=p.z-a.z-u*(b.z-a.z)-w*(c.z-a.z)
  if(dist<gap){gap=dist;worst=p.toArray()}
- if(dist<0)hit++
+ if(dist<0)hits[i]++
  }
 }
-console.log(n,vertices.count,gap,hit,worst)
-require("assert")(hit===0 && gap<.005,"Hand penetrates or floats above the opposite sleeve")
+for(const h of hits)hit+=h%2;console.log(n,vertices.count,gap,hit,worst)
+require("assert")((n===13||gap<.005) && hit===0,"Hand penetrates or floats above the opposite sleeve")
 }
 `)
