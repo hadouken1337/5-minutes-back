@@ -16,6 +16,14 @@ source = read("src/game.js")
 pattern = r"@@([\w.-]+)@@"
 assets = {name: base64.b64encode((root / "assets" / name).read_bytes()).decode()
           for name in re.findall(pattern, source)}
+voices = []
+for i in range(1, 7):
+    file = root / 'voices' / f'{i}.mp3'
+    if file.exists():
+        key = f'voice{i}.mp3'
+        assets[key] = base64.b64encode(file.read_bytes()).decode()
+        voices.append(f"tracks.v{i-1}='@@{key}@@'")
+source = source.replace('// OPTIONAL_VOICES', '\n'.join(voices))
 js = re.sub(pattern, lambda m: assets[m[1]], source)
 html = template.replace("@@SCRIPT@@", js)
 write("dist/dev.html", html)

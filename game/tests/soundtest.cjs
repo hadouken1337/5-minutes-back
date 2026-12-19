@@ -6,7 +6,7 @@ const fs=require('fs'),assert=require('assert'),noop=()=>{},els={},window=global
 const THREE={...require('../vendor/three.min.js'),WebGLRenderer:class{render(){} clearDepth(){} setSize(){} clear(){} capabilities={getMaxAnisotropy:()=>1}}}
 const Path2D=class{};document.createElement=()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==="canvas"?{}:noop}),style:{},animate:()=>({})});document.body={append:noop,animate:noop};THREE.TextureLoader.prototype.load=()=>new THREE.Texture();AudioContext.prototype.suspend=noop
 eval(fs.readFileSync("dev.html","utf8").split("<script>")[1].split("</script>")[0]+`
-fs.writeFileSync('atlas',wallMask); assert(world.children[0].geometry.drawRange.count===wristStart);play();window.onkeydown({code:'KeyT'});assert(params.classic.value===1);window.onkeydown({code:'KeyT'});assert(!params.classic.value);
+fs.writeFileSync('atlas',wallMask); assert(world.children[0].geometry.drawRange.count===wristStart);play();window.onkeydown({code:'KeyT'});assert(!params.classic);
 fs.writeFileSync('ao',floorAO)
 fs.writeFileSync('mesh',Buffer.from(new Float32Array(verts.slice(0,wristStart*12)).buffer))
 fs.writeFileSync('hq',Buffer.from(new Float32Array(verts.slice(hqStart*12)).buffer))
@@ -37,7 +37,7 @@ aimAt(3.32,0,3.31,1.53,1.31,'pic1');press()
 aimAt(-.1,-.85,-1.13,1.18,-.85,'mark');aimAt(-.1,-.85,-1.13,1.18,-.85,'door1');step(20)
 aimAt(-.1,.25,-1.13,1.18,.25,'door0');step(20);assert(canWalk(-1.3,.25))
 aimAt(-1.4,.25,-2.396,.901,.32,'pic0');press();assert.equal(photos,7)
-page=1;albumView();fs.writeFileSync('j.svg',panel.innerHTML);assert(panel.innerHTML.includes('Фотографии: 3/3'));play()
+page=1;albumView();fs.writeFileSync('j.svg',panel.innerHTML);assert(panel.innerHTML.includes('Фотографии: 3/3'));press();assert(mode==='review'&&inspect===0);handle('ArrowLeft');assert(inspect===2);press();assert(mode==='album');play()
 eye.splice(0,3,.4,1.58,-1.05);step(160)
 aimAt(.4,-1.05,...cards[3].g.getWorldPosition(new THREE.Vector3()).toArray(),'bag');step(200);assert(mode==='end');console.log('ALL PASS')
 `)
