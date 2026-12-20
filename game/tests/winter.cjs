@@ -38,7 +38,8 @@ use(3,8,3,0,7.8,'слепить');tick()
 use(3,8,-8.49,10.65,7.9,'бросить');tick(2)
 for(let i=0;i<2;i++){
  use(2,13,2,0,12.8,'слепить');tick()
- use(2,13,.26,1.32,13,'бросить');tick(2)
+ use(2,13,.14,i?.51:1.75,13,'бросить');tick(.5)
+ assert.equal(lines.at(-1),i?'hit2':'hit1');tick(.65)
 }
 tick(5);tick(.5);assert.equal(lines.at(-1),'laugh')
 use(7,8,8,2,8,'залезть');tick(2);tick();assert.equal(eye[1],4.49)
@@ -48,7 +49,21 @@ video.onended();tick(1);assert(!area.locked());assert.equal(video.style.visibili
 use(9,8,7,2,8,'спуститься');tick(2)
 use(1.3,12,.12,.8,12,'сесть');tick(2);tick();area.use();tick(2)
 use(1.7,13,.2,1.31,13,'поговорить')
-use(6.6,10.77,7.36,.1,10.77,'настойку');tick(7);assert(yardBook.bottle)
+use(6.6,10.77,7.36,.1,10.77,'настойку');tick(1);assert(yardBook.bottle&&area.locked())
+let draws=0
+const renderer={clearDepth(){},render(scene,camera){
+ draws++;scene.updateMatrixWorld(true)
+ const box=new T.Box3().setFromObject(scene)
+ assert(box.min.y<0&&box.max.y>0&&box.max.z<0)
+}}
+area.drawPickup(renderer,16/9);assert.equal(draws,1)
+tick(6);area.drawPickup(renderer,16/9);assert.equal(draws,1);assert(!area.locked())
+page=2
+for(let i=0;i<3;i++){
+ const print=printHQ(i)
+ assert(print.includes('handwriting'))
+ for(const line of pipesLegends[i])assert(print.includes(line))
+}
 use(1.7,13,.2,1.31,13,'завершить');tick(2);for(let n=0;n<40&&!home;n++)tick(1);assert(home);assert.deepEqual(lines.slice(-3),['last1','last2','last3'])
 console.log('Winter route OK')
 `)

@@ -81,6 +81,24 @@ function makeZema(parent,inside){
  cube(phone,0,0,0,.073,.135,.012,0x151518)
  cube(phone,0,0,-.007,.065,.115,.002,new T.MeshBasicMaterial({color:0x9bc4eb}))
  const screen=new T.PointLight(0x89bfff,inside?0:.045,.68);phone.add(screen)
+ // Test visible surfaces first, then allow for the radius of the snowball
+ // by checking the live pose at the head, torso, gloves, knees and boots.
+ function impact(origin,dir){
+  root.updateMatrixWorld(true)
+  const ray=new T.Raycaster(origin,dir,0,26)
+  const direct=ray.intersectObject(root,true).find(h=>h.object.visible)
+  if(direct)return direct.point
+  const zones=[[head,.19,0],[body,.275,.38],[body,.23,.15]]
+  for(const hand of hands)zones.push([hand,.155,-.06])
+  for(const leg of shins)zones.push([leg,.18,0],[leg,.16,-.21],[leg,.185,-.44])
+  let nearest=null
+  for(const [part,r,y] of zones){
+   const center=part.localToWorld(new T.Vector3(0,y,0))
+   const hit=ray.ray.intersectSphere(new T.Sphere(center,r),new T.Vector3())
+   if(hit&&hit.distanceTo(origin)<26&&(!nearest||hit.distanceTo(origin)<nearest.distanceTo(origin)))nearest=hit
+  }
+  return nearest
+ }
  let last=-1,flinch=0
  function pose(t,speech,action){
   const dt=Math.min(.09,Math.max(0,t-last));last=t
@@ -98,8 +116,10 @@ function makeZema(parent,inside){
    const windup=action==='windup',throwing=action==='throw'
    const rub=d<3&&!speech&&!windup&&!throwing&&t%20<2.8
    phone.visible=!rub
-   flinch+=(Number(action==='recoil'&&speech>.15)-flinch)*blend
-   body.rotation.x-=.10*flinch
+   flinch+=(Number(action==='recoil')-flinch)*(1-Math.exp(-dt*13))
+   body.rotation.x-=.29*flinch
+   body.rotation.z=.12*flinch
+   head.rotation.z=-.16*flinch
    arms[0].rotation.x+=((windup?-1.98:throwing?-.94:rub?-.34:0)-arms[0].rotation.x)*blend
    arms[0].rotation.y+=((windup?-.62:throwing?-.44:0)-arms[0].rotation.y)*blend
    arms[1].rotation.x=rub?-.34:0
@@ -108,7 +128,7 @@ function makeZema(parent,inside){
    screen.intensity+=(.045-screen.intensity)*dt*3
   }
  }
- return {root,pose,screen}
+ return {root,pose,screen,impact}
 }
 
 function restoreCorner(scene){

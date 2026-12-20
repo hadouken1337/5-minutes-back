@@ -1310,7 +1310,7 @@ function polaroid(){
  return `<rect x="7" y="10" width="370" height="424" fill="#24150b" opacity=".34"/>
  <path d="M0 0H370V424H0Z" fill="#cfc4aa" stroke="#cfc3ac"/>
  <svg x="14" y="14" width="342" height="326" viewBox="0 0 684 652"><image href="${photo}" xlink:href="${photo}" y="-110" width="684" height="1216"/></svg>
- <g text-anchor="middle" fill="#242b35" font-size="19" font-family="Caveat, Comic Sans MS, cursive" font-style="italic">
+ <g text-anchor="middle" fill="#242b35" font-size="19" class="handwriting">
  <text x="185" y="373">${caption.split(' самые')[0]} самые</text>
  <text x="185" y="400">${caption.split('самые ')[1]}</text></g>`
 }
@@ -1361,7 +1361,7 @@ function book(){
  <text x="84" y="210" font-size="29" text-anchor="middle" fill="#943426">♦</text></g>`:
  '<circle r="100" fill="none" stroke="#634932" stroke-width="2" stroke-dasharray="5 6"/><text text-anchor="middle" y="26" font-size="92" font-style="italic" opacity=".47">?</text>'}
  </g>
- <g font-family="Caveat, Comic Sans MS, cursive" font-style="italic" text-anchor="middle">
+ <g class="handwriting" text-anchor="middle">
  <text x="810" y="465" font-size="37" fill="#511e17">${found&2?'Покерная колода':'Предмет не найден'}</text>
  <path d="M684 477Q810 482 936 472" stroke="#762f26" stroke-width="2" fill="none"/>
  ${found&2?'<text x="810" y="522" font-size="25">Десять карт. Десятая — джокер.</text>':''}</g>
@@ -1418,7 +1418,7 @@ function enterExplore(flat,pipes=false){
   },
   draw(w,h,look){
    cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.fromArray(eye)
-   cam.lookAt(...eye.map((n,i)=>n+look[i]));renderer.clear();renderer.render(area.scene,cam)
+   cam.lookAt(...eye.map((n,i)=>n+look[i]));renderer.clear();renderer.render(area.scene,cam);area.drawPickup?.(renderer,cam.aspect)
   }
  }
 }
@@ -1733,12 +1733,19 @@ const legends=[
  ['Кто из них получит пизды','от мамы за запах сигарет?']
 ]
 const albumBits=()=>page===2?yardBook.bits:photos
+const pipesLegends=[
+ ['Пропал бомж, грязный как','хуй дони. Просьба найти,','но сначала дать пизды'],
+ ['Удивительно, что за всё','время никто из них','не упал с гаража'],
+ ['Настоящие патриоты были','только в кадетском классе']
+]
 function printHQ(i){
+ const lines=(page===2?pipesLegends:legends)[i]
+ const compact=lines.length===3
  return `<rect x="3" y="5" width="211" height="196" fill="#27180e" opacity=".38"/>
  <rect width="211" height="196" fill="#eee7d6"/>
  <image href="${(page===2?yardPics:pics)[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid ${page===2?'meet':'slice'}"/>
- <g text-anchor="middle" font-family="Comic Sans MS, Georgia, serif" font-style="italic" font-size="13.5" fill="#282523">
- <text x="105" y="165">${(page===2?['','']:legends[i])[0]}</text><text x="105" y="182">${(page===2?['','']:legends[i])[1]}</text></g>`
+ <g class="handwriting" text-anchor="middle" font-size="${compact?12:13}" fill="#282523">
+ ${lines.map((line,j)=>`<text x="105" y="${compact?159+14*j:165+17*j}">${line}</text>`).join('')}</g>`
 }
 function albumView(){
  rustle()
@@ -1754,7 +1761,7 @@ function albumView(){
  '<rect width="'+w+'" height="'+h+'" fill="none" stroke="#735640" stroke-dasharray="6 4"/><text x="'+w/2+'" y="'+h/2+'" text-anchor="middle" font-size="26" fill="#806542">?</text>'
  html+='<g transform="translate('+x+' '+y+') rotate('+[-4,4,-2,3][i]+' 105 98)">'+content+'</g>'
  }
- html+='<text x="810" y="470" font-size="26" text-anchor="middle">'+(has?(page===2?'Цена вопроса — свобода.':'Пакетик с глазом'):'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+(bits.toString(2).split('1').length-1)+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(has)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
+ html+='<text class="handwriting" x="810" y="470" font-size="26" text-anchor="middle">'+(has?(page===2?'Цена вопроса — свобода.':'Пакетик с глазом'):'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+(bits.toString(2).split('1').length-1)+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(has)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
  }
  overlay('album',html)
 }

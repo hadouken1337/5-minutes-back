@@ -79,8 +79,25 @@ function winterYard(scene,groundFree,canvas,r){
  flakes.setAttribute('position',new T.BufferAttribute(dots,3))
  const snow=new T.Points(flakes,new T.PointsMaterial({color:0xe6edf7,size:.033,transparent:true,opacity:.75}))
  scene.add(snow)
+ // The picked-up model is lit independently from the winter sky.
+ const inspection=new T.Scene(),lens=new T.PerspectiveCamera(36,1,.02,3)
+ const pivot=group(inspection,0,0,-.68),sample=bottle.clone()
+ sample.position.set(0,-.094,0);sample.rotation.set(0,0,0);pivot.add(sample)
+ inspection.add(new T.HemisphereLight(0xfff6ea,0x829ccc,1.9))
+ for(const [x,y,z,power] of [[-2,3,2,2.6],[2,1,-1,3.8]]){
+  const light=new T.DirectionalLight(0xffffff,power)
+  light.position.set(x,y,z);inspection.add(light)
+ }
+ function drawPickup(renderer,aspect){
+  if(state!=='memory')return
+  const age=elapsed-start,show=Math.min(1,age/.46,(6.25-age)/.48)
+  lens.aspect=aspect;lens.updateProjectionMatrix()
+  pivot.position.y=-.43*(1-show*show*(3-2*show))
+  pivot.rotation.set(.12*sin(age*1.6),age*.7,.09*sin(age*1.3)-.08)
+  renderer.clearDepth();renderer.render(inspection,lens)
+ }
  let state='walk',action='',seatStart,from,to,start=0,after='',greetedHere=false,quest=false
- let held=false,hits=0,flight=null,retort=0,steps=0,lastPos=V(...eye)
+ let recoilUntil=0,held=false,hits=0,flight=null,retort=0,steps=0,lastPos=V(...eye)
  const ball=egg(scene,0,0,0,.068,.064,.071,0xe3ebff)
  const splat=document.createElement('div')
  splat.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 47% 47%,#fff,#d5efffee 24%,transparent 68%)'
@@ -133,15 +150,10 @@ function winterYard(scene,groundFree,canvas,r){
    case 'pack':held=true;sound.play('pack',.9,0,.62,1.35);break
    case 'throw':{
     held=false
-    const a=ball.position.clone(),b=pov().addScaledVector(look(),18)
-    let hit=''
-    for(const [spot,key,radius] of [[V(.26,1.32,Z),'friend',.43]]){
-     const d=spot.clone().sub(pov()),along=d.dot(look())
-     if(along>0&&along<26&&d.addScaledVector(look(),-along).length()<radius){
-      b.copy(spot);hit=key;break
-     }
-    }
-    shoot(a,b,hit);break
+    const origin=pov(),dir=look()
+    const impact=friendZ.impact(origin,dir)
+    shoot(ball.position.clone(),impact||origin.addScaledVector(dir,18),impact?'friend':'')
+    break
    }
    case 'talk':
     if(yardBook.bits===7){quest=true;sayZ('quest','Помнишь, как Костян тут напился? Глянь в снегу у гаража, возле ворот.',6)}
@@ -164,6 +176,7 @@ function winterYard(scene,groundFree,canvas,r){
    const v=V(...point).sub(pos),a=v.dot(dir)
    return a>0&&v.length()<range&&v.addScaledVector(dir,-a).length()<radius
   }
+  if(flight?.hit||retort||elapsed<recoilUntil)return
   if(held)return set('throw','бросить снежок')
   if(state==='roof'&&aim(galaxy.device.position.toArray(),.3,2.75))return set('pick','поднять Samsung Galaxy Young')
   if(state==='roof')return set('down','спуститься с гаража')
@@ -207,7 +220,7 @@ function winterYard(scene,groundFree,canvas,r){
   const quiet=state==='memory'||state==='final'||!!galaxy.status
   ambience(t,!!galaxy.status)
   if(voiceKey.startsWith('hint')&&(yardBook.bits&(1<<Number(voiceKey.at(-1))))){sound.speak('');voiceKey='';until=0}
-  if(greetedHere&&d<2.8&&!quiet&&t>idleAt&&state==='walk')sayZ('idle','Ну чё молчишь-то? Рассказывай, как сам вообще?')
+  if(greetedHere&&!retort&&!flight?.hit&&d<2.8&&!quiet&&t>idleAt&&state==='walk')sayZ('idle','Ну чё молчишь-то? Рассказывай, как сам вообще?')
   if(state==='move'){
    const f=Math.min(1,u/1.12),a=f*f*(3-2*f)
    const p=from.clone().lerp(to,a);p.y+=sin(f*pi)*(Math.abs(from.y-to.y)>2?.33:-.13)
@@ -216,8 +229,8 @@ function winterYard(scene,groundFree,canvas,r){
   }else if(state==='roof')eye[1]+=roofHeight
   else if(state==='seat'||state==='final')eye[1]=1.56
   if(state==='memory'){
-   c.style.filter='saturate(.34) blur('+Math.max(0,2.2-u)+'px)'
-   if(u>6.25){c.style.filter='';sayZ('lost','Ну и всё, блять. Человека потеряли.',5);state='walk'}
+   $('dot').style.visibility='hidden'
+   if(u>=6.25){$('dot').style.visibility='';sayZ('lost','Ну и всё, блять. Человека потеряли.',5);state='walk'}
   }
   if(state==='final'){
    const lines=['Блять, хорошо же раньше было.','Помнишь, мы тут каждый день сидели?','А потом как-то в последний раз вышли гулять и даже не поняли, что в последний.']
@@ -228,7 +241,7 @@ function winterYard(scene,groundFree,canvas,r){
     splat.remove();exploration=null;rounds=1;reply=4;backHome();return
    }
   }
-  if(!greetedHere&&d<3.7){greetedHere=true;sayZ('hello','О, здарова, братан. Ты где вообще пропадал? Я тут уже хуй знает сколько сижу.',6)}
+  if(!greetedHere&&!flight?.hit&&d<3.7){greetedHere=true;sayZ('hello','О, здарова, братан. Ты где вообще пропадал? Я тут уже хуй знает сколько сижу.',6)}
   if(state==='walk'||state==='roof'){
    steps+=Math.hypot(eye[0]-lastPos.x,eye[2]-lastPos.z)
    if(steps>.72){steps=0;sound.play('step',.81,0,[.02,.54,1.12,1.72,2.31][stride++%5],.46)}
@@ -239,7 +252,7 @@ function winterYard(scene,groundFree,canvas,r){
   const nearest=prints.concat(bottle).filter(p=>p.visible).sort((a,b)=>a.position.distanceTo(lastPos)-b.position.distanceTo(lastPos))[0]
   glow.visible=!!nearest
   if(nearest){glow.position.copy(nearest.position);glow.position.y+=.13;glow.intensity=.19+.08*sin(t*3)}
-  friendZ.pose(t,sound.mouth(),state==='final'?'final':retort&&retort-t<.58?'windup':flight?.hit==='player'?'throw':voiceKey.startsWith('hit')&&t<until?'recoil':screen.intensity>.09?'read':'relax')
+  friendZ.pose(t,sound.mouth(),state==='final'?'final':retort&&retort-t<.58?'windup':flight?.hit==='player'?'throw':t<recoilUntil?'recoil':screen.intensity>.09?'read':'relax')
   screen.intensity+=(.045-screen.intensity)*dt*3
   const phase=t*.34%1
   breath.position.set(.35+phase*.47,1.525+.21*phase,Z+.05);breath.material.opacity=.35*sin(phase*pi)
@@ -259,6 +272,7 @@ function winterYard(scene,groundFree,canvas,r){
     flight=null
     if(hit==='friend'||hit==='player')sound.play('impact',1)
     if(hit==='friend'){
+     recoilUntil=t+.54;greetedHere=true
      if(++hits%2===0){sayZ('hit2','А, ну всё, сука, щас ты у меня получишь.');retort=until}
      else sayZ('hit1','Ты чё, долбоёб, блять.')
     }
@@ -269,7 +283,7 @@ function winterYard(scene,groundFree,canvas,r){
   $('help').textContent=t<8?'WASD — идти · E — действие · Tab — журнал':quiet?'':yardBook.bottle?'Вернись к Зёме и присядь рядом':quest?'Найди настойку у ворот гаража':yardBook.bits===7?'Поговори с Зёмой':''
   prompt()
  }
- return {update,free,use,locked:()=>!!galaxy.status,
+ return {update,free,use,drawPickup,locked:()=>!!galaxy.status||state==='memory',
   pause(){sound.pause();galaxy.pause()},
   resume(){sound.start();galaxy.resume()}}
 }
