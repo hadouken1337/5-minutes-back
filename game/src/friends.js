@@ -59,6 +59,7 @@ function portrait3(parent,big,zema=false){
  return [x+Math.sign(x)*lift,y,z,ear,ridge,pit,radius]
  }
  const andy=zema===4
+ const fade=x=>clamp(x)**2*(3-2*clamp(x))
  const line=a=>{const c=cos(a),s=sin(a)
  if(andy)return -14+70*clamp((c-.22)*2.3)-52*clamp(-c*1.5)+3*sin(7*a)+2*cos(12*a)
  return -13+82*clamp((c-.24)*2.12)-58*clamp(-c*1.35)+4*sin(5*a)+2*cos(9*a)+(big?5:-12+9*sin(a*3+.4))*clamp(c*2)+11*Math.exp(-sqr((Math.abs(a)-1.61)/.25))}
@@ -81,7 +82,6 @@ function portrait3(parent,big,zema=false){
  low.filter='blur(19px)';low.drawImage(tmp.canvas,0,0)
  const blur=low.getImageData(0,0,360,512).data
  const tint=[0,1,2].map(i=>(blur[4*(96+316*360)+i]+blur[4*(264+316*360)+i])*.565)
- const fade=x=>clamp(x)**2*(3-2*clamp(x))
  for(let row=0;row<512;row++)for(let col=0;col<1024;col++){
  const a=(col/1023-.5)*Math.PI*2,y=119-row*241/511
  const [x,,z,ear,ridge,pit,radius]=shape(y,a)
@@ -112,12 +112,59 @@ function portrait3(parent,big,zema=false){
  }
  image.src=zema===4?'data:image/webp;base64,@@andrew.webp@@':zema?'data:image/webp;base64,@@zema.webp@@':classPhoto
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.91,side:T.DoubleSide})
- const face=patch3(head,mat,208,112,(u,v)=>shape(v*241-122,(u-.5)*Math.PI*2).slice(0,3).map(n=>n*.001))
+ // Andrew's jaw, nape and neck share vertices, normals and the portrait atlas.
+ // The lower contour follows the jaw rather than cutting horizontally through the chin.
+ const neckRows=andy?18:0,segments=208
+ const face=patch3(head,mat,segments,112+neckRows,(u,v,row)=>{
+ const a=(u-.5)*Math.PI*2
+ if(!andy)return shape(v*241-122,a).slice(0,3).map(n=>n*.001)
+ const jawLine=-61-54*fade((cos(a)+.98)/1.98)
+ const y=jawLine+(119-jawLine)*Math.max(0,row-neckRows)/112
+ const [x,,z]=shape(y,a)
+ const texY=row<neckRows?jawLine+(-121-jawLine)*fade((neckRows-row)/neckRows):y
+ return [x*.001,y*.001,z*.001,u,(texY+122)/241]
+ })
  const rest=face.geometry.attributes.position,open=rest.clone(),lip=big?-65:-69
  for(let i=0;i<rest.count;i++){
  const x=rest.getX(i)*1000,y=rest.getY(i)*1000,z=rest.getZ(i)*1000
  const jaw=clamp((lip+2-y)/6)*clamp((z-12)/54)*Math.exp(-sqr(x/32))
  open.setY(i,(y-jaw*(y<lip-15?5:8))*.001)
+ }
+ if(andy){
+ // Relative jaw motion leaves the collar anchored even while speaking.
+ face.geometry.morphTargetsRelative=true
+ for(let i=0;i<rest.count;i++){
+ const weight=fade(Math.floor(i/(segments+1))/neckRows)
+ open.setXYZ(i,0,(open.getY(i)-rest.getY(i))*weight,0)
+ }
+ const stride=segments+1,base=new T.Vector3(),inv=new T.Quaternion()
+ const pivot=new T.Vector3(0,-.076,-.023),anchor=new T.Vector3(0,.691,.024)
+ const ring=Array.from({length:stride},(_,i)=>{
+ const a=(i/segments-.5)*2*Math.PI
+ const k=neckRows*stride+i
+ return {s:sin(a),c:cos(a),x:rest.getX(k),y:rest.getY(k),z:rest.getZ(k)}
+ })
+ head.userData.fitNeck=()=>{
+ // Rotate about the skull base. Express the fixed shoulder ring in head space.
+ head.position.copy(pivot).multiplyScalar(-head.scale.x).applyQuaternion(head.quaternion).add(anchor)
+ inv.copy(head.quaternion).invert()
+ for(let i=0;i<stride;i++){
+ const {s,c,x,y,z}=ring[i]
+ base.set(.085*s,.545,.089*c).sub(head.position).applyQuaternion(inv).divideScalar(head.scale.x)
+ for(let row=0;row<neckRows;row++){
+ const t=1-row/neckRows,q=1-t
+ // Cubic profile turns under the jaw, then widens back into the shoulders.
+ const A=q*q*q,B=3*q*q*t,C=3*q*t*t,D=t*t*t
+ const front=fade(c)
+ rest.setXYZ(row*stride+i,
+ A*x+B*.057*s+C*.056*s+D*base.x,
+ A*y+B*(y-.025)+C*(-.153)+D*base.y,
+ A*z+B*(.061*c-.023+.014*front)+C*(.063*c-.036)+D*base.z)
+ }
+ }
+ rest.needsUpdate=true
+ face.geometry.computeVertexNormals()
+ }
  }
  face.geometry.morphAttributes.position=[open];face.updateMorphTargets()
  const mouth=patch3(head,new T.MeshStandardMaterial({color:0x321619,side:T.DoubleSide}),32,4,(u,v)=>{

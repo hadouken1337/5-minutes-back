@@ -141,9 +141,8 @@ function cushion(p,x,y,z,w,h,d,m){
 }
 function andrew(parent,x,y,z){
  const root=group(parent,x,y,z);root.rotation.y=Math.PI/2
- const head=portrait3(root,false,4);head.position.set(0,.747,.057);head.scale.setScalar(1.09)
+ const head=portrait3(root,false,4);head.scale.setScalar(1.09);head.userData.fitNeck()
  const navy=suiting(0x171820,poplin,rib,.38),skin=0xc79076,metal=0x59433b
- rod(root,[0,.52,0],[0,.7,.045],.083,skin,.068)
  const pat=canvas2(256,128)
  pat.fillStyle='#7746a1';pat.fillRect(0,0,256,128)
  for(let i=0;i<8;i++){
@@ -195,6 +194,7 @@ function andrew(parent,x,y,z){
  return {root,head,mod,pose(t,talk,puff,texting){
  head.userData.speak(talk);head.rotation.x=.06+.045*sin(t*1.6)+.28*puff+(texting?.39:0)
  head.rotation.y=Math.max(-.71,Math.min(.71,Math.atan2(z-eye[2],eye[0]-x)))*(texting?0:.85)+.05*sin(t)
+ head.userData.fitNeck()
  phone.visible=texting;if(mod.parent===palm)mod.visible=!texting
  const adjust=Math.max(0,1-Math.abs(t%21-12)/1.16)*(texting||puff?0:1)
  arms[0].arm.rotation.x=-adjust*.63
