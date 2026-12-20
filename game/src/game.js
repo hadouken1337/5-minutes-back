@@ -339,7 +339,7 @@ void main(){
  base=texture(details,.506+.488*fract(uv*vec2(1.34,2.1))).rgb*col*1.63;
  }
  if(m==3){
- if(p.y>1.17315)base=texture(details,vec2(.002,.502)+st*.496).rgb;
+ if(p.x<2.57685)base=texture(details,vec2(.002,.502)+st*.496).rgb;
  else if(col.r>.7)base*=.84+.16*cos(p.y*3400.);
  }
  if(m==0&&abs(p.x+1.88)<.06&&abs(p.y-1.23)<.07&&p.z< -2.88)base*=.74+.23*chips+.14*grain;
@@ -383,8 +383,8 @@ void main(){
  lit*=1.-projected*(.16+.56*light);
  if(back)lit*=1.-.37*exp(-abs(p.y-1.47)*11.)*(1.-smoothstep(.5,.71,abs(p.x)));
  }
- if(m==11&&p.y>1.13){
- vec2 edge=abs(p.xz-vec2(2.68,-1.92))-vec2(.062,.043);
+ if(m==11&&p.y>1.74){
+ vec2 edge=abs(p.xz-vec2(2.59,-1.92))-vec2(.014,.043);
  if(found<1.5)lit*=.48+.52*smoothstep(.0,.045,length(max(edge,0.)));
  lit*=.57+.43*smoothstep(.06,.126,length(p.xz-vec2(2.83,-2.381)));
  }
@@ -516,7 +516,7 @@ void main(){
  if(m==3)rgb+=base*.17;
  if(m==7)rgb+=vec3(.34,.48,.58);
  if(focus>.5&&focus<3.5){
- vec3 center=focus<1.5?vec3(0.,2.145,-.1):focus<2.5?vec3(-1.14,1.48,-2.94):vec3(2.68,1.16,-1.92);
+ vec3 center=focus<1.5?vec3(0.,2.145,-.1):focus<2.5?vec3(-1.14,1.48,-2.94):vec3(2.59,1.818,-1.92);
  float power=1.-.48*smoothstep(.72,2.,distance(eye,center));
  float halo=1.-smoothstep(.0,focus==2.?.34:.145,distance(p,center));
  float strength=(focus==2.?.035:.13)*halo*halo;
@@ -528,8 +528,8 @@ void main(){
  rgb+=vec3(1.,.825,.54)*power*strength;
  }
  if((focus==2.&&m==2)||(focus==3.&&m==3)){
- vec3 q=p-(m==3?vec3(2.68,1.16,-1.92):vec3(-1.14,1.48,-2.925));
- vec3 h=m==3?vec3(.062,.0133,.043):vec3(.205,.291,.03);
+ vec3 q=p-(m==3?vec3(2.59,1.818,-1.92):vec3(-1.14,1.48,-2.925));
+ vec3 h=m==3?vec3(.0133,.062,.043):vec3(.205,.291,.03);
  vec3 px=(h-abs(q))/max(fwidth(q),vec3(.00028));
  vec3 side=sign(q)*(eye-p);
  vec3 edge=mix(px,vec3(99.),step(vec3(.0),side));
@@ -754,6 +754,7 @@ for(const line of [[[.163,.223],[.128,.206],[.102,.177],[.079,.17],[.051,.136]],
  for(let i=1;i<line.length;i++)wire(t=>[-1.14+line[i-1][0]*(1-t)+line[i][0]*t,1.48+line[i-1][1]*(1-t)+line[i][1]*t,-2.928],.00078,'cdc6b5',1)
 }
 const frameEnd=verts.length/12
+const steelStart=verts.length
 // Bent sheet steel, angle brackets, tin, bolts and plaster
 box(2.77,1.139,-1.97,.46,.014,1.19,'747b78',11)
 box(2.54,1.128,-1.97,.012,.034,1.195,'5d6465',11)
@@ -777,12 +778,20 @@ for(let i=0;i<16;i++){
  for(let [y,h,r] of [[1.146,1.28,.071],[1.274,1.286,.074],[1.16,1.218,.072]])
  quad(rim(i,y,r),rim(i+1,y,r),rim(i+1,h,r),rim(i,h,r),h===1.218?'8c3928':'8e948c',11)
 }
+const deckStart=verts.length
 // Tuck case: printed lid, folded lip and visible edge of cards
-box(2.68,1.16,-1.92,.124,.026,.086,'6d2921',3)
-box(2.68,1.16,-1.92,.125,.019,.082,'cfba97',3)
-box(2.68,1.16,-1.92,.119,.024,.087,'782c26',3)
+box(2.59,1.818,-1.92,.124,.026,.086,'6d2921',3)
+box(2.59,1.818,-1.92,.125,.019,.082,'cfba97',3)
+box(2.59,1.818,-1.92,.119,.024,.087,'782c26',3)
 box(2.737,1.16,-1.92,.01,.026,.087,'672820',3)
 quad([2.618,1.1733,-1.963],[2.618,1.1733,-1.877],[2.742,1.1733,-1.877],[2.742,1.1733,-1.963],'ffffff',3)
+// Move the entire assembly before baking shadows. Stand the pack on its edge facing the room.
+for(let i=steelStart;i<deckStart;i+=12)verts[i+1]+=.61
+for(let i=deckStart;i<verts.length;i+=12){
+ const x=verts[i],y=verts[i+1],nx=verts[i+3]
+ verts[i]=2.59-(y-1.16);verts[i+1]=1.818+(x-2.68)
+ verts[i+3]=-verts[i+4];verts[i+4]=nx
+}
 // The same local frame drives the pose, the clothing and the head.
 // Orthogonal wall atlas. Project static fixtures from the pendant once.
 function bakeWalls(end){
@@ -1181,7 +1190,7 @@ batch(world,0,wristStart)
 batch(wrist,wristStart,puffStart-wristStart)
 batch(puff,puffStart,hqStart-puffStart)
 const hqScene=new THREE.Scene();batch(hqScene,hqStart,verts.length/12-hqStart)
-const keys=new Set(),eye=[0,1.58,1.75],targets=[[0,2.145,-.1,.16],[-1.14,1.48,-2.94,.225],[2.68,1.16,-1.92,.15],[-2.12,1.44,-1.92,.43]]
+const keys=new Set(),eye=[0,1.58,1.75],targets=[[0,2.145,-.1,.16],[-1.14,1.48,-2.94,.225],[2.59,1.818,-1.92,.15],[-2.12,1.44,-1.92,.43]]
 let yaw=0,pitch=.12,mode='start',lamp=false,found=0,focus=0,elapsed=0,until=0,last=0,light=0,done=0,ctx
 const ready=()=>lamp&&found===3
 const tracks={"music": "@@duna.mp3@@", "hello": "@@hello.mp3@@", "go": "@@go.mp3@@", "bulb": "@@bulb.mp3@@", "frameHint": "@@frameHint.mp3@@", "shelf": "@@shelf.mp3@@"}

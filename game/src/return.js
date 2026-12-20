@@ -60,10 +60,26 @@ function furnish(){
  }
  }
  cube(home,1.14,.17,-2.72,3.35,.082,.043,wood)
- const shelf=group(home,2.98,.696,-2.98)
+ const shelf=group(home,2.98,1.311,-2.98)
  const tri=new T.Shape()
  tri.moveTo(0,0);tri.lineTo(-.78,0);tri.lineTo(0,-.78);tri.closePath()
- mesh(shelf,new T.ExtrudeGeometry(tri,{depth:.028,bevelEnabled:false}),0x67452e,0,0,0).rotation.x=-Math.PI/2
+ const grain=fabricMap('data:image/jpeg;base64,@@walnut.jpg@@')
+ const relief=fabricMap('data:image/jpeg;base64,@@walnutNormal.jpg@@')
+ const timber=new T.MeshStandardMaterial({map:grain,normalMap:relief,normalScale:new T.Vector2(.65,.65),roughness:.72,color:0xe6d4ba})
+ const board=new T.ExtrudeGeometry(tri,{depth:.028,bevelEnabled:true,bevelSegments:3,bevelThickness:.003,bevelSize:.003})
+ const {position,uv,normal}=board.attributes
+ for(let i=0;i<position.count;i++){
+ const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+ uv.setXY(i,Math.abs(normal.getZ(i))>.7?(x+y)*.82:z*1.6,(x-y)*.68)
+ }
+ mesh(shelf,board,timber,0,0,0).rotation.x=-Math.PI/2
+ for(const d of [-1,1]){
+ const bracket=group(shelf,d<0?-.44:-.025,0,d<0?.025:.44)
+ if(d>0)bracket.rotation.y=-Math.PI/2
+ cube(bracket,0,-.071,0,.026,.148,.014,0x49392e)
+ cube(bracket,0,-.009,.12,.026,.018,.25,0x59483c)
+ rod(bracket,[0,-.138,0],[0,-.018,.21],.008,0x49382e)
+ }
  const icon=group(shelf,-.243,.195,.243);icon.rotation.y=-Math.PI/4;icon.rotation.x=-.09
  cube(icon,0,0,0,.574,.334,.026,0x422718)
  const art=new T.TextureLoader().load('data:image/jpeg;base64,@@supper.jpg@@');art.colorSpace=T.SRGBColorSpace
