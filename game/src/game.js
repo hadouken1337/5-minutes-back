@@ -1399,10 +1399,10 @@ function enterExplore(flat,pipes=false){
  const cam=new T.PerspectiveCamera(69,1,.04,pipes?110:48)
  let on=false,level=0
  exploration={
-  ownAmbience:flat,title:pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
+  pipes,ownAmbience:flat||pipes,title:pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
   key(k){
    if(flat&&k==='KeyM'){area.toggleAmbience();return true}
-   if(pipes)return ['KeyL','KeyE','Tab'].includes(k)
+   if(pipes){if(k==='KeyE')area.use();return k==='KeyE'||k==='KeyL'}
    if(k==='KeyL'){on=!on;fx(1300,.12,.1);return true}
    if(k==='KeyE')area.use?.(on)
    return ['Tab','KeyT','KeyE'].includes(k)
@@ -1450,7 +1450,7 @@ function finish(){
  panel.style.background='#0003';document.exitPointerLock()
  setTimeout(()=>{panel.innerHTML=''},2300)
  setTimeout(()=>{$('fade').style.opacity=1},8200)
- setTimeout(()=>{if(returned){watchStart=null;ctx?.suspend();overlay('end','<small>ДАЛЬШЕ · ТРУБЫ</small><h1>Конец демо</h1><p>Сначала</p>');panel.style.background='#020606db';$('fade').style.opacity=0;return}
+ setTimeout(()=>{if(returned){watchStart=null;ctx?.suspend();enterExplore(false,true);overlay('start','<small>УРОВЕНЬ 2</small><h1>Трубы</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0;return}
  ctx?.suspend();enterHQ();overlay('start','<small>УРОВЕНЬ 1</small><h1>Штаб</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0},9700)
 }
 window.onkeyup=e=>keys.delete(e.code)
@@ -1459,7 +1459,7 @@ window.onkeydown=e=>{
  let k=e.code
  if(k==='Tab')e.preventDefault()
  if(e.repeat)return
- if(exploration ? mode==='play'&&exploration.key(k) : handle(k))return
+ if(exploration?.pipes ? (mode==='play'&&k!=='Tab'?exploration.key(k):handle(k)) : exploration ? mode==='play'&&exploration.key(k) : handle(k))return
  if(k==='Escape'){pause();document.exitPointerLock();return}
  if(mode==='album'&&k==='KeyE'&&(found&1)){view(false,true);return}
  if(mode==='replay'&&(k==='KeyE'||k==='Tab')){view(true);return}
@@ -1476,6 +1476,7 @@ window.onkeydown=e=>{
  if(focus===1&&!lamp){lamp=true;fx(1800,.13,.16);fx(890,.21,.08,.04,0,930);note('Свет загорелся. Стало виднее')}
  if(focus===2&&!(found&1)){fx(2400,.36,.078);view(false)}
  if(focus===3&&!(found&2)){found|=2;fx(610,.14,.12);fx(2200,.23,.05,.06);note('В колоде десять карт. Десятая — джокер')}
+ if(returned&&rounds>=2)return
  if(returned&&focus>=4&&reply<3){if(reply===-1)nextLine();return}
  if(focus===4){
  if(!ready()){
@@ -1541,7 +1542,7 @@ function frame(ms){
  }
  if(exploration)exploration.tick(dt)
  else if(hq)hqTick(dt,look)
- soundFrame(dt,Math.hypot(eye[0]-ox,eye[2]-oz))
+ if(!exploration?.pipes)soundFrame(dt,Math.hypot(eye[0]-ox,eye[2]-oz))
  if(returned&&!exploration)homeTick()
  light+=(+lamp-light)*dt*8;done+=(+ready()-done)*dt*2
  }
@@ -1722,27 +1723,29 @@ const legends=[
  ['Раньше для счастья хватало','булочки с пивом...'],
  ['Кто из них получит пизды','от мамы за запах сигарет?']
 ]
+const albumBits=()=>page===2?yardBook.bits:photos
 function printHQ(i){
  return `<rect x="3" y="5" width="211" height="196" fill="#27180e" opacity=".38"/>
  <rect width="211" height="196" fill="#eee7d6"/>
- <image href="${pics[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid slice"/>
+ <image href="${(page===2?yardPics:pics)[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid ${page===2?'meet':'slice'}"/>
  <g text-anchor="middle" font-family="Comic Sans MS, Georgia, serif" font-style="italic" font-size="13.5" fill="#282523">
- <text x="105" y="165">${legends[i][0]}</text><text x="105" y="182">${legends[i][1]}</text></g>`
+ <text x="105" y="165">${(page===2?['','']:legends[i])[0]}</text><text x="105" y="182">${(page===2?['','']:legends[i])[1]}</text></g>`
 }
 function albumView(){
  rustle()
  let html=book().replace('Tab — закрыть','← → — уровень　 ·　 Tab — закрыть')
  if(page){
+ const has=page===2?yardBook.bottle:item,bits=albumBits()
  let a=html.indexOf('01 / ПОДВАЛ'),b=html.indexOf('<g clip-path="url(#cut)">',a)
  let footer=html.slice(b)
- html=html.slice(0,a)+'02 / ШТАБ</text><text x="610" y="88">ПРЕДМЕТ</text></g>'
+ html=html.slice(0,a)+(page===2?'03 / ТРУБЫ':'02 / ШТАБ')+'</text><text x="610" y="88">ПРЕДМЕТ</text></g>'
  for(let i=0;i<4;i++){
- let x=[68,297,182,688][i],y=[129,110,336,132][i],w=i===3?245:211,h=i===3?283:196,ok=i===3?item:photos&(1<<i)
- let content=ok?(i<3?printHQ(i):'<image href="'+pics[i]+'" width="245" height="283"/>'):
+ let x=[68,297,182,688][i],y=[129,110,336,132][i],w=i===3?245:211,h=i===3?283:196,ok=i===3?has:bits&(1<<i)
+ let content=ok?(i<3?printHQ(i):'<image href="'+(page===2?yardPics:pics)[i]+'" width="245" height="283"/>'):
  '<rect width="'+w+'" height="'+h+'" fill="none" stroke="#735640" stroke-dasharray="6 4"/><text x="'+w/2+'" y="'+h/2+'" text-anchor="middle" font-size="26" fill="#806542">?</text>'
  html+='<g transform="translate('+x+' '+y+') rotate('+[-4,4,-2,3][i]+' 105 98)">'+content+'</g>'
  }
- html+='<text x="810" y="470" font-size="26" text-anchor="middle">'+(item?'Пакетик с глазом':'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+count()+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(item)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
+ html+='<text x="810" y="470" font-size="26" text-anchor="middle">'+(has?(page===2?'Цена вопроса — свобода.':'Пакетик с глазом'):'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+(bits.toString(2).split('1').length-1)+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(has)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
  }
  overlay('album',html)
 }
@@ -1753,20 +1756,20 @@ function showPic(i,re=false){
 function browse(step){
  for(let n=1;n<=3;n++){
  let i=(inspect+n*step+3)%3
- if(photos&(1<<i)){showPic(i,true);return}
+ if(albumBits()&(1<<i)){showPic(i,true);return}
  }
 }
 function handle(k){
  if(mode==='album'){
  if(k==='Tab'){rustle();play();return true}
- if(['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){page=1-page;albumView();return true}
- if(page){if(k==='KeyE'&&photos){inspect=2;browse(1);return true}let i=Number(k.slice(-1))-1;if(k.startsWith('Digit')&&i>=0&&i<3&&photos&(1<<i))showPic(i,true);return true}
+ if(['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){page=(page+(/Left|KeyA/.test(k)?-1:1)+3)%3;albumView();return true}
+ if(page){if(k==='KeyE'&&albumBits()){inspect=2;browse(1);return true}let i=Number(k.slice(-1))-1;if(k.startsWith('Digit')&&i>=0&&i<3&&albumBits()&(1<<i))showPic(i,true);return true}
  }
  if(mode==='review'){if(k==='ArrowRight')browse(1);if(k==='ArrowLeft')browse(-1);if(k==='KeyE'||k==='Tab')albumView();return true}
- if(mode==='collect'){if(k==='KeyE'){photos|=1<<inspect;rustle();play();note('Добавлено в журнал · '+count()+'/3');act=''}return true}
+ if(mode==='collect'){if(k==='KeyE'){if(page===2)yardBook.bits|=1<<inspect;else photos|=1<<inspect;rustle();play();note('Добавлено в журнал · '+(albumBits().toString(2).split('1').length-1)+'/3');act=''}return true}
  if(mode!=='play')return false
  if(ending>=0||washing>=0)return true
- if(k==='Tab'){page=+hq;albumView();return true}
+ if(k==='Tab'){page=exploration?.pipes?2:+hq;albumView();return true}
  if(!hq||k!=='KeyE')return false
  let i=+act.slice(-1)
  if(act==='mark'){scrawl=true;for(let j=0;j<7;j++)fx(3800,.16,.043,.09*j)}
