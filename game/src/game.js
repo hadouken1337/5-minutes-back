@@ -1423,7 +1423,11 @@ function enterExplore(flat,pipes=false){
  }
 }
 panel.onclick=e=>{
- if(mode==='start'&&e.target.id==='direct')enterHQ()
+ if(e.target.classList?.contains('locations'))return
+ if(mode==='start'){
+  if(e.target.id==='shtab')enterHQ()
+  if(e.target.id==='homeHQ'||e.target.id==='homePipes')enterReturn(e.target.id==='homePipes')
+ }
 
  if((mode==='start'||mode==='end')&&['zarya','flat47','truby'].includes(e.target.id)){enterExplore(e.target.id==='flat47',e.target.id==='truby');mode='start'}
  if(mode==='end'){if(panel.textContent.includes('Сначала'))location.reload();return}
@@ -1521,7 +1525,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(rounds>=2&&x< -1.55&&Math.abs(z+.81)<.55)return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
+ function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x

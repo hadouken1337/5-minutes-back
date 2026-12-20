@@ -131,9 +131,17 @@ function makeZema(parent,inside){
  return {root,pose,screen,impact}
 }
 
+// Looking at the left wall, +Z is the corner on the viewer's left.
+const corner={x:-2.36,z:2.34,yaw:1.88}
+function cornerBlocked(x,z){
+ const dx=x-corner.x,dz=z-corner.z,c=cos(corner.yaw),s=sin(corner.yaw)
+ const side=dx*c-dz*s,front=dx*s+dz*c
+ return Math.abs(side)<.67&&front>-.64&&front<.66 ||
+        Math.abs(side)<.51&&front>=.66&&front<1.01
+}
 function restoreCorner(scene){
- const seat=group(scene,-2.49,0,-.81)
- seat.rotation.y=1.26
+ const seat=group(scene,corner.x,0,corner.z)
+ seat.rotation.y=corner.yaw
  const fabric=canvas2(512,512)
  fabric.fillStyle='#99785e';fabric.fillRect(0,0,512,512)
  let seed=79
@@ -170,15 +178,15 @@ function restoreCorner(scene){
   for(const z of [-.29,.29])cube(seat,s*.34,.052,z,.076,.102,.071,0x291e18)
  }
  egg(seat,0,.008,0,.51,.008,.53,new T.MeshBasicMaterial({color:0x100b06,transparent:true,opacity:.64}))
- const calendar=sheet(scene,-2.982,1.411,-.79,.402,.589,'data:image/jpeg;base64,@@forbes.jpg@@',1)
+ const calendar=sheet(scene,-2.982,1.48,corner.z+.15,.402,.589,'data:image/jpeg;base64,@@forbes.jpg@@',1)
  calendar.rotation.y=Math.PI/2;calendar.rotateZ(-.025);calendar.material.color.set(0xae926f)
- const poster=sheet(scene,-2.979,1.99,.062,.36,.451,'data:image/jpeg;base64,@@leftposter.jpg@@',1)
- poster.rotation.y=Math.PI/2;poster.rotateZ(.047);poster.material.color.set(0xa08266)
- const record=group(scene,-2.973,1.937,-1.18);record.rotation.y=Math.PI/2
+ const poster=sheet(scene,corner.x+.05,1.99,2.978,.36,.451,'data:image/jpeg;base64,@@leftposter.jpg@@',1)
+ poster.rotation.y=Math.PI;poster.rotateZ(.047);poster.material.color.set(0xa08266)
+ const record=group(scene,-2.973,1.98,corner.z-.27);record.rotation.y=Math.PI/2
  for(const [radius,color,z] of [[.132,0x131215,0],[.041,0xc3a891,.004],[.012,0x453636,.006],[.004,0x1d1614,.007]])
   mesh(record,new T.CircleGeometry(radius,56),color,0,0,z)
  for(let i=0;i<14;i++)mesh(record,new T.RingGeometry(.05+.005*i,.051+.005*i,56),0x2d2929,0,0,.001)
  const zema=makeZema(scene,true)
- zema.root.position.set(-2.486,.478,-.81);zema.root.rotation.y=seat.rotation.y
+ zema.root.position.set(corner.x,.478,corner.z);zema.root.rotation.y=seat.rotation.y
  return zema
 }

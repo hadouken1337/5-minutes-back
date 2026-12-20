@@ -132,6 +132,13 @@ function seatFriend({p,torso},i){
  egg(p,foot,.007,heel+.032,.125,.005,.197,new T.MeshBasicMaterial({color:0x100807,transparent:true,opacity:.53}))
  }
 }
+function enterReturn(afterYard){
+ // Reproduce the completed journal and clock before the normal return.
+ photos=7;item=true
+ if(afterYard){yardBook.bits=7;yardBook.bottle=true}
+ rounds=afterYard?1:0
+ backHome()
+}
 function backHome(){
  returned=true;rounds++;hq=false;ending=washing=-1;lit=0
  for(const bus of [track,score,air])if(bus)bus.gain.setTargetAtTime(0,ctx.currentTime,.05)
@@ -148,8 +155,9 @@ function backHome(){
  }
  if(rounds===2&&!seatedZema){
   seatedZema=restoreCorner(home)
-  targets.push([-2.28,1.04,-.81,.49]);reply=-1
-  yaw=-.62
+  const chest=seatedZema.root.localToWorld(new T.Vector3(0,.56,.14))
+  targets.push([...chest.toArray(),.49]);reply=-1
+  yaw=Math.atan2(chest.x-eye[0],eye[2]-chest.z);pitch=-.19
  }
 }
 function drawHome(w,h,look){
