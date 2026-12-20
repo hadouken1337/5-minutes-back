@@ -12,7 +12,7 @@ def write(name, data):
 
 (root / "dist").mkdir(exist_ok=True)
 template = read("src/template.html")
-source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js")
+source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
 pattern = r"@@([\w.-]+)@@"
 # Use the numbered originals when available.
 def asset(name):
@@ -31,7 +31,45 @@ for i in range(1, 7):
         assets[key] = base64.b64encode(file.read_bytes()).decode()
         voices.append(f"tracks.v{i-1}='@@{key}@@'")
 source = source.replace('// OPTIONAL_VOICES', '\n'.join(voices))
-js = re.sub(pattern, lambda m: assets[m[1]], source)
+# Keep the original media in the level folder. Audio buffers also work over file://.
+yard = root.parent / "уровни" / "уровень 3 трубы"
+prefixes = {
+    "hello":"О, здарова", "quest":"Помнишь, как", "lost":"Ну и всё", "invite":"Присаживайся",
+    "last1":"Блять,", "last2":"Помнишь, мы", "last3":"А потом",
+    "hit1":"Ты чё,", "hit2":"А, ну", "laugh":"Ха-ха-ха, на,",
+    "hint0":"Ты за гаражом", "hint1":"Сходи к", "hint2":"Да пройдись",
+    "pipe":"Ты чё долбишь", "roof":"Ты там", "seat":"Садись,", "idle":"Ну чё",
+    "buzz":"звук будки", "wind":"звук ветра", "breath":"звук дыхания",
+    "dog":"звук лай", "pack":"звук лепки", "typing":"звук набора",
+    "impact":"звук попадания", "vk":"звук уведомления", "clang":"звук удара",
+    "step":"звук ходьбы", "fog":"пьяные вопли"
+}
+audio_parts = []
+for key, prefix in prefixes.items():
+    path, = yard.glob(prefix+"*.mp3" if key != "fog" else prefix+"*.MP3")
+    encoded = base64.b64encode(path.read_bytes()).decode()
+    for pos in range(0,len(encoded),600000):
+        audio_parts.append("winterClips."+key+(" = " if not pos else " += ")+json.dumps(encoded[pos:pos+600000])+";\n")
+audio_tags = "<script>const winterClips={}</script>\n"
+chunk = ""
+index = 0
+for part in audio_parts+[""]:
+    if len(chunk)+len(part)>850000 or not part:
+        index += 1
+        name = f"dist/winter{index}.js"
+        write(name,chunk)
+        audio_tags += f'<script src="{name}"></script>\n'
+        chunk = ""
+    chunk += part
+media = {"film":"блатной пеп видео.mp4","music":"музыка на уровень.mp3","ending":"музыка в конце уровня.mp3"}
+def movies(inline):
+    urls={}
+    for key,name in media.items():
+        mime="video/mp4" if key=="film" else "audio/mpeg"
+        urls[key]=("data:"+mime+";base64,"+base64.b64encode((yard/name).read_bytes()).decode()
+                   if inline else "../уровни/уровень 3 трубы/"+name)
+    return "const winterMedia="+json.dumps(urls,ensure_ascii=False)+";\n"
+js = "const winterClips={};\n"+"".join(audio_parts)+movies(True)+re.sub(pattern, lambda m: assets[m[1]], source)
 html = template.replace("@@SCRIPT@@", js)
 write("dist/dev.html", html)
 vendor = "/*" + read("vendor/LICENSE.txt") + "*/\n" + read("vendor/three.min.js")
@@ -47,4 +85,4 @@ def inject(m):
     quote = source[source.rfind("\n", 0, m.start())+1:m.start()]
     q = '"' if quote.rfind('"') > quote.rfind("'") else "'"
     return q + "+gameData[" + json.dumps(m[1]) + "]+" + q
-write("index.html", template.replace("<script>@@SCRIPT@@", tags+"<script>"+re.sub(pattern, inject, source)))
+write("index.html", template.replace("<script>@@SCRIPT@@", tags+audio_tags+"<script>"+movies(False)+re.sub(pattern, inject, source)))

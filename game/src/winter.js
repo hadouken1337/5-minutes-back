@@ -1,5 +1,5 @@
 const yardBook={bits:0,bottle:false}
-const labelArt='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 180"><path fill="#372218" d="M40 8h20v48q1 12 16 19v92H24V75q15-7 16-19Z"/><path fill="#9d3925" d="M39 6h22v18H39z"/><path fill="#e1c98b" d="M25 92h50v50H25z"/><text x="50" y="119" font-size="7" text-anchor="middle">НАСТОЙКА</text></svg>'
+const labelArt='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200"><path fill="#dbe4e577" stroke="#847e76" d="M40 9h20v20q18 17 18 42l-2 100q0 26-26 20-26 6-26-20L22 71q0-25 18-42Z"/><path fill="#570619" d="M24 108q26-5 52 0v63q0 23-26 17-26 6-26-17Z"/><path fill="none" stroke="#fff" opacity=".6" stroke-width="3" d="M39 41q-8 12-8 35v87M39 13h22M39 19h22M39 25h22M26 94q24 6 48 0M26 101q24 6 48 0M26 166q24 6 48 0"/></svg>'
 const yardPics=[
  'data:image/jpeg;base64,@@yardPhoto1.jpg@@',
  'data:image/jpeg;base64,@@yardPhoto2.jpg@@',
@@ -8,7 +8,8 @@ const yardPics=[
 ]
 function winterYard(scene,groundFree,canvas,r){
  const V=(...a)=>new T.Vector3(...a),pi=Math.PI,lit=color=>new T.MeshBasicMaterial({color})
- const Z=13,roofHeight=2.91,windowPos=V(-8.49,10.65,7.9)
+ const Z=13,roofHeight=2.91
+ const sound=winterSound(),galaxy=winterPhone(scene)
  const snapshots=[[10.54,1.05,3.98],[8.16,1.43,20.665],[.341,.42,-13]]
  rod(scene,[10.7,0,4],[10.7,3,4],.143,0x423731,.088)
  for(let s of [-1,1])rod(scene,[10.7,1.6,4],[10.8+s,4.7,4.3],.067,0x453731,.009)
@@ -23,11 +24,16 @@ function winterYard(scene,groundFree,canvas,r){
  })
  const bottle=group(scene,7.36,.015,10.77)
  bottle.rotation.z=.55
- rod(bottle,[0,-.11,0],[0,.12,0],.047,0x542a0d)
- rod(bottle,[0,.12,0],[0,.16,0],.047,0x55290c,.019)
- rod(bottle,[0,.16,0],[0,.237,0],.019,0x553110)
- rod(bottle,[0,.222,0],[0,.25,0],.021,0xb73823)
- rod(bottle,[0,.024,0],[0,.1,0],.048,lit(0xc8ae77))
+ const plastic=new T.MeshStandardMaterial({color:0xe1ecf5,roughness:.21,transparent:true,opacity:.36,depthWrite:false,side:T.DoubleSide})
+ const juice=new T.MeshStandardMaterial({color:0x590419,roughness:.26,emissive:0x250008})
+ bottle.position.y=.051
+ const profile=[[0,-.045],[.039,-.049],[.046,-.036],[.046,.072],[.043,.08],[.046,.095],[.046,.15],[.041,.17],[.018,.207],[.017,.237],[.014,.237],[.014,.201]]
+ mesh(bottle,new T.LatheGeometry(profile.map(v=>new T.Vector2(...v)),24),plastic,0,0,0)
+ rod(bottle,[0,-.039,0],[0,.075,0],.044,juice)
+ for(let i=0;i<5;i++)egg(bottle,.024*cos(i*1.257),-.038,.024*sin(i*1.257),.019,.016,.019,juice)
+ for(const y of [.074,.081,.088,.148,.207,.216,.222,.228,.234]){
+  mesh(bottle,new T.TorusGeometry(y>.2?.018:.045,.0019,6,24),plastic,0,y,0).rotation.x=pi/2
+ }
  egg(scene,7.36,0,10.77,.32,.052,.25,0xbbc5d3)
  const glow=new T.PointLight(0xffdf99,.18,1.1);scene.add(glow)
  // A seated figure facing the footpath. Local +Z points into the yard.
@@ -63,7 +69,7 @@ function winterYard(scene,groundFree,canvas,r){
  const screen=new T.PointLight(0x8bcaff,.045,.63);phone.add(screen)
  // Fronts use a repeating 154-pixel module on the original facade.
  const panes=[],walkers=[]
- function pane(z,y,watch=false){
+ function pane(z,y){
   const g=group(scene,-8.56,y,z);g.rotation.y=pi/2
   const glass=lit(0xffc073)
   cube(g,0,0,0,1.68,1.41,.016,glass)
@@ -71,11 +77,8 @@ function winterYard(scene,groundFree,canvas,r){
   const shadow=group(g,0,-.09,.033)
   egg(shadow,0,.23,0,.111,.152,.014,0x221f23)
   egg(shadow,0,-.36,0,.246,.51,.015,0x221f23)
-  if(watch)egg(shadow,0,.12,0,.142,.216,.013,0x29232a)
-  else {panes.push(g);walkers.push(shadow);g.visible=false}
-  return {glass,shadow}
+  panes.push(g);walkers.push(shadow);g.visible=false
  }
- const woman=pane(windowPos.z,windowPos.y,true)
  for(let i=0;i<12;i++)pane(22.94-i*3.008,1.63+3*((i*3)%5))
  const lamps=[]
  const halo=canvas(128,128,a=>{
@@ -105,7 +108,7 @@ function winterYard(scene,groundFree,canvas,r){
  const snow=new T.Points(flakes,new T.PointsMaterial({color:0xe6edf7,size:.033,transparent:true,opacity:.75}))
  scene.add(snow)
  let state='walk',action='',seatStart,from,to,start=0,after='',greetedHere=false,quest=false
- let held=false,hits=0,dark=false,flight=null,retort=0,flash=0,steps=0,lastPos=V(...eye)
+ let held=false,hits=0,flight=null,retort=0,steps=0,lastPos=V(...eye)
  const ball=egg(scene,0,0,0,.068,.064,.071,0xe3ebff)
  const splat=document.createElement('div')
  splat.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 47% 47%,#fff,#d5efffee 24%,transparent 68%)'
@@ -113,14 +116,24 @@ function winterYard(scene,groundFree,canvas,r){
  const pov=()=>V(...eye),look=()=>V(sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
  const dist=(x,z)=>Math.hypot(x-eye[0],z-eye[2])
  function free(x,z){
+  if(galaxy.status)return false
   if(state==='roof')return x>8.11&&x<11.63&&z>5.58&&z<10.42
   return state==='walk'&&groundFree(x,z)&&Math.hypot(x-.28,z-Z)>.63&&Math.hypot(x-10.7,z-4)>.37
  }
  function move(dest,next){
   start=elapsed;from=pov();to=dest;after=next;state='move'
  }
- function sayZ(line,duration=4){
-  note('Зёма — '+line);until=elapsed+duration
+ let hint=0,idleAt=0,voiceKey='',finalLine=0
+ function sayZ(key,line,duration=4){
+  note('Зёма — '+line);voiceKey=key;until=elapsed+(sound.speak(key)||duration)
+  idleAt=until+32
+ }
+ function suggest(){
+  const hints=['Ты за гаражом смотрел? Там у дерева глянь.','Сходи к трансформаторной будке, я там чё-то видал.','Да пройдись ты вдоль труб, под ноги смотри.']
+  for(let n=0;n<3;n++){
+   const i=hint++%3
+   if(!(yardBook.bits&(1<<i))){sayZ('hint'+i,hints[i]);return}
+  }
  }
  function sit(end){
   seatStart=pov();move(V(.04,1.56,Z-1),end?'final':'seat')
@@ -135,21 +148,22 @@ function winterYard(scene,groundFree,canvas,r){
    page=2;showPic(+target.slice(-1));return
   }
   switch(target){
-   case 'sit':sit(false);break
+   case 'pick':galaxy.pick();break
+   case 'film':galaxy.play();break
+   case 'sit':sayZ('seat','Садись, братан. Тут тепло пиздец.');sit(false);break
    case 'up':move(seatStart,'walk');break
-   case 'climb':move(V(8.67,4.49,8),'roof');fx(560,.72,.24);break
+   case 'climb':sayZ('roof','Ты там только не ёбнись, братан.');move(V(8.67,4.49,8),'roof');fx(560,.72,.24);break
    case 'down':move(V(7.23,1.58,8),'walk');fx(460,.5,.18);break
    case 'knock':
-    for(let f of [365,738,1103]){
-     fx(f,1.65,.12,0,0,f);fx(f,1.8,.044,2.38,-.72,f*.96)
-    }
-    fx(1400,.14,.12);break
-   case 'pack':held=true;fx(3700,.48,.16);break
+    sound.play('clang',.73);sound.play('clang',.24,-.7,0,0,2.38)
+    if(dist(.3,Z)<8)sayZ('pipe','Ты чё долбишь, блять? Щас кто-нибудь выйдет.')
+    break
+   case 'pack':held=true;sound.play('pack',.9,0,.62,1.35);break
    case 'throw':{
     held=false
     const a=ball.position.clone(),b=pov().addScaledVector(look(),18)
     let hit=''
-    for(const [spot,key,radius] of [[windowPos,'window',.88],[V(.26,1.32,Z),'friend',.43]]){
+    for(const [spot,key,radius] of [[V(.26,1.32,Z),'friend',.43]]){
      const d=spot.clone().sub(pov()),along=d.dot(look())
      if(along>0&&along<26&&d.addScaledVector(look(),-along).length()<radius){
       b.copy(spot);hit=key;break
@@ -158,18 +172,19 @@ function winterYard(scene,groundFree,canvas,r){
     shoot(a,b,hit);break
    }
    case 'talk':
-    if(yardBook.bits===7){quest=true;sayZ('Помнишь, как Костян тут напился? Глянь в снегу у гаража, возле ворот.',6)}
-    else sayZ('О, здарова, братан. Ты где вообще пропадал? Я тут уже хуй знает сколько сижу.',6)
+    if(yardBook.bits===7){quest=true;sayZ('quest','Помнишь, как Костян тут напился? Глянь в снегу у гаража, возле ворот.',6)}
+    else suggest()
     break
    case 'take':
-    yardBook.bottle=true;state='memory';start=elapsed;fx(540,.7,.14)
+    sound.play('fog',.46,0,18,5.6);yardBook.bottle=true;state='memory';start=elapsed;fx(540,.7,.14)
     note('Настойка · добавлено в журнал');break
-   case 'finish':sayZ('Присядь, братан.');sit(true);break
+   case 'finish':sayZ('invite','Присаживайся, братан.');sit(true);break
   }
  }
  function prompt(){
   action=''
   function set(k,label){action=k;$('prompt').textContent='E — '+label}
+  if(galaxy.status){if(galaxy.status==='ready')set('film','посмотреть «Блатного Пепа»');return}
   if(state==='seat')return set('up','встать')
   if(!['walk','roof'].includes(state))return
   const dir=look(),pos=pov()
@@ -178,6 +193,7 @@ function winterYard(scene,groundFree,canvas,r){
    return a>0&&v.length()<range&&v.addScaledVector(dir,-a).length()<radius
   }
   if(held)return set('throw','бросить снежок')
+  if(state==='roof'&&aim(galaxy.device.position.toArray(),.3,2.75))return set('pick','поднять Samsung Galaxy Young')
   if(state==='roof')return set('down','спуститься с гаража')
   for(let i=0;i<3;i++)if(prints[i].visible&&aim(snapshots[i],.24,2.35))return set('photo'+i,'рассмотреть фотографию')
   if(bottle.visible&&aim([7.34,.14,10.77],.31,2.45))return set('take','поднять настойку')
@@ -190,65 +206,60 @@ function winterYard(scene,groundFree,canvas,r){
   }
   if(pitch<-.67&&!flight&&!retort)return set('pack','слепить снежок')
  }
- let hum,pan,nextBell=7,nextClick=11,nextStreet=3,street=0
+ let nextBell=7,nextDog=19,nextTyping=3,nextBreath=30+10*r(),stride=0
  function ambience(t,quiet){
   if(!mix)return
-  const balance=(x,z)=>Math.max(-1,Math.min(1,((x-eye[0])*cos(yaw)+(z-eye[2])*sin(yaw))/Math.max(.1,dist(x,z))))
-  if(!hum){
-   pan=ctx.createStereoPanner();pan.connect(mix.main);hum=bus(pan,0)
-   for(let f of [50,100,101,200]){
-    const osc=ctx.createOscillator();osc.frequency.value=f;osc.connect(bus(hum,f===200?.14:.45));osc.start()
-   }
+  const side=(x,z)=>Math.max(-1,Math.min(1,((x-eye[0])*cos(yaw)+(z-eye[2])*sin(yaw))/Math.max(.1,dist(x,z))))
+  const near=Math.abs(eye[0]+.32)<2.6||state!=='walk'&&state!=='roof'
+  sound.update(state==='final',quiet,near)
+  const low=quiet||state==='final'||state==='memory'
+  sound.spatial('wind','wind',low?.045:.21,0)
+  sound.spatial('buzz','buzz',low?0:1.55/(1+.17*dist(9.9,19)**2),side(9.9,19))
+  for(const z of [-29,32]){
+   const strength=Math.max(0,1-dist(1,z)/18)
+   sound.spatial('edge'+z,'fog',low?0:.61*strength**1.45,side(1,z),z<0?12:39)
   }
-  hum.gain.setTargetAtTime(quiet?0:.18/(1+.17*dist(9.9,19)**2),ctx.currentTime,.12)
-  pan.pan.value=balance(9.9,19)
-  if(quiet)return
-  if(t>nextClick){
-   nextClick=t+13+r()*10;flash=t+.29
-   fx(780,.24,.49/(1+dist(9.9,19)),0,pan.pan.value)
+  if(low)return
+  if(t>nextBreath){
+   nextBreath=t+30+r()*10
+   if(!near)sound.breathe()
   }
-  if(t>nextBell){
-   nextBell=t+21+r()*10
-   for(let [f,l] of [[880,0],[1320,.104]])fx(f,.3,.32/(1+dist(.3,Z)),l,balance(.3,Z),f)
-   screen.intensity=.32
-  }
-  if(t>nextStreet){
-   nextStreet=t+5+r()*4
-   switch(street++%4){
-    case 0:for(let i=0;i<8;i++)fx(380+i*46,1.64,.043,i*.38,i*.24-.84);break
-    case 1:for(let i of [0,.28,.96]){fx(430,.28,.036,i,.83,350);fx(830,.17,.028,i,.83)}break
-    case 2:fx(140,.72,.27,0,-.8);fx(1350,.23,.053,.05,-.8);break
-    case 3:for(let i=0;i<6;i++)fx(1020,.67,.011,i*.39,-.49,650+r()*310);break
-   }
-  }
+  const vol=1/(1+.19*dist(.3,Z)**2),pan=side(.3,Z)
+  if(t>nextBell){nextBell=t+21+r()*10;sound.play('vk',.94*vol,pan);screen.intensity=.32}
+  if(t>nextTyping){nextTyping=t+8+r()*10;sound.play('typing',3*vol,pan,r()*28,3.8)}
+  if(t>nextDog){nextDog=t+28+r()*21;sound.play('dog',.105,side(-9,-12),0,3.8)}
  }
  function update(dt){
   const t=elapsed,u=t-start,d=dist(.24,Z)
-  let quiet=state==='memory'||state==='final'
-  ambience(t,quiet)
+  galaxy.tick();$('prompt').style.top=galaxy.status?'87%':'';$('dot').style.visibility=galaxy.status?'hidden':''
+  const quiet=state==='memory'||state==='final'||!!galaxy.status
+  ambience(t,!!galaxy.status)
+  if(voiceKey.startsWith('hint')&&(yardBook.bits&(1<<Number(voiceKey.at(-1))))){sound.speak('');voiceKey='';until=0}
+  if(greetedHere&&d<2.8&&!quiet&&t>idleAt&&state==='walk')sayZ('idle','Ну чё молчишь-то? Рассказывай, как сам вообще?')
   if(state==='move'){
    const f=Math.min(1,u/1.12),a=f*f*(3-2*f)
    const p=from.clone().lerp(to,a);p.y+=sin(f*pi)*(Math.abs(from.y-to.y)>2?.33:-.13)
    p.toArray(eye)
-   if(f===1){state=after;start=t;if(state==='final'){yaw=-1.87;pitch=.21;sayZ('Блять, хорошо же раньше было.',3.8)}}
+   if(f===1){state=after;start=t;if(state==='final'){yaw=-1.87;pitch=.21}}
   }else if(state==='roof')eye[1]+=roofHeight
   else if(state==='seat'||state==='final')eye[1]=1.56
   if(state==='memory'){
    c.style.filter='saturate(.34) blur('+Math.max(0,2.2-u)+'px)'
-   if(u>2.6){c.style.filter='';sayZ('Ну и всё, блять. Человека потеряли.',5);state='walk'}
+   if(u>6.25){c.style.filter='';sayZ('lost','Ну и всё, блять. Человека потеряли.',5);state='walk'}
   }
   if(state==='final'){
-   if(u>=4.5&&u<9)sayZ('Помнишь, мы тут каждый день сидели?',.1)
-   if(u>=10&&u<18)sayZ('А потом как-то в последний раз вышли гулять и даже не поняли, что в последний.',.1)
-   if(u>18)$('fade').style.opacity=1
-   if(u>20){
+   const lines=['Блять, хорошо же раньше было.','Помнишь, мы тут каждый день сидели?','А потом как-то в последний раз вышли гулять и даже не поняли, что в последний.']
+   if(finalLine<3&&t>until+1.1){sayZ('last'+(finalLine+1),lines[finalLine],finalLine===2?7:3.5);finalLine++}
+   if(finalLine===3&&t>until+1)$('fade').style.opacity=1
+   if(finalLine===3&&t>until+3){
+    galaxy.dispose();sound.dispose()
     splat.remove();exploration=null;rounds=1;reply=4;backHome();return
    }
   }
-  if(!greetedHere&&d<3.7){greetedHere=true;sayZ('О, здарова, братан. Ты где вообще пропадал? Я тут уже хуй знает сколько сижу.',6)}
+  if(!greetedHere&&d<3.7){greetedHere=true;sayZ('hello','О, здарова, братан. Ты где вообще пропадал? Я тут уже хуй знает сколько сижу.',6)}
   if(state==='walk'||state==='roof'){
    steps+=Math.hypot(eye[0]-lastPos.x,eye[2]-lastPos.z)
-   if(steps>.72){steps=0;fx(320,.31,.18);fx(3200,.29,.092,.03);fx(5500,.16,.036,.13)}
+   if(steps>.72){steps=0;sound.play('step',.81,0,[.02,.54,1.12,1.72,2.31][stride++%5],.46)}
   }
   lastPos.copy(pov())
   prints.forEach((p,i)=>p.visible=!(yardBook.bits&(1<<i)))
@@ -269,8 +280,6 @@ function winterYard(scene,groundFree,canvas,r){
   own.position.copy(pov()).addScaledVector(look(),.35+.46*puff);own.position.y+=puff*.17-.23;own.material.opacity=.124*sin(puff*pi)
   steam.forEach((s,i)=>{const a=(t*.38+i*.37)%1;s.position.y=.79+.84*a;s.position.x=.11+.23*sin(i+t);s.material.opacity=.085*sin(a*pi)})
   panes.forEach((g,i)=>{g.visible=t>i*3.2;const s=walkers[i];s.position.x=((t+i*6)%19)*.43-.87;s.visible=Math.abs(s.position.x)<.61})
-  const flicker=t<flash&&sin(t*60)>.05
-  for(const l of lamps){l.light.intensity=flicker?2:28;l.aura.visible=l.pool.visible=!flicker}
   snow.visible=state==='final'
   if(snow.visible){for(let i=1;i<dots.length;i+=3)dots[i]=(dots[i]+12-dt*(.52+i%7*.06))%12;flakes.attributes.position.needsUpdate=true;snow.position.x=sin(t*.4)}
   ball.visible=held||!!flight
@@ -280,15 +289,20 @@ function winterYard(scene,groundFree,canvas,r){
    const {a,b,time,duration,hit}=flight,f=Math.min(1,(t-time)/duration)
    ball.position.copy(a).lerp(b,f);ball.position.y+=4.9*duration**2*f*(1-f)
    if(f===1){
-    flight=null;fx(1200,.3,.18)
-    if(hit==='window'&&!dark){dark=true;woman.glass.color.set(0x171e29);woman.shadow.visible=false}
-    if(hit==='friend'){sayZ('Эй!');if(++hits%2===0)retort=t+.62}
-    if(hit==='player')splat.style.opacity=1
+    flight=null
+    if(hit==='friend'||hit==='player')sound.play('impact',1)
+    if(hit==='friend'){
+     if(++hits%2===0){sayZ('hit2','А, ну всё, сука, щас ты у меня получишь.');retort=until}
+     else sayZ('hit1','Ты чё, долбоёб, блять.')
+    }
+    if(hit==='player'){splat.style.opacity=1;sayZ('laugh','Ха-ха-ха, на, нахуй!')}
    }
   }
   splat.style.opacity=Math.max(0,Number(splat.style.opacity)-dt*.83)
   $('help').textContent=t<8?'WASD — идти · E — действие · Tab — журнал':quiet?'':yardBook.bottle?'Вернись к Зёме и присядь рядом':quest?'Найди настойку у ворот гаража':yardBook.bits===7?'Поговори с Зёмой':''
   prompt()
  }
- return {update,free,use}
+ return {update,free,use,locked:()=>!!galaxy.status,
+  pause(){sound.pause();galaxy.pause()},
+  resume(){sound.start();galaxy.resume()}}
 }
