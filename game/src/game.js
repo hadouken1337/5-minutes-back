@@ -1208,6 +1208,11 @@ tracks.afterZ='@@afterPipesZ.mp3@@'
 tracks.afterP='@@afterPipesP.mp3@@'
 tracks.afterD='@@afterPipesD.mp3@@'
 tracks.afterS='@@afterPipesS.mp3@@'
+tracks.mid0='@@midHome0.mp3@@'
+tracks.mid1='@@midHome1.mp3@@'
+tracks.mid2='@@midHome2.mp3@@'
+tracks.mid3='@@midHome3.mp3@@'
+tracks.mid4='@@midHome4.mp3@@'
 // OPTIONAL_VOICES
 const clips={}
 function bus(target,level){
@@ -1280,7 +1285,7 @@ function soundFrame(dt,travel){
  const speaking=t<voiceUntil
  say=speaking?.18+.8*Math.sin(t*15)**2:0
  mix.pan.pan.setTargetAtTime(.74*pan(dx,dz),t,.08)
- const speaker=returned&&actor===2?seatedZema.root.position:returned&&actor>=0?pair[actor].p.position:null
+ const speaker=returned&&actor===3?midSeat.root.position:returned&&actor===2?seatedZema.root.position:returned&&actor>=0?pair[actor].p.position:null
  mix.voice.pan.setTargetAtTime(hq?0:.64*pan((speaker?.x??-2.12)-eye[0],(speaker?.z??-1.92)-eye[2]),t,.05)
  mix.wall.frequency.setTargetAtTime(440+1650/d,t,.18)
  mix.music.gain.setTargetAtTime((muted||hq?0:.45/(1+d*.55))*(speaking?.27:1),t,.15)
@@ -1392,18 +1397,19 @@ function canWalk(x,z){
  return (inRoom||entry||passage)&&!(x<-.88&&(z>.6||z< -2.31||!opened.some((o,i)=>o&&doors[i].rotation.y>1.3&&Math.abs(z-.25+i*1.1)<.303&&x> -1.61)))&&!(z< -1.6&&x>-.43&&x<1.25)&&!(x>4.13&&z< -1.47)&&!(x>2.23&&x<4.24&&z>.63)&&!(x>-.52&&x<1.34&&z< -2.29)
 }
 let exploration=null
-function enterExplore(flat,pipes=false){
+function enterExplore(flat,pipes=false,mid=false){
+ pipes=pipes||mid
  hq=true;ending=washing=-1;watchStart=null;elapsed=until=focus=0;keys.clear()
  if(pipes){eye.splice(0,3,2.04,1.58,24.5);yaw=.42;pitch=-.11}
  else if(flat){eye.splice(0,3,1.6,1.58,6.12);yaw=.24;pitch=-.12}
  else{eye.splice(0,3,5.25,1.58,15.75);yaw=.34;pitch=-.06}
  c.style.filter=c.style.transform='';$('fade').style.opacity=0
  $('msg').textContent=$('prompt').textContent=''
- const area=pipes?buildTruby():flat?buildApartment():buildZarya()
+ const area=mid?buildMidy():pipes?buildTruby():flat?buildApartment():buildZarya()
  const cam=new T.PerspectiveCamera(69,1,.04,pipes?110:48)
  let on=false,level=0
  exploration={
-  pipes,pause:area.pause,resume:area.resume,locked:area.locked,ownAmbience:flat||pipes,title:pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
+  mid,pipes,pause:area.pause,resume:area.resume,locked:area.locked,ownAmbience:flat||pipes,title:mid?'Хата Миды':pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
   key(k){
    if(flat&&k==='KeyM'){area.toggleAmbience();return true}
    if(pipes){if(k==='KeyE')area.use();return k==='KeyE'||k==='KeyL'}
@@ -1413,18 +1419,20 @@ function enterExplore(flat,pipes=false){
   },
   tick(dt){
    level+=(+on-level)*dt*5
-   $('help').textContent=pipes?(elapsed<4?'Трубы · WASD — идти · мышь — смотреть':''):'L — '+(on?'выключить':'включить')+' свет'
+   $('help').textContent=pipes?(elapsed<4?(mid?'Хата Миды':'Трубы')+' · WASD — идти · мышь — смотреть':''):'L — '+(on?'выключить':'включить')+' свет'
    area.tick(dt,level,on)
   },
   draw(w,h,look){
    cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.fromArray(eye)
-   cam.lookAt(...eye.map((n,i)=>n+look[i]));renderer.clear();renderer.render(area.scene,cam);area.drawPickup?.(renderer,cam.aspect)
+   cam.lookAt(...eye.map((n,i)=>n+look[i]));area.reflect?.(renderer);renderer.clear();renderer.render(area.scene,cam);area.drawPickup?.(renderer,cam.aspect)
   }
  }
 }
 panel.onclick=e=>{
  if(e.target.classList?.contains('locations'))return
  if(mode==='start'){
+  if(e.target.id==='midy')enterExplore(false,false,true)
+  if(e.target.id==='homeMidy'){enterReturn(3)}
   if(e.target.id==='shtab')enterHQ()
   if(e.target.id==='homeHQ'||e.target.id==='homePipes')enterReturn(e.target.id==='homePipes')
  }
@@ -1435,8 +1443,8 @@ panel.onclick=e=>{
  if(mode==='start'){$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}))}
  audio();exploration?.resume?.();play();c.requestPointerLock()?.catch(pause)
 }
-document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
-window.onblur=pause
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!midPC)pause()}
+window.onblur=()=>{if(!midPC)pause()}
 document.onmousemove=e=>{if(mode==='play'&&!exploration?.locked?.()&&document.pointerLockElement){yaw+=e.movementX*.0022;pitch=Math.max(-1.51,Math.min(1.51,pitch-e.movementY*.0022))}}
 let smoked=false,watchStart=null
 const firstTime=23*3600+40*60
@@ -1458,7 +1466,10 @@ function finish(){
  panel.style.background='#0003';document.exitPointerLock()
  setTimeout(()=>{panel.innerHTML=''},2300)
  setTimeout(()=>{$('fade').style.opacity=1},8200)
- setTimeout(()=>{if(rounds>=2){
+ setTimeout(()=>{if(rounds===2){
+ watchStart=null;ctx?.suspend();enterExplore(false,false,true);overlay('start','<small>УРОВЕНЬ 4</small><h1>Хата Миды</h1>Нажми, чтобы войти');$('fade').style.opacity=0;return
+ }
+ if(rounds>=3){
  watchStart=null;ctx?.suspend()
  overlay('end','<small>5 МИНУТ НАЗАД</small><h1>Конец демо</h1><p>Сначала</p>')
  panel.style.background='#020606db';$('fade').style.opacity=0;return
@@ -1472,6 +1483,7 @@ window.onkeydown=e=>{
  let k=e.code
  if(k==='Tab')e.preventDefault()
  if(e.repeat)return
+ if(midPC){if(k==="KeyE"||k==="Escape")midPC();return}
  if(mode==='play'&&exploration?.locked?.()&&k!=='Escape'&&k!=='KeyE')return
  if(exploration?.pipes ? (mode==='play'&&k!=='Tab'?exploration.key(k):handle(k)) : exploration ? mode==='play'&&exploration.key(k) : handle(k))return
  if(k==='Escape'){pause();document.exitPointerLock();return}
@@ -1525,7 +1537,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
+ function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x
@@ -1736,18 +1748,18 @@ const legends=[
  ['Раньше для счастья хватало','булочки с пивом...'],
  ['Кто из них получит пизды','от мамы за запах сигарет?']
 ]
-const albumBits=()=>page===2?yardBook.bits:photos
+const albumBits=()=>page===3?midBook.bits:page===2?yardBook.bits:photos
 const pipesLegends=[
  ['Пропал бомж, грязный как','хуй дони. Просьба найти,','но сначала дать пизды'],
  ['Удивительно, что за всё','время никто из них','не упал с гаража'],
  ['Настоящие патриоты были','только в кадетском классе']
 ]
 function printHQ(i){
- const lines=(page===2?pipesLegends:legends)[i]
+ const lines=(page===3?midLegends:page===2?pipesLegends:legends)[i]
  const compact=lines.length===3
  return `<rect x="3" y="5" width="211" height="196" fill="#27180e" opacity=".38"/>
  <rect width="211" height="196" fill="#eee7d6"/>
- <image href="${(page===2?yardPics:pics)[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid ${page===2?'meet':'slice'}"/>
+ <image href="${(page===3?midPics:page===2?yardPics:pics)[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid ${page>=2?'meet':'slice'}"/>
  <g class="handwriting" text-anchor="middle" font-size="${compact?12:13}" fill="#282523">
  ${lines.map((line,j)=>`<text x="105" y="${compact?159+14*j:165+17*j}">${line}</text>`).join('')}</g>`
 }
@@ -1755,17 +1767,17 @@ function albumView(){
  rustle()
  let html=book().replace('Tab — закрыть','← → — уровень　 ·　 Tab — закрыть')
  if(page){
- const has=page===2?yardBook.bottle:item,bits=albumBits()
+ const has=page===3?midBook.ticket:page===2?yardBook.bottle:item,bits=albumBits()
  let a=html.indexOf('01 / ПОДВАЛ'),b=html.indexOf('<g clip-path="url(#cut)">',a)
  let footer=html.slice(b)
- html=html.slice(0,a)+(page===2?'03 / ТРУБЫ':'02 / ШТАБ')+'</text><text x="610" y="88">ПРЕДМЕТ</text></g>'
+ html=html.slice(0,a)+(page===3?'04 / ХАТА МИДЫ':page===2?'03 / ТРУБЫ':'02 / ШТАБ')+'</text><text x="610" y="88">ПРЕДМЕТ</text></g>'
  for(let i=0;i<4;i++){
  let x=[68,297,182,688][i],y=[129,110,336,132][i],w=i===3?245:211,h=i===3?283:196,ok=i===3?has:bits&(1<<i)
- let content=ok?(i<3?printHQ(i):'<image href="'+(page===2?yardPics:pics)[i]+'" width="245" height="283"/>'):
+ let content=ok?(i<3?printHQ(i):'<image href="'+(page===3?midPics:page===2?yardPics:pics)[i]+'" width="245" height="283"/>'):
  '<rect width="'+w+'" height="'+h+'" fill="none" stroke="#735640" stroke-dasharray="6 4"/><text x="'+w/2+'" y="'+h/2+'" text-anchor="middle" font-size="26" fill="#806542">?</text>'
  html+='<g transform="translate('+x+' '+y+') rotate('+[-4,4,-2,3][i]+' 105 98)">'+content+'</g>'
  }
- html+='<text class="handwriting" x="810" y="470" font-size="26" text-anchor="middle">'+(has?(page===2?'Цена вопроса — свобода.':'Пакетик с глазом'):'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+(bits.toString(2).split('1').length-1)+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(has)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
+ html+='<text class="handwriting" x="810" y="470" font-size="26" text-anchor="middle">'+(has?(page===3?'<tspan font-size="17">Навечно Молодой. Forever young (c) Face.</tspan>':page===2?'Цена вопроса — свобода.':'Пакетик с глазом'):'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+(bits.toString(2).split('1').length-1)+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(has)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
  }
  overlay('album',html)
 }
@@ -1782,14 +1794,14 @@ function browse(step){
 function handle(k){
  if(mode==='album'){
  if(k==='Tab'){rustle();play();return true}
- if(['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){page=(page+(/Left|KeyA/.test(k)?-1:1)+3)%3;albumView();return true}
+ if(['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){page=(page+(/Left|KeyA/.test(k)?-1:1)+4)%4;albumView();return true}
  if(page){if(k==='KeyE'&&albumBits()){inspect=2;browse(1);return true}let i=Number(k.slice(-1))-1;if(k.startsWith('Digit')&&i>=0&&i<3&&albumBits()&(1<<i))showPic(i,true);return true}
  }
  if(mode==='review'){if(k==='ArrowRight')browse(1);if(k==='ArrowLeft')browse(-1);if(k==='KeyE'||k==='Tab')albumView();return true}
- if(mode==='collect'){if(k==='KeyE'){if(page===2)yardBook.bits|=1<<inspect;else photos|=1<<inspect;rustle();play();note('Добавлено в журнал · '+(albumBits().toString(2).split('1').length-1)+'/3');act=''}return true}
+ if(mode==='collect'){if(k==='KeyE'){if(page===3)midBook.bits|=1<<inspect;else if(page===2)yardBook.bits|=1<<inspect;else photos|=1<<inspect;rustle();play();note('Добавлено в журнал · '+(albumBits().toString(2).split('1').length-1)+'/3');act=''}return true}
  if(mode!=='play')return false
  if(ending>=0||washing>=0)return true
- if(k==='Tab'){page=exploration?.pipes?2:+hq;albumView();return true}
+ if(k==='Tab'){page=exploration?.mid||rounds===3?3:exploration?.pipes?2:+hq;albumView();return true}
  if(!hq||k!=='KeyE')return false
  let i=+act.slice(-1)
  if(act==='mark'){scrawl=true;for(let j=0;j<7;j++)fx(3800,.16,.043,.09*j)}

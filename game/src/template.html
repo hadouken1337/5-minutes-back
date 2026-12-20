@@ -20,6 +20,7 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 .locations .return{background:#101612;color:#c1b59f;border-color:#554e3e}
 .locations button:hover,.locations button:focus-visible{background:#2b2920;border-color:#c3a472;color:#fff4d8}
 .locations .solo{grid-column:1/-1}
+@media(max-height:700px){h1{margin:5px;font-size:42px}.locations button{padding:7px}}
 </style>
 <canvas id="screen3d"></canvas><div id="shade"></div>
 <div id="hud"><span id="perf" style="position:absolute;top:15px;left:15px;font:14px monospace"></span><div id="dot"></div><div id="prompt"></div><div id="msg"></div><div id="help"></div></div>
@@ -29,6 +30,8 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <button id="homeHQ" class="return" aria-label="Подвал после уровня Штаб">Подвал после уровня</button>
 <button id="truby">Трубы</button>
 <button id="homePipes" class="return" aria-label="Подвал после уровня Трубы">Подвал после уровня</button>
+<button id="midy">Хата Миды</button>
+<button id="homeMidy" class="return">Подвал после уровня</button>
 <button id="zarya" class="solo">Заря</button>
 <button id="flat47" class="solo">47 квартира</button>
 </div></div><div id="fade"></div>

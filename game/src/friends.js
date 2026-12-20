@@ -104,7 +104,7 @@ function portrait3(parent,big,zema=false){
  }
  skin.putImageData(atlas,0,0);tex.needsUpdate=true
  }
- image.src=zema?'data:image/webp;base64,@@zema.webp@@':classPhoto
+ image.src=zema===4?'data:image/webp;base64,@@andrew.webp@@':zema?'data:image/webp;base64,@@zema.webp@@':classPhoto
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.91,side:T.DoubleSide})
  const face=patch3(head,mat,208,112,(u,v)=>shape(v*241-122,(u-.5)*Math.PI*2).slice(0,3).map(n=>n*.001))
  const rest=face.geometry.attributes.position,open=rest.clone(),lip=big?-65:-69
@@ -123,7 +123,7 @@ function portrait3(parent,big,zema=false){
  face.morphTargetInfluences[0]=value
  mouth.visible=value>.04;mouth.scale.y=value
  }
- if(zema)return head
+ if(zema&&zema!==4)return head
  // Bundled tapered locks follow the skull, flow back on Sanya and across Kirya's forehead.
  let seed=big?442:629
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)

@@ -12,7 +12,7 @@ const afterPipes=[
  ['afterD','Дэк — Бля, тупые кадеты, вам всегда лишь бы насрать.',0],
  ['afterS','Саня — Да-да, мне там Гусь один раз куртку порвал.',1]
 ]
-const homeLines=()=>rounds>=2?afterPipes:linesHome
+const homeLines=()=>rounds===3?midLines:rounds>=2?afterPipes:linesHome
 let seatedZema
 function nextLine(){
  reply++
@@ -28,6 +28,7 @@ function homeTick(){
  else if(rounds===1&&reply===2&&ctx.currentTime>=voiceUntil-(clips.returnSan?.duration||7)+3.27)
  $('msg').textContent='Саня — Кстати, говорят, Зёма вернулся, спроси у Пепоса.'
  }
+ if(midSeat)midSeat.pose(elapsed,actor===3?mouthLevel():0,0,false)
  if(seatedZema)seatedZema.pose(elapsed,actor===2?mouthLevel():0,actor===2?'speak':'relax')
  if(conversation<0){
  say=reply>=0&&reply<homeLines().length&&actor===-1?mouthLevel():0
@@ -136,7 +137,7 @@ function enterReturn(afterYard){
  // Reproduce the completed journal and clock before the normal return.
  photos=7;item=true
  if(afterYard){yardBook.bits=7;yardBook.bottle=true}
- rounds=afterYard?1:0
+ rounds=afterYard===3?2:afterYard?1:0
  backHome()
 }
 function backHome(){
@@ -153,12 +154,13 @@ function backHome(){
  furnish()
  targets.push(...pair.map(({p})=>[p.position.x,1.09,p.position.z+.13,.40]))
  }
- if(rounds===2&&!seatedZema){
+ if(rounds>=2&&!seatedZema){
   seatedZema=restoreCorner(home)
   const chest=seatedZema.root.localToWorld(new T.Vector3(0,.56,.14))
   targets.push([...chest.toArray(),.49]);reply=-1
   yaw=Math.atan2(chest.x-eye[0],eye[2]-chest.z);pitch=-.19
  }
+ if(rounds===3&&!midSeat)midRestore()
 }
 function drawHome(w,h,look){
  lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye)

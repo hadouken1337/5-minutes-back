@@ -13,9 +13,24 @@ def write(name, data):
 (root / "dist").mkdir(exist_ok=True)
 template = read("src/template.html")
 source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
+midy = root.parent/'уровни'/'уровень 4 хата миды'
+source += '\nconst midEnvelope='+read('src/mouth.json')+';'
+source += '\n'+read('src/midy.js')+'\n'+read('src/desktop.js')
+def apartment_media(inline):
+    urls={}
+    for folder in ('андрюха','музыка','видео','звуки'):
+        for f in sorted((midy/folder).iterdir()):
+            if f.suffix.lower() not in ('.mp3','.mp4') or f.stem.startswith('голос'): continue
+            mime='video/mp4' if folder=='видео' else 'audio/mpeg'
+            urls[folder+'/'+f.stem]=('data:'+mime+';base64,'+base64.b64encode(f.read_bytes()).decode() if inline or f.suffix in ('.jpg','.webp') else '../'+f.relative_to(root.parent).as_posix())
+    for f in sorted((root/'assets/midy').glob('*'))+sorted(midy.glob('фото*.jpg')):
+        urls[f.stem]=('data:image/'+('jpeg' if f.suffix=='.jpg' else 'webp')+';base64,'+base64.b64encode(f.read_bytes()).decode() if inline or f.suffix in ('.jpg','.webp') else '../'+f.relative_to(root.parent).as_posix())
+    return 'const midyFiles='+json.dumps(urls,ensure_ascii=False)+';\n'
 pattern = r"@@([\w.-]+)@@"
 # Use the numbered originals when available.
 def asset(name):
+    if name.startswith("midHome"):
+        return (midy/'подвал'/(['андрюха','зёма','дэк','саня','пеп'][int(name[7])]+'.mp3')).read_bytes()
     if name.startswith("afterPipes"):
         who = {"Z":"зема","P":"пеп","D":"дек","S":"саня"}[name[10]]
         path, = (root.parent/"уровни"/"уровень 3 трубы").glob(who+" *.mp3")
@@ -72,7 +87,7 @@ def movies(inline):
         mime="video/mp4" if key=="film" else "audio/mpeg"
         urls[key]=("data:"+mime+";base64,"+base64.b64encode((yard/name).read_bytes()).decode()
                    if inline else "../уровни/уровень 3 трубы/"+name)
-    return "const winterMedia="+json.dumps(urls,ensure_ascii=False)+";\n"
+    return apartment_media(inline)+"const winterMedia="+json.dumps(urls,ensure_ascii=False)+";\n"
 js = "const winterClips={};\n"+"".join(audio_parts)+movies(True)+re.sub(pattern, lambda m: assets[m[1]], source)
 html = template.replace("@@SCRIPT@@", js)
 write("dist/dev.html", html)
