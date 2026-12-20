@@ -1204,6 +1204,10 @@ tracks.night='@@night.mp3@@'
 tracks.returnPep='@@returnPep.mp3@@'
 tracks.returnDek='@@returnDek.mp3@@'
 tracks.returnSan='@@returnSan.mp3@@'
+tracks.afterZ='@@afterPipesZ.mp3@@'
+tracks.afterP='@@afterPipesP.mp3@@'
+tracks.afterD='@@afterPipesD.mp3@@'
+tracks.afterS='@@afterPipesS.mp3@@'
 // OPTIONAL_VOICES
 const clips={}
 function bus(target,level){
@@ -1276,8 +1280,8 @@ function soundFrame(dt,travel){
  const speaking=t<voiceUntil
  say=speaking?.18+.8*Math.sin(t*15)**2:0
  mix.pan.pan.setTargetAtTime(.74*pan(dx,dz),t,.08)
- const speakerX=returned&&actor>=0?pair[actor].p.position.x:-2.12
- mix.voice.pan.setTargetAtTime(hq?0:.64*pan(speakerX-eye[0],-1.92-eye[2]),t,.05)
+ const speaker=returned&&actor===2?seatedZema.root.position:returned&&actor>=0?pair[actor].p.position:null
+ mix.voice.pan.setTargetAtTime(hq?0:.64*pan((speaker?.x??-2.12)-eye[0],(speaker?.z??-1.92)-eye[2]),t,.05)
  mix.wall.frequency.setTargetAtTime(440+1650/d,t,.18)
  mix.music.gain.setTargetAtTime((muted||hq?0:.45/(1+d*.55))*(speaking?.27:1),t,.15)
  walked+=travel
@@ -1450,7 +1454,12 @@ function finish(){
  panel.style.background='#0003';document.exitPointerLock()
  setTimeout(()=>{panel.innerHTML=''},2300)
  setTimeout(()=>{$('fade').style.opacity=1},8200)
- setTimeout(()=>{if(returned){watchStart=null;ctx?.suspend();enterExplore(false,true);overlay('start','<small>УРОВЕНЬ 2</small><h1>Трубы</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0;return}
+ setTimeout(()=>{if(rounds>=2){
+ watchStart=null;ctx?.suspend()
+ overlay('end','<small>5 МИНУТ НАЗАД</small><h1>Конец демо</h1><p>Сначала</p>')
+ panel.style.background='#020606db';$('fade').style.opacity=0;return
+ }
+ if(returned){watchStart=null;ctx?.suspend();enterExplore(false,true);overlay('start','<small>УРОВЕНЬ 2</small><h1>Трубы</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0;return}
  ctx?.suspend();enterHQ();overlay('start','<small>УРОВЕНЬ 1</small><h1>Штаб</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0},9700)
 }
 window.onkeyup=e=>keys.delete(e.code)
@@ -1477,8 +1486,7 @@ window.onkeydown=e=>{
  if(focus===1&&!lamp){lamp=true;fx(1800,.13,.16);fx(890,.21,.08,.04,0,930);note('Свет загорелся. Стало виднее')}
  if(focus===2&&!(found&1)){fx(2400,.36,.078);view(false)}
  if(focus===3&&!(found&2)){found|=2;fx(610,.14,.12);fx(2200,.23,.05,.06);note('В колоде десять карт. Десятая — джокер')}
- if(returned&&rounds>=2)return
- if(returned&&focus>=4&&reply<3){if(reply===-1)nextLine();return}
+ if(returned&&focus>=4&&reply<homeLines().length){if(reply===-1)nextLine();return}
  if(focus===4){
  if(!ready()){
  const [key,line]=!lamp?['bulb','Поправь лампочку, а то опять не горит.']:!(found&1)?['frameHint','Глянь, кто там в рамке.']:['shelf','Проверь, чё там на полке.']
@@ -1513,7 +1521,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
+ function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(rounds>=2&&x< -1.55&&Math.abs(z+.81)<.55)return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x

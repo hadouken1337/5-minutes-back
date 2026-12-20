@@ -37,36 +37,8 @@ function winterYard(scene,groundFree,canvas,r){
  egg(scene,7.36,0,10.77,.32,.052,.25,0xbbc5d3)
  const glow=new T.PointLight(0xffdf99,.18,1.1);scene.add(glow)
  // A seated figure facing the footpath. Local +Z points into the yard.
- const guy=group(scene,.06,.858,Z);guy.rotation.y=1.38
- const navy=suiting(0x263244,suitWool,weave,.3),denim=suiting(0x384459,suitWool,weave,.3)
- const torso=group(guy,0,0,0),head=group(torso,0,.662,.025),arms=[]
- egg(torso,0,.29,0,.225,.34,.166,navy)
- for(let i=0;i<5;i++)egg(torso,0,.12+i*.083,0,.206+i*.006,.105,.174,navy)
- rod(torso,[0,.06,.168],[0,.534,.17],.006,0x858889)
- egg(torso,0,.525,-.05,.245,.113,.195,navy)
- egg(head,0,0,0,.097,.128,.109,flesh)
- egg(head,0,.077,-.012,.115,.104,.128,0x202129)
- rod(head,[0,.032,0],[0,.087,0],.119,0x343744)
- egg(head,0,-.018,.107,.016,.026,.018,flesh)
- const mouth=egg(head,0,-.063,.092,.026,.004,.006,0x502c27)
- for(const s of [-1,1]){
-  egg(head,s*.037,.002,.101,.012,.005,.006,0x261d1a)
-  rod(head,[s*.017,.018,.104],[s*.062,.023,.09],.005,0x302320)
-  const knee=[s*.16,.015,.405]
-  rod(guy,[s*.107,.036,0],knee,.114,denim,.091)
-  egg(guy,...knee,.095,.092,.095,denim)
-  rod(guy,knee,[s*.175,-.44,.36],.088,denim,.062)
-  egg(guy,s*.175,-.465,.413,.085,.081,.153,0x1e1d21)
-  const arm=group(torso,s*.174,.45,.012);arms.push(arm)
-  rod(arm,[0,0,0],[s*.034,-.26,.196],.095,navy,.077)
-  egg(arm,s*.034,-.26,.196,.08,.08,.08,navy)
-  rod(arm,[s*.034,-.26,.196],[-s*.119,-.192,.373],.082,navy,.059)
-  egg(arm,-s*.13,-.186,.394,.048,.045,.073,0x403e42)
- }
- const phone=group(torso,0,.28,.414);phone.rotation.x=-1.05
- cube(phone,0,0,0,.08,.14,.012,0x13161a)
- cube(phone,0,0,-.008,.07,.116,.002,lit(0x99d1f6))
- const screen=new T.PointLight(0x8bcaff,.045,.63);phone.add(screen)
+ const friendZ=makeZema(scene,false),screen=friendZ.screen
+ friendZ.root.position.set(.03,.852,Z);friendZ.root.rotation.y=1.38
  // Fronts use a repeating 154-pixel module on the original facade.
  const panes=[],walkers=[]
  function pane(z,y){
@@ -267,15 +239,10 @@ function winterYard(scene,groundFree,canvas,r){
   const nearest=prints.concat(bottle).filter(p=>p.visible).sort((a,b)=>a.position.distanceTo(lastPos)-b.position.distanceTo(lastPos))[0]
   glow.visible=!!nearest
   if(nearest){glow.position.copy(nearest.position);glow.position.y+=.13;glow.intensity=.19+.08*sin(t*3)}
-  torso.rotation.x=.22+.035*sin(t*1.6)
-  head.rotation.x=d<3?-.25:.28+.14*sin(t*.71)
-  head.rotation.y=d<3?Math.max(-.95,Math.min(.95,Math.atan2(eye[0],eye[2]-Z)-1.38)):.1*sin(t)
-  mouth.scale.y=$('msg').textContent.startsWith('Зёма')?.004+.009*sin(18*t)**2:.004
-  arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*.07*sin(9*t)*Math.max(0,sin(.8*t)))
-  guy.children[4].rotation.x=.08*sin(t*2)
+  friendZ.pose(t,sound.mouth(),state==='final'?'final':retort&&retort-t<.58?'windup':flight?.hit==='player'?'throw':voiceKey.startsWith('hit')&&t<until?'recoil':screen.intensity>.09?'read':'relax')
   screen.intensity+=(.045-screen.intensity)*dt*3
   const phase=t*.34%1
-  breath.position.set(.35+phase*.47,1.47+.21*phase,Z+.05);breath.material.opacity=.35*sin(phase*pi)
+  breath.position.set(.35+phase*.47,1.525+.21*phase,Z+.05);breath.material.opacity=.35*sin(phase*pi)
   const puff=(phase+.4)%1
   own.position.copy(pov()).addScaledVector(look(),.35+.46*puff);own.position.y+=puff*.17-.23;own.material.opacity=.124*sin(puff*pi)
   steam.forEach((s,i)=>{const a=(t*.38+i*.37)%1;s.position.y=.79+.84*a;s.position.x=.11+.23*sin(i+t);s.material.opacity=.085*sin(a*pi)})

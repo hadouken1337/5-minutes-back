@@ -6,24 +6,32 @@ const linesHome=[
  ['returnDek','Дэк — Ты бы видел, как его со спайсухи размотало, весь толчок заблевал.',0],
  ['returnSan','Саня — Братва, не все такие наркоманы, как вы.',1]
 ]
+const afterPipes=[
+ ['afterZ','Зёма — Да, пацаны, прикольно на трубах было, а теперь там всё травой заросло.',2],
+ ['afterP','Пеп — Ага, помню, мы там пожар один раз чуть не устроили.',-1],
+ ['afterD','Дэк — Бля, тупые кадеты, вам всегда лишь бы насрать.',0],
+ ['afterS','Саня — Да-да, мне там Гусь один раз куртку порвал.',1]
+]
+const homeLines=()=>rounds>=2?afterPipes:linesHome
+let seatedZema
 function nextLine(){
  reply++
- if(reply===3){until=0;actor=-1;$('msg').textContent='';return}
- const [key,text,who]=linesHome[reply]
+ if(reply===homeLines().length){until=0;actor=-1;$('msg').textContent='';return}
+ const [key,text,who]=homeLines()[reply]
  speak(key);actor=who;note(text)
  until=elapsed+(clips[key]?.duration||4)
  nextReply=(ctx?.currentTime||0)+(clips[key]?.duration||4)+.2
 }
 function homeTick(){
- if(reply>=0&&reply<3){
+ if(reply>=0&&reply<homeLines().length){
  if(ctx.currentTime>=nextReply)nextLine()
- else if(reply===2&&ctx.currentTime>=voiceUntil-(clips.returnSan?.duration||7)+3.27)
+ else if(rounds===1&&reply===2&&ctx.currentTime>=voiceUntil-(clips.returnSan?.duration||7)+3.27)
  $('msg').textContent='Саня — Кстати, говорят, Зёма вернулся, спроси у Пепоса.'
  }
- if(rounds>=2){$('prompt').textContent='';friendsPose(elapsed,0);return}
+ if(seatedZema)seatedZema.pose(elapsed,actor===2?mouthLevel():0,actor===2?'speak':'relax')
  if(conversation<0){
- say=reply===0?mouthLevel():0
- $('prompt').textContent=reply===-1&&focus>=4?'E — поговорить':reply===3&&focus===4?'E — поговорить с Пепом':''
+ say=reply>=0&&reply<homeLines().length&&actor===-1?mouthLevel():0
+ $('prompt').textContent=reply===-1&&focus>=4?'E — поговорить':reply===homeLines().length&&focus===4?'E — поговорить с Пепом':''
  }
  friendsPose(elapsed,0)
 }
@@ -132,11 +140,17 @@ function backHome(){
  lamp=greeted=true;light=done=1;found=3;smoked=false;watchStart=null
  conversation=-1;offer=focus=say=until=0;actor=-1;act=''
  $('msg').textContent=$('prompt').textContent=''
- if(rounds>1&&home.children.length)return
+ if(!home.children.length){
  world.children[0].geometry.setDrawRange(0,frameBegin)
  batch(world,frameEnd,wristStart-frameEnd)
  furnish()
  targets.push(...pair.map(({p})=>[p.position.x,1.09,p.position.z+.13,.40]))
+ }
+ if(rounds===2&&!seatedZema){
+  seatedZema=restoreCorner(home)
+  targets.push([-2.28,1.04,-.81,.49]);reply=-1
+  yaw=-.62
+ }
 }
 function drawHome(w,h,look){
  lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye)

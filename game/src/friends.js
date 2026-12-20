@@ -42,7 +42,7 @@ function plate(p,m,...points){
  return patch3(p,m,1,1,(u,v)=>points[u+v*2])
 }
 // Wrap both cheeks, ears and nape around one surface. Coordinates in millimetres.
-function portrait3(parent,big){
+function portrait3(parent,big,zema=false){
  const head=group(parent,0,1.647,.035)
  const levels=[[-122,31,34,25],[-115,37,48,30],[-106,46,57,25],[-91,57,65,16],[-68,68,77,3],[-38,74,89,-4],[-14,77,94,-6],[8,76,96,-7],[36,78,97,-7],[64,75,92,-9],[85,65,80,-10],[101,51,62,-11],[112,33,40,-11],[119,0,0,-12]]
  const clamp=x=>Math.min(1,Math.max(0,x)),sqr=x=>x*x
@@ -66,7 +66,8 @@ function portrait3(parent,big){
  const image=new Image()
  image.onload=()=>{
  const tmp=canvas2(360,512),[cx,cy,w,h]=big?[267,354,155,234]:[1383,450,141,209]
- tmp.drawImage(image,(cx-w/2)*1.25,(cy-h/2)*1.25,w*1.25,h*1.25,0,0,360,512)
+ if(zema)tmp.drawImage(image,-2,-1,166,228,0,0,360,512)
+ else tmp.drawImage(image,(cx-w/2)*1.25,(cy-h/2)*1.25,w*1.25,h*1.25,0,0,360,512)
  const src=tmp.getImageData(0,0,360,512).data,atlas=skin.createImageData(1024,512)
  // Separate broad illumination from local features. Sample both cheekbones
  // inside the portrait, never the source background, for the scalp tint.
@@ -80,10 +81,10 @@ function portrait3(parent,big){
  const [x,,z,ear,ridge,pit,radius]=shape(y,a)
  // The class portrait is slightly turned. Register the nose independently
  // of the pupils and feather inside the photographed jaw, excluding the window.
- const offset=big?3*Math.exp(-sqr((y+35)/20)):-3-10*Math.exp(-sqr((y+34)/17))
- const sx=Math.round(179+offset+Math.max(-157,Math.min(157,x*(big?2.36:2.43)))),sy=Math.round(255-2.13*y)
+ const offset=zema?-3:big?3*Math.exp(-sqr((y+35)/20)):-3-10*Math.exp(-sqr((y+34)/17))
+ const sx=Math.round(179+offset+Math.max(-157,Math.min(157,x*(zema?2.2:big?2.36:2.43)))),sy=Math.round(255-2.13*y)
  const j=4*(sx+360*sy),dst=4*(col+1024*row)
- const limit=(big?153:139)-Math.max(0,-y-33)*.99
+ const limit=(zema?149:big?153:139)-Math.max(0,-y-33)*.99
  const edge=clamp((limit-Math.abs(sx-180))/53)
  const photoWeight=edge*edge*(3-2*edge)*fade((1.34-Math.abs(a))/.75)*fade((y+115)/30)*fade((89-y)/28)
  const grain=4*sin(col*36.82+row*24.124)*cos(col*row*.136)
@@ -103,7 +104,7 @@ function portrait3(parent,big){
  }
  skin.putImageData(atlas,0,0);tex.needsUpdate=true
  }
- image.src=classPhoto
+ image.src=zema?'data:image/webp;base64,@@zema.webp@@':classPhoto
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.91,side:T.DoubleSide})
  const face=patch3(head,mat,208,112,(u,v)=>shape(v*241-122,(u-.5)*Math.PI*2).slice(0,3).map(n=>n*.001))
  const rest=face.geometry.attributes.position,open=rest.clone(),lip=big?-65:-69
@@ -122,6 +123,7 @@ function portrait3(parent,big){
  face.morphTargetInfluences[0]=value
  mouth.visible=value>.04;mouth.scale.y=value
  }
+ if(zema)return head
  // Bundled tapered locks follow the skull, flow back on Sanya and across Kirya's forehead.
  let seed=big?442:629
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)

@@ -59,6 +59,13 @@ function winterSound(){
   delay.disconnect();filter.disconnect();main.disconnect()
  }
  return {start,play,speak,spatial,update,dispose,
+  mouth(){
+   if(!voice||ctx.currentTime>=voiceEnd)return 0
+   const b=voice.buffer,a=b.getChannelData(0),i=Math.max(0,Math.floor((ctx.currentTime-voiceEnd+b.duration)*b.sampleRate))
+   let sum=0
+   for(let j=i;j<Math.min(i+1024,a.length);j+=4)sum+=a[j]*a[j]
+   return Math.min(1,Math.sqrt(sum/256)*5)
+  },
   breathe(){breathing=play('breath',.7,0,.1,3.8)},
   pause(){if(active){song.pause();active=false}},resume}
 }

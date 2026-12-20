@@ -12,10 +12,14 @@ def write(name, data):
 
 (root / "dist").mkdir(exist_ok=True)
 template = read("src/template.html")
-source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
+source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
 pattern = r"@@([\w.-]+)@@"
 # Use the numbered originals when available.
 def asset(name):
+    if name.startswith("afterPipes"):
+        who = {"Z":"зема","P":"пеп","D":"дек","S":"саня"}[name[10]]
+        path, = (root.parent/"уровни"/"уровень 3 трубы").glob(who+" *.mp3")
+        return path.read_bytes()
     if name.startswith("yardPhoto"):
         i = int(name[9])
         return (root.parent/"уровни"/"уровень 3 трубы"/f"фото для поиска {i}.jpg").read_bytes()

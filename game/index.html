@@ -37,6 +37,10 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <script src="dist/returnPep.mp3.js"></script>
 <script src="dist/returnDek.mp3.js"></script>
 <script src="dist/returnSan.mp3.js"></script>
+<script src="dist/afterPipesZ.mp3.js"></script>
+<script src="dist/afterPipesP.mp3.js"></script>
+<script src="dist/afterPipesD.mp3.js"></script>
+<script src="dist/afterPipesS.mp3.js"></script>
 <script src="dist/stall.jpg.js"></script>
 <script src="dist/mirror.jpg.js"></script>
 <script src="dist/radiator.jpg.js"></script>
@@ -48,6 +52,9 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <script src="dist/woolNormal.jpg.js"></script>
 <script src="dist/cotton.jpg.js"></script>
 <script src="dist/cottonNormal.jpg.js"></script>
+<script src="dist/zema.webp.js"></script>
+<script src="dist/forbes.jpg.js"></script>
+<script src="dist/leftposter.jpg.js"></script>
 <script src="dist/walnut.jpg.js"></script>
 <script src="dist/walnutNormal.jpg.js"></script>
 <script src="dist/supper.jpg.js"></script>
@@ -1284,6 +1291,10 @@ tracks.night=''+gameData["night.mp3"]+''
 tracks.returnPep=''+gameData["returnPep.mp3"]+''
 tracks.returnDek=''+gameData["returnDek.mp3"]+''
 tracks.returnSan=''+gameData["returnSan.mp3"]+''
+tracks.afterZ=''+gameData["afterPipesZ.mp3"]+''
+tracks.afterP=''+gameData["afterPipesP.mp3"]+''
+tracks.afterD=''+gameData["afterPipesD.mp3"]+''
+tracks.afterS=''+gameData["afterPipesS.mp3"]+''
 tracks.v0=''+gameData["voice1.mp3"]+''
 tracks.v1=''+gameData["voice2.mp3"]+''
 tracks.v2=''+gameData["voice3.mp3"]+''
@@ -1361,8 +1372,8 @@ function soundFrame(dt,travel){
  const speaking=t<voiceUntil
  say=speaking?.18+.8*Math.sin(t*15)**2:0
  mix.pan.pan.setTargetAtTime(.74*pan(dx,dz),t,.08)
- const speakerX=returned&&actor>=0?pair[actor].p.position.x:-2.12
- mix.voice.pan.setTargetAtTime(hq?0:.64*pan(speakerX-eye[0],-1.92-eye[2]),t,.05)
+ const speaker=returned&&actor===2?seatedZema.root.position:returned&&actor>=0?pair[actor].p.position:null
+ mix.voice.pan.setTargetAtTime(hq?0:.64*pan((speaker?.x??-2.12)-eye[0],(speaker?.z??-1.92)-eye[2]),t,.05)
  mix.wall.frequency.setTargetAtTime(440+1650/d,t,.18)
  mix.music.gain.setTargetAtTime((muted||hq?0:.45/(1+d*.55))*(speaking?.27:1),t,.15)
  walked+=travel
@@ -1535,7 +1546,12 @@ function finish(){
  panel.style.background='#0003';document.exitPointerLock()
  setTimeout(()=>{panel.innerHTML=''},2300)
  setTimeout(()=>{$('fade').style.opacity=1},8200)
- setTimeout(()=>{if(returned){watchStart=null;ctx?.suspend();enterExplore(false,true);overlay('start','<small>УРОВЕНЬ 2</small><h1>Трубы</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0;return}
+ setTimeout(()=>{if(rounds>=2){
+ watchStart=null;ctx?.suspend()
+ overlay('end','<small>5 МИНУТ НАЗАД</small><h1>Конец демо</h1><p>Сначала</p>')
+ panel.style.background='#020606db';$('fade').style.opacity=0;return
+ }
+ if(returned){watchStart=null;ctx?.suspend();enterExplore(false,true);overlay('start','<small>УРОВЕНЬ 2</small><h1>Трубы</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0;return}
  ctx?.suspend();enterHQ();overlay('start','<small>УРОВЕНЬ 1</small><h1>Штаб</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0},9700)
 }
 window.onkeyup=e=>keys.delete(e.code)
@@ -1562,8 +1578,7 @@ window.onkeydown=e=>{
  if(focus===1&&!lamp){lamp=true;fx(1800,.13,.16);fx(890,.21,.08,.04,0,930);note('Свет загорелся. Стало виднее')}
  if(focus===2&&!(found&1)){fx(2400,.36,.078);view(false)}
  if(focus===3&&!(found&2)){found|=2;fx(610,.14,.12);fx(2200,.23,.05,.06);note('В колоде десять карт. Десятая — джокер')}
- if(returned&&rounds>=2)return
- if(returned&&focus>=4&&reply<3){if(reply===-1)nextLine();return}
+ if(returned&&focus>=4&&reply<homeLines().length){if(reply===-1)nextLine();return}
  if(focus===4){
  if(!ready()){
  const [key,line]=!lamp?['bulb','Поправь лампочку, а то опять не горит.']:!(found&1)?['frameHint','Глянь, кто там в рамке.']:['shelf','Проверь, чё там на полке.']
@@ -1598,7 +1613,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
+ function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(rounds>=2&&x< -1.55&&Math.abs(z+.81)<.55)return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x
@@ -1789,7 +1804,7 @@ function plate(p,m,...points){
  return patch3(p,m,1,1,(u,v)=>points[u+v*2])
 }
 // Wrap both cheeks, ears and nape around one surface. Coordinates in millimetres.
-function portrait3(parent,big){
+function portrait3(parent,big,zema=false){
  const head=group(parent,0,1.647,.035)
  const levels=[[-122,31,34,25],[-115,37,48,30],[-106,46,57,25],[-91,57,65,16],[-68,68,77,3],[-38,74,89,-4],[-14,77,94,-6],[8,76,96,-7],[36,78,97,-7],[64,75,92,-9],[85,65,80,-10],[101,51,62,-11],[112,33,40,-11],[119,0,0,-12]]
  const clamp=x=>Math.min(1,Math.max(0,x)),sqr=x=>x*x
@@ -1813,7 +1828,8 @@ function portrait3(parent,big){
  const image=new Image()
  image.onload=()=>{
  const tmp=canvas2(360,512),[cx,cy,w,h]=big?[267,354,155,234]:[1383,450,141,209]
- tmp.drawImage(image,(cx-w/2)*1.25,(cy-h/2)*1.25,w*1.25,h*1.25,0,0,360,512)
+ if(zema)tmp.drawImage(image,-2,-1,166,228,0,0,360,512)
+ else tmp.drawImage(image,(cx-w/2)*1.25,(cy-h/2)*1.25,w*1.25,h*1.25,0,0,360,512)
  const src=tmp.getImageData(0,0,360,512).data,atlas=skin.createImageData(1024,512)
  // Separate broad illumination from local features. Sample both cheekbones
  // inside the portrait, never the source background, for the scalp tint.
@@ -1827,10 +1843,10 @@ function portrait3(parent,big){
  const [x,,z,ear,ridge,pit,radius]=shape(y,a)
  // The class portrait is slightly turned. Register the nose independently
  // of the pupils and feather inside the photographed jaw, excluding the window.
- const offset=big?3*Math.exp(-sqr((y+35)/20)):-3-10*Math.exp(-sqr((y+34)/17))
- const sx=Math.round(179+offset+Math.max(-157,Math.min(157,x*(big?2.36:2.43)))),sy=Math.round(255-2.13*y)
+ const offset=zema?-3:big?3*Math.exp(-sqr((y+35)/20)):-3-10*Math.exp(-sqr((y+34)/17))
+ const sx=Math.round(179+offset+Math.max(-157,Math.min(157,x*(zema?2.2:big?2.36:2.43)))),sy=Math.round(255-2.13*y)
  const j=4*(sx+360*sy),dst=4*(col+1024*row)
- const limit=(big?153:139)-Math.max(0,-y-33)*.99
+ const limit=(zema?149:big?153:139)-Math.max(0,-y-33)*.99
  const edge=clamp((limit-Math.abs(sx-180))/53)
  const photoWeight=edge*edge*(3-2*edge)*fade((1.34-Math.abs(a))/.75)*fade((y+115)/30)*fade((89-y)/28)
  const grain=4*sin(col*36.82+row*24.124)*cos(col*row*.136)
@@ -1850,7 +1866,7 @@ function portrait3(parent,big){
  }
  skin.putImageData(atlas,0,0);tex.needsUpdate=true
  }
- image.src=classPhoto
+ image.src=zema?'data:image/webp;base64,'+gameData["zema.webp"]+'':classPhoto
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.91,side:T.DoubleSide})
  const face=patch3(head,mat,208,112,(u,v)=>shape(v*241-122,(u-.5)*Math.PI*2).slice(0,3).map(n=>n*.001))
  const rest=face.geometry.attributes.position,open=rest.clone(),lip=big?-65:-69
@@ -1869,6 +1885,7 @@ function portrait3(parent,big){
  face.morphTargetInfluences[0]=value
  mouth.visible=value>.04;mouth.scale.y=value
  }
+ if(zema)return head
  // Bundled tapered locks follow the skull, flow back on Sanya and across Kirya's forehead.
  let seed=big?442:629
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -2169,6 +2186,171 @@ function friendsPose(t,reach){
  grip.rotation.x=1.38*reach
 }
 
+// Seated rig in metres, origin at the seat. Both scenes use the same portrait.
+function makeZema(parent,inside){
+ const root=group(parent,0,0,0),body=group(root,0,.03,0)
+ const black=suiting(0x23252b,suitWool,weave,.28),shell=suiting(0x282b30,poplin,rib,.38)
+ const trim=suiting(0x15161a,suitWool,weave,.5),pants=suiting(0x1b2029,poplin,rib,.23)
+ const knit=suiting(0x142649,suitWool,weave,.83),stripe=0xbdb9ad
+ const head=portrait3(body,false,true)
+ head.position.set(0,.723,.054);head.scale.set(1.075,1.04,1.035)
+ rod(body,[0,.51,0],[0,.69,.043],.077,flesh,.066)
+ // Ribbed turned cuff with a softer, slightly slouched crown.
+ tailor(head,[[.036,.086,.102,-.007],[.061,.089,.104,-.007],[.094,.084,.093,-.012],[.12,.071,.082,-.019],[.143,.047,.061,-.027],[.151,.027,.039,-.033],[.153,.001,.001,-.034]],knit)
+ patch3(head,knit,224,10,(u,v)=>{
+  const a=u*Math.PI*2,f=.0025*sin(v*Math.PI)+.00085*cos(112*a)
+  return [(.089+f)*sin(a),.018+.046*v+.014*cos(a)+.002*sin(3*a),(.104+f)*cos(a)-.008,u*4,v*.28]
+ })
+ head.userData.speak(0)
+ const lids=[]
+ for(const s of [-1,1]){
+  const lid=egg(head,s*.031,0,.082,.015,.006,.003,0xb47c65)
+  lid.rotation.y=s*.44;lids.push(lid)
+ }
+ const rows=[[.015,.15,.107],[.043,.193,.14],[.064,.204,.149],[.083,.198,.151],[.13,.205,.152],[.18,.189,.132],[.27,.181,.132],[.35,.203,.143],[.457,.229,.148],[.518,.235,.134],[.563,.215,.115],[.595,.122,.092],[.603,.078,.073]]
+ tailor(body,rows,shell)
+ // Raised welts, a recessed zip and angled hand pockets.
+ for(let i=1;i<rows.length;i++){
+  const [y,,z]=rows[i],[a,,d]=rows[i-1]
+  rod(body,[0,a,d],[0,y,z],.007,trim)
+  rod(body,[0,a,d+.006],[0,y,z+.006],.002,0x93908a)
+ }
+ cube(body,0,.518,.145,.012,.034,.005,0x908e88)
+ egg(body,0,.487,-.139,.189,.142,.094,black)
+ const hood=mesh(body,new T.TorusGeometry(.144,.049,12,48),shell,0,.554,-.071)
+ hood.rotation.x=1.23;hood.scale.y=.8
+ tailor(body,[[.508,.14,.134],[.566,.127,.121],[.617,.119,.115],[.626,.111,.103],[.591,.092,.084]],black)
+ const arms=[],shins=[],hands=[]
+ for(const s of [-1,1]){
+  rod(body,[s*.101,.128,.131],[s*.165,.253,.061],.007,trim)
+  rod(body,[s*.068,.606,.096],[s*.086,.427,.146],.0028,0x121417)
+  rod(body,[s*.086,.427,.146],[s*.087,.403,.148],.0035,0x69696a)
+  const leg=group(root,.108*s,.084,0)
+  leg.rotation.y=s*(inside?.14:.23)
+  const thigh=group(leg,0,0,0);thigh.rotation.x=1.585
+  tailor(thigh,[[-.073,.052,.06],[-.016,.113,.096],[.12,.107,.099],[.275,.093,.092],[.38,.085,.081],[.43,.081,.082],[.469,.067,.064],[.49,.008,.01]],pants)
+  const shin=group(leg,0,-.006,.418);shins.push(shin)
+  shin.rotation.x=inside?-.15:.12
+  tailor(shin,[[-.467,.061,.064],[-.442,.064,.067],[-.41,.071,.073],[-.382,.063,.071],[-.365,.068,.074],[-.305,.062,.07],[-.19,.078,.081],[-.085,.076,.079],[-.063,.084,.083],[0,.083,.086],[.035,.071,.063],[.056,.017,.024]],pants)
+  for(const off of [-.016,0,.016]){
+   for(const [part,points] of [[thigh,[[.024,.114],[.12,.108],[.275,.094],[.38,.086],[.427,.082]]],[shin,[[0,.084],[-.063,.085],[-.085,.077],[-.19,.079],[-.305,.063],[-.365,.069],[-.382,.064],[-.41,.072],[-.44,.065]]]]){
+    for(let i=1;i<points.length;i++){
+     const [a,x]=points[i-1],[b,y]=points[i]
+     rod(part,[s*x,a,off],[s*y,b,off],.0042,stripe)
+    }
+   }
+  }
+  const shoe=group(shin,0,-.545,0)
+  tailor(shoe,[[0,.001,.001,.055],[.003,.061,.152,.055],[.032,.065,.155,.055],[.039,.063,.154,.055]],0x787777)
+  tailor(shoe,[[.036,.064,.151,.054],[.055,.065,.15,.054],[.076,.061,.139,.045],[.093,.059,.11,.022],[.13,.064,.078,0],[.164,.063,.075,0],[.165,.049,.048]],black)
+  for(let i=0;i<5;i++){
+   rod(shoe,[-.032,.084+i*.009,.149-i*.018],[.032,.09+i*.009,.134-i*.018],.0027,0x878588)
+  }
+  const arm=group(body,s*.201,.513,0);arms.push(arm)
+  const elbow=inside?[s*.077,-.284,.09]:[s*.052,-.286,.154]
+  const end=inside?[s*.105,-.293,.363]:[-s*.139,-.255,.376]
+  const start=[0,0,0]
+  egg(arm,0,-.02,0,.092,.092,.108,shell)
+  limb(arm,start,elbow,.093,.078,shell)
+  egg(arm,...elbow,.08,.08,.08,shell)
+  limb(arm,elbow,end,.079,.055,shell)
+  const cuff=new T.Vector3(...end).lerp(new T.Vector3(...elbow),.13)
+  rod(arm,cuff.toArray(),end,.06,trim,.056)
+  const hand=fingers(arm,end,s,0,'sill')
+  hand.children[0].material=trim
+  for(const n of hand.children.slice(1))n.visible=false
+  hand.scale.set(1.1,.89,1.17);hands.push(hand)
+  hand.rotation.order='YXZ'
+  hand.rotation.y=inside?0:-s*.39
+  hand.rotation.x=inside?-.76:-1.64
+  hand.rotation.z=inside?0:-s*.84
+ }
+ const phone=group(body,0,.276,.432);phone.visible=!inside;phone.rotation.x=.64
+ cube(phone,0,0,0,.073,.135,.012,0x151518)
+ cube(phone,0,0,-.007,.065,.115,.002,new T.MeshBasicMaterial({color:0x9bc4eb}))
+ const screen=new T.PointLight(0x89bfff,inside?0:.045,.68);phone.add(screen)
+ let last=-1,flinch=0
+ function pose(t,speech,action){
+  const dt=Math.min(.09,Math.max(0,t-last));last=t
+  const p=root.position,d=Math.hypot(eye[0]-p.x,eye[2]-p.z)
+  const a=Math.atan2(eye[0]-p.x,eye[2]-p.z)-root.rotation.y
+  const target=Math.max(-.88,Math.min(.88,Math.atan2(sin(a),cos(a))))
+  const read=!inside&&action!=='final'&&(action==='read'||(d>3&&!speech))
+  const blend=1-Math.exp(-dt*5)
+  body.rotation.x=(inside?-.067:.125)+.012*sin(t*1.8)
+  head.rotation.y+=((read?0:action==='final'?-.8:target)+.023*sin(t*.87)-head.rotation.y)*blend
+  head.rotation.x+=((read?.52:inside?-.08:-.16)+.023*sin(t*1.5)-head.rotation.x)*blend
+  head.userData.speak(speech)
+  for(const lid of lids)lid.visible=(t+.3*sin(t*.93))%4.36<.136
+  if(!inside){
+   const windup=action==='windup',throwing=action==='throw'
+   const rub=d<3&&!speech&&!windup&&!throwing&&t%20<2.8
+   phone.visible=!rub
+   flinch+=(Number(action==='recoil'&&speech>.15)-flinch)*blend
+   body.rotation.x-=.10*flinch
+   arms[0].rotation.x+=((windup?-1.98:throwing?-.94:rub?-.34:0)-arms[0].rotation.x)*blend
+   arms[0].rotation.y+=((windup?-.62:throwing?-.44:0)-arms[0].rotation.y)*blend
+   arms[1].rotation.x=rub?-.34:0
+   hands.forEach((h,i)=>h.position.y=-.255+(rub?(i?1:-1)*.025*sin(t*12):.003*sin(t*4+i)))
+   shins[1].rotation.x=.12+.08*sin(.9*t)*Math.max(0,sin(.35*t))
+   screen.intensity+=(.045-screen.intensity)*dt*3
+  }
+ }
+ return {root,pose,screen}
+}
+
+function restoreCorner(scene){
+ const seat=group(scene,-2.49,0,-.81)
+ seat.rotation.y=1.26
+ const fabric=canvas2(512,512)
+ fabric.fillStyle='#99785e';fabric.fillRect(0,0,512,512)
+ let seed=79
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<210;i++){
+  const x=rand()*512,y=rand()*512,w=2+rand()*12,h=28+rand()*115,b=rand()*25-12
+  fabric.fillStyle=['#34261ee3','#4c3527b8','#d0b59697','#2418139c'][i%4]
+  for(const u of [x-512,x,x+512])for(const v of [y-512,y]){
+   fabric.beginPath();fabric.moveTo(u,v)
+   fabric.bezierCurveTo(u+b,v+.34*h,u-b,v+.61*h,u+b,v+h)
+   fabric.bezierCurveTo(u-b+w,v+.62*h,u+b+w,v+.34*h,u,v);fabric.fill()
+  }
+ }
+ for(let i=0;i<38000;i++){
+  fabric.fillStyle=rand()<.5?'#120f0b37':'#f3d9b737';fabric.fillRect(rand()*512,rand()*512,1,1+rand()*3)
+ }
+ const map=new T.CanvasTexture(fabric.canvas)
+ map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping
+ const velvet=new T.MeshStandardMaterial({map,roughness:.99,bumpMap:map,bumpScale:.0018,side:T.DoubleSide})
+ const pow=x=>Math.sign(x)*Math.abs(x)**.43
+ function pad(x,y,z,w,h,d){
+  return patch3(seat,velvet,72,32,(u,v)=>{
+   const a=u*Math.PI*2,b=(v-.5)*Math.PI,k=pow(cos(b))
+   return [x+w*pow(sin(a))*k,y+h*pow(sin(b))+.003*sin(11*a)*k,z+d*pow(cos(a))*k,4*w*u+u,2*h*v+.3*v]
+  })
+ }
+ pad(0,.22,0,.411,.156,.386)
+ pad(0,.398,.062,.331,.077,.338)
+ pad(0,.626,-.252,.402,.36,.115)
+ for(let i=0;i<3;i++)pad(0,.535+i*.17,-.176-i*.014,.335,.106,.112)
+ for(const s of [-1,1]){
+  pad(s*.358,.39,.02,.081,.217,.382)
+  pad(s*.355,.606,.013,.092,.057,.393)
+  for(const z of [-.29,.29])cube(seat,s*.34,.052,z,.076,.102,.071,0x291e18)
+ }
+ egg(seat,0,.008,0,.51,.008,.53,new T.MeshBasicMaterial({color:0x100b06,transparent:true,opacity:.64}))
+ const calendar=sheet(scene,-2.982,1.411,-.79,.402,.589,'data:image/jpeg;base64,'+gameData["forbes.jpg"]+'',1)
+ calendar.rotation.y=Math.PI/2;calendar.rotateZ(-.025);calendar.material.color.set(0xae926f)
+ const poster=sheet(scene,-2.979,1.99,.062,.36,.451,'data:image/jpeg;base64,'+gameData["leftposter.jpg"]+'',1)
+ poster.rotation.y=Math.PI/2;poster.rotateZ(.047);poster.material.color.set(0xa08266)
+ const record=group(scene,-2.973,1.937,-1.18);record.rotation.y=Math.PI/2
+ for(const [radius,color,z] of [[.132,0x131215,0],[.041,0xc3a891,.004],[.012,0x453636,.006],[.004,0x1d1614,.007]])
+  mesh(record,new T.CircleGeometry(radius,56),color,0,0,z)
+ for(let i=0;i<14;i++)mesh(record,new T.RingGeometry(.05+.005*i,.051+.005*i,56),0x2d2929,0,0,.001)
+ const zema=makeZema(scene,true)
+ zema.root.position.set(-2.486,.478,-.81);zema.root.rotation.y=seat.rotation.y
+ return zema
+}
+
 // First return. Reuse the two actors, including their speech morphs.
 let returned=false,rounds=0,reply=-1,nextReply=0
 const home=new T.Scene()
@@ -2177,24 +2359,32 @@ const linesHome=[
  ['returnDek','Дэк — Ты бы видел, как его со спайсухи размотало, весь толчок заблевал.',0],
  ['returnSan','Саня — Братва, не все такие наркоманы, как вы.',1]
 ]
+const afterPipes=[
+ ['afterZ','Зёма — Да, пацаны, прикольно на трубах было, а теперь там всё травой заросло.',2],
+ ['afterP','Пеп — Ага, помню, мы там пожар один раз чуть не устроили.',-1],
+ ['afterD','Дэк — Бля, тупые кадеты, вам всегда лишь бы насрать.',0],
+ ['afterS','Саня — Да-да, мне там Гусь один раз куртку порвал.',1]
+]
+const homeLines=()=>rounds>=2?afterPipes:linesHome
+let seatedZema
 function nextLine(){
  reply++
- if(reply===3){until=0;actor=-1;$('msg').textContent='';return}
- const [key,text,who]=linesHome[reply]
+ if(reply===homeLines().length){until=0;actor=-1;$('msg').textContent='';return}
+ const [key,text,who]=homeLines()[reply]
  speak(key);actor=who;note(text)
  until=elapsed+(clips[key]?.duration||4)
  nextReply=(ctx?.currentTime||0)+(clips[key]?.duration||4)+.2
 }
 function homeTick(){
- if(reply>=0&&reply<3){
+ if(reply>=0&&reply<homeLines().length){
  if(ctx.currentTime>=nextReply)nextLine()
- else if(reply===2&&ctx.currentTime>=voiceUntil-(clips.returnSan?.duration||7)+3.27)
+ else if(rounds===1&&reply===2&&ctx.currentTime>=voiceUntil-(clips.returnSan?.duration||7)+3.27)
  $('msg').textContent='Саня — Кстати, говорят, Зёма вернулся, спроси у Пепоса.'
  }
- if(rounds>=2){$('prompt').textContent='';friendsPose(elapsed,0);return}
+ if(seatedZema)seatedZema.pose(elapsed,actor===2?mouthLevel():0,actor===2?'speak':'relax')
  if(conversation<0){
- say=reply===0?mouthLevel():0
- $('prompt').textContent=reply===-1&&focus>=4?'E — поговорить':reply===3&&focus===4?'E — поговорить с Пепом':''
+ say=reply>=0&&reply<homeLines().length&&actor===-1?mouthLevel():0
+ $('prompt').textContent=reply===-1&&focus>=4?'E — поговорить':reply===homeLines().length&&focus===4?'E — поговорить с Пепом':''
  }
  friendsPose(elapsed,0)
 }
@@ -2303,11 +2493,17 @@ function backHome(){
  lamp=greeted=true;light=done=1;found=3;smoked=false;watchStart=null
  conversation=-1;offer=focus=say=until=0;actor=-1;act=''
  $('msg').textContent=$('prompt').textContent=''
- if(rounds>1&&home.children.length)return
+ if(!home.children.length){
  world.children[0].geometry.setDrawRange(0,frameBegin)
  batch(world,frameEnd,wristStart-frameEnd)
  furnish()
  targets.push(...pair.map(({p})=>[p.position.x,1.09,p.position.z+.13,.40]))
+ }
+ if(rounds===2&&!seatedZema){
+  seatedZema=restoreCorner(home)
+  targets.push([-2.28,1.04,-.81,.49]);reply=-1
+  yaw=-.62
+ }
 }
 function drawHome(w,h,look){
  lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye)
@@ -3889,36 +4085,8 @@ function winterYard(scene,groundFree,canvas,r){
  egg(scene,7.36,0,10.77,.32,.052,.25,0xbbc5d3)
  const glow=new T.PointLight(0xffdf99,.18,1.1);scene.add(glow)
  // A seated figure facing the footpath. Local +Z points into the yard.
- const guy=group(scene,.06,.858,Z);guy.rotation.y=1.38
- const navy=suiting(0x263244,suitWool,weave,.3),denim=suiting(0x384459,suitWool,weave,.3)
- const torso=group(guy,0,0,0),head=group(torso,0,.662,.025),arms=[]
- egg(torso,0,.29,0,.225,.34,.166,navy)
- for(let i=0;i<5;i++)egg(torso,0,.12+i*.083,0,.206+i*.006,.105,.174,navy)
- rod(torso,[0,.06,.168],[0,.534,.17],.006,0x858889)
- egg(torso,0,.525,-.05,.245,.113,.195,navy)
- egg(head,0,0,0,.097,.128,.109,flesh)
- egg(head,0,.077,-.012,.115,.104,.128,0x202129)
- rod(head,[0,.032,0],[0,.087,0],.119,0x343744)
- egg(head,0,-.018,.107,.016,.026,.018,flesh)
- const mouth=egg(head,0,-.063,.092,.026,.004,.006,0x502c27)
- for(const s of [-1,1]){
-  egg(head,s*.037,.002,.101,.012,.005,.006,0x261d1a)
-  rod(head,[s*.017,.018,.104],[s*.062,.023,.09],.005,0x302320)
-  const knee=[s*.16,.015,.405]
-  rod(guy,[s*.107,.036,0],knee,.114,denim,.091)
-  egg(guy,...knee,.095,.092,.095,denim)
-  rod(guy,knee,[s*.175,-.44,.36],.088,denim,.062)
-  egg(guy,s*.175,-.465,.413,.085,.081,.153,0x1e1d21)
-  const arm=group(torso,s*.174,.45,.012);arms.push(arm)
-  rod(arm,[0,0,0],[s*.034,-.26,.196],.095,navy,.077)
-  egg(arm,s*.034,-.26,.196,.08,.08,.08,navy)
-  rod(arm,[s*.034,-.26,.196],[-s*.119,-.192,.373],.082,navy,.059)
-  egg(arm,-s*.13,-.186,.394,.048,.045,.073,0x403e42)
- }
- const phone=group(torso,0,.28,.414);phone.rotation.x=-1.05
- cube(phone,0,0,0,.08,.14,.012,0x13161a)
- cube(phone,0,0,-.008,.07,.116,.002,lit(0x99d1f6))
- const screen=new T.PointLight(0x8bcaff,.045,.63);phone.add(screen)
+ const friendZ=makeZema(scene,false),screen=friendZ.screen
+ friendZ.root.position.set(.03,.852,Z);friendZ.root.rotation.y=1.38
  // Fronts use a repeating 154-pixel module on the original facade.
  const panes=[],walkers=[]
  function pane(z,y){
@@ -4119,15 +4287,10 @@ function winterYard(scene,groundFree,canvas,r){
   const nearest=prints.concat(bottle).filter(p=>p.visible).sort((a,b)=>a.position.distanceTo(lastPos)-b.position.distanceTo(lastPos))[0]
   glow.visible=!!nearest
   if(nearest){glow.position.copy(nearest.position);glow.position.y+=.13;glow.intensity=.19+.08*sin(t*3)}
-  torso.rotation.x=.22+.035*sin(t*1.6)
-  head.rotation.x=d<3?-.25:.28+.14*sin(t*.71)
-  head.rotation.y=d<3?Math.max(-.95,Math.min(.95,Math.atan2(eye[0],eye[2]-Z)-1.38)):.1*sin(t)
-  mouth.scale.y=$('msg').textContent.startsWith('Зёма')?.004+.009*sin(18*t)**2:.004
-  arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*.07*sin(9*t)*Math.max(0,sin(.8*t)))
-  guy.children[4].rotation.x=.08*sin(t*2)
+  friendZ.pose(t,sound.mouth(),state==='final'?'final':retort&&retort-t<.58?'windup':flight?.hit==='player'?'throw':voiceKey.startsWith('hit')&&t<until?'recoil':screen.intensity>.09?'read':'relax')
   screen.intensity+=(.045-screen.intensity)*dt*3
   const phase=t*.34%1
-  breath.position.set(.35+phase*.47,1.47+.21*phase,Z+.05);breath.material.opacity=.35*sin(phase*pi)
+  breath.position.set(.35+phase*.47,1.525+.21*phase,Z+.05);breath.material.opacity=.35*sin(phase*pi)
   const puff=(phase+.4)%1
   own.position.copy(pov()).addScaledVector(look(),.35+.46*puff);own.position.y+=puff*.17-.23;own.material.opacity=.124*sin(puff*pi)
   steam.forEach((s,i)=>{const a=(t*.38+i*.37)%1;s.position.y=.79+.84*a;s.position.x=.11+.23*sin(i+t);s.material.opacity=.085*sin(a*pi)})
@@ -4220,6 +4383,13 @@ function winterSound(){
   delay.disconnect();filter.disconnect();main.disconnect()
  }
  return {start,play,speak,spatial,update,dispose,
+  mouth(){
+   if(!voice||ctx.currentTime>=voiceEnd)return 0
+   const b=voice.buffer,a=b.getChannelData(0),i=Math.max(0,Math.floor((ctx.currentTime-voiceEnd+b.duration)*b.sampleRate))
+   let sum=0
+   for(let j=i;j<Math.min(i+1024,a.length);j+=4)sum+=a[j]*a[j]
+   return Math.min(1,Math.sqrt(sum/256)*5)
+  },
   breathe(){breathing=play('breath',.7,0,.1,3.8)},
   pause(){if(active){song.pause();active=false}},resume}
 }

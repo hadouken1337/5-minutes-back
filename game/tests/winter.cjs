@@ -8,12 +8,13 @@ const video={style:{},pause(){},play(){return Promise.resolve()},load(){},remove
 document.body={insertBefore(){}}
 document.createElement=()=>({style:{},remove(){},querySelector:()=>video})
 const winterMedia={},lines=[]
-const eye=[2,1.58,24],mix=null,suitWool=null,weave=null,suiting=()=>new T.MeshStandardMaterial(),flesh=suiting()
+const eye=[2,1.58,24],mix=null
 let mode='play',yaw,pitch,elapsed=0,page=0,inspect,until,act,photos=0,item=false,rounds=0,reply,exploration=true,home=false
 const fx=()=>{},note=s=>$('msg').textContent=s,c=$('screen'),backHome=()=>home=true,play=()=>mode='play',overlay=m=>mode=m
+const Image=class {},friends=fs.readFileSync('src/friends.js','utf8')
 const g=fs.readFileSync('src/game.js','utf8')
-eval(g.slice(g.indexOf('function group('),g.indexOf('function canvas2('))+g.slice(g.indexOf('function rustle'),g.indexOf('function playSample'))+fs.readFileSync('src/truby.js','utf8')+fs.readFileSync('src/winter.js','utf8')+fs.readFileSync('src/winterMedia.js','utf8')+`
-winterSound=()=>({play(){},speak(k){lines.push(k)},dispose(){}})
+eval(g.slice(g.indexOf('function group('),g.indexOf('function canvas2('))+g.slice(g.indexOf('function rustle'),g.indexOf('function playSample'))+friends.slice(0,friends.indexOf('function friend('))+fs.readFileSync('src/zema.js','utf8')+fs.readFileSync('src/truby.js','utf8')+fs.readFileSync('src/winter.js','utf8')+fs.readFileSync('src/winterMedia.js','utf8')+`
+winterSound=()=>({mouth:()=>0,play(){},speak(k){lines.push(k)},dispose(){}})
 const area=buildTruby()
 function tick(dt=.05){elapsed+=dt;eye[1]=1.58;$('prompt').textContent='';area.tick(dt)}
 function use(x,z,a,b,c,prompt){
