@@ -1388,26 +1388,28 @@ function canWalk(x,z){
  return (inRoom||entry||passage)&&!(x<-.88&&(z>.6||z< -2.31||!opened.some((o,i)=>o&&doors[i].rotation.y>1.3&&Math.abs(z-.25+i*1.1)<.303&&x> -1.61)))&&!(z< -1.6&&x>-.43&&x<1.25)&&!(x>4.13&&z< -1.47)&&!(x>2.23&&x<4.24&&z>.63)&&!(x>-.52&&x<1.34&&z< -2.29)
 }
 let exploration=null
-function enterExplore(flat){
+function enterExplore(flat,pipes=false){
  hq=true;ending=washing=-1;watchStart=null;elapsed=until=focus=0;keys.clear()
- if(flat){eye.splice(0,3,1.6,1.58,6.12);yaw=.24;pitch=-.12}
+ if(pipes){eye.splice(0,3,2.04,1.58,24.5);yaw=.42;pitch=-.11}
+ else if(flat){eye.splice(0,3,1.6,1.58,6.12);yaw=.24;pitch=-.12}
  else{eye.splice(0,3,5.25,1.58,15.75);yaw=.34;pitch=-.06}
  c.style.filter=c.style.transform='';$('fade').style.opacity=0
  $('msg').textContent=$('prompt').textContent=''
- const area=flat?buildApartment():buildZarya()
- const cam=new T.PerspectiveCamera(69,1,.04,48)
+ const area=pipes?buildTruby():flat?buildApartment():buildZarya()
+ const cam=new T.PerspectiveCamera(69,1,.04,pipes?110:48)
  let on=false,level=0
  exploration={
-  ownAmbience:flat,title:flat?'47 квартира':'Заря',free:area.free,
+  ownAmbience:flat,title:pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
   key(k){
    if(flat&&k==='KeyM'){area.toggleAmbience();return true}
+   if(pipes)return ['KeyL','KeyE','Tab'].includes(k)
    if(k==='KeyL'){on=!on;fx(1300,.12,.1);return true}
    if(k==='KeyE')area.use?.(on)
    return ['Tab','KeyT','KeyE'].includes(k)
   },
   tick(dt){
    level+=(+on-level)*dt*5
-   $('help').textContent='L — '+(on?'выключить':'включить')+' свет'
+   $('help').textContent=pipes?(elapsed<4?'Трубы · WASD — идти · мышь — смотреть':''):'L — '+(on?'выключить':'включить')+' свет'
    area.tick(dt,level,on)
   },
   draw(w,h,look){
@@ -1419,7 +1421,7 @@ function enterExplore(flat){
 panel.onclick=e=>{
  if(mode==='start'&&e.target.id==='direct')enterHQ()
 
- if((mode==='start'||mode==='end')&&['zarya','flat47'].includes(e.target.id)){enterExplore(e.target.id==='flat47');mode='start'}
+ if((mode==='start'||mode==='end')&&['zarya','flat47','truby'].includes(e.target.id)){enterExplore(e.target.id==='flat47',e.target.id==='truby');mode='start'}
  if(mode==='end'){if(panel.textContent.includes('Сначала'))location.reload();return}
  if(!['pause','start'].includes(mode))return
  if(mode==='start'){$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}))}

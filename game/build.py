@@ -12,7 +12,7 @@ def write(name, data):
 
 (root / "dist").mkdir(exist_ok=True)
 template = read("src/template.html")
-source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js")
+source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/truby.js")
 pattern = r"@@([\w.-]+)@@"
 assets = {name: base64.b64encode((root / "assets" / name).read_bytes()).decode()
           for name in re.findall(pattern, source)}
