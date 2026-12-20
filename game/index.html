@@ -57,7 +57,6 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <script src="dist/akcent47.mp3.js"></script>
 <script src="dist/breath47.m4a.js"></script>
 <script src="dist/comedy47.gif.js"></script>
-<script src="dist/pipes.jpg.js"></script>
 <script src="dist/voice1.mp3.js"></script>
 <script src="dist/voice2.mp3.js"></script>
 <script src="dist/voice3.mp3.js"></script>
@@ -3474,7 +3473,7 @@ function daytimeScreens47(tv){
  return {texture,draw(t,progress){show(t);player(t,progress)}}
 }
 
-// North is -Z. Photo UVs use the 1200 px wide survey panorama.
+// North is -Z. Yard surfaces are generated locally.
 function buildTruby(){
  const scene=new T.Scene(),sky=0xb3b9c3,blocks=[],batches=new Map()
  scene.background=new T.Color(sky);scene.fog=new T.FogExp2(sky,.033)
@@ -3482,14 +3481,6 @@ function buildTruby(){
  const sun=new T.DirectionalLight(0xffefd7,1.1);sun.position.set(-5,9,3);scene.add(sun)
  let seed=365
  const r=()=>((seed=seed*16807%2147483647)/2147483647)
- const atlas=new T.TextureLoader().load('data:image/jpeg;base64,'+gameData["pipes.jpg"]+'')
- atlas.colorSpace=T.SRGBColorSpace;atlas.anisotropy=8
- const photoMat=new T.MeshBasicMaterial({map:atlas,color:0xdfdfe5,side:T.DoubleSide})
- function panel(parent,x,y,z,w,h,ang,uv){
- const g=new T.PlaneGeometry(w,h)
- uv.forEach(([a,b],i)=>g.attributes.uv.setXY(i,a/1200,1-b/514.5))
- const o=mesh(parent,g,photoMat,x,y,z);o.rotation.y=ang;return o
- }
  const box=new T.BoxGeometry(),pole=new T.CylinderGeometry(1,1,1,12),dummy=new T.Object3D()
  function add(geo,col,x,y,z,w,h,d,rx=0,ry=0,rz=0){
  if(!batches.has(geo))batches.set(geo,[])
@@ -3524,29 +3515,96 @@ function buildTruby(){
  a.fillStyle=r()<.45?'#453a2d70':'#dddbe14d';a.fillRect(r()*1024,r()*3072,1+r()*3,1+r()*6)
  }
  })
- mesh(scene,new T.PlaneGeometry(32,96),new T.MeshBasicMaterial({map:ground,color:0xccccdb}),3,0,-6).rotation.x=-Math.PI/2
- const wall=canvas(512,512,a=>{
- a.fillStyle='#827c70';a.fillRect(0,0,512,512)
- for(let j=0;j<28;j++)for(let i=-1;i<13;i++){
- const t=125+r()*60;a.fillStyle='rgb('+t+','+(t*.92)+','+(t*.76)+')';a.fillRect(42*i+j%2*21,18.3*j,40,16.7)
+ // Continue snow beyond all playable edges. Keep the same texel density.
+ ground.repeat.set(7,3)
+ mesh(scene,new T.PlaneGeometry(224,288),new T.MeshBasicMaterial({map:ground,color:0xccccdb}),3,0,-6).rotation.x=-Math.PI/2
+ function weather(kind){
+ return canvas(768,768,a=>{
+ const img=a.createImageData(768,768)
+ for(let y=0;y<768;y++)for(let x=0;x<768;x++){
+ const i=4*(768*y+x),row=Math.floor(y/24),u=(x+row%2*38.4)%76.8,v=y%24
+ const grain=r(),dirt=n(x/73,y/62)*.42+n(x/21,y/14)*.3+n(x/6,y/5)*.18+grain*.1
+ const stain=50*(dirt-.5)+31*(grain-.5)-43*Math.pow(y/768,6)-34*Math.max(0,n(x/9,1)-.55)*(1-y/768)
+ let tone=153+stain,red=1,blue=.95
+ if(kind==='brick'){
+ const joint=Math.min(u,76.8-u,v,24-v)+grain*1.6
+ tone+=42+35*(n(Math.floor((x+row%2*38.4)/76.8),row)-.5)
+ red=1.074;blue=.835
+ if(joint<2.1){tone=113+stain;red=1.02;blue=.93}
+ else if(joint<3.6)tone+=v<4||u<4?30:-23
+ }else if(kind==='iron'){
+ tone=69+stain;red=1.79;blue=.74
+ if(dirt<.32||grain<.035){tone=43+stain*.5;red=1.31}
+ }else if(grain<.012||dirt<.24)tone-=43
+ img.data[i]=tone*red;img.data[i+1]=tone;img.data[i+2]=tone*blue;img.data[i+3]=255
  }
- for(let i=0;i<35000;i++){a.fillStyle='rgba(29,22,18,'+r()*.35+')';a.fillRect(512*r(),512*r(),1+r()*4,1+r()*5)}
+ a.putImageData(img,0,0)
+ if(kind==='cement')for(let j=0;j<13;j++){
+ let x=r()*768,y=r()*650;a.strokeStyle='#302d294d';a.beginPath();a.moveTo(x,y)
+ for(let k=0;k<16;k++){x+=r()*13-7;y+=r()*9;a.lineTo(x,y)}
+ a.stroke()
+ }
  })
- const brick=new T.MeshStandardMaterial({map:wall,roughness:1})
- function shed(x,z,w,d,h,material){
- rect(x,z,w,d);cube(scene,x,h/2,z,w,h,d,material)
+ }
+ const brick=weather('brick'),cement=weather('cement'),iron=weather('iron')
+ function slab(x,y,z,w,h,d,map){
+ const tex=map.clone();tex.needsUpdate=true
+ tex.repeat.set(Math.max(w,d)/2.75,h/2.75)
+ return cube(scene,x,y,z,w,h,d,new T.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.014,roughness:.93}))
+ }
+ function shed(x,z,w,d,h){
+ rect(x,z,w,d)
+ for(const s of [-1,1]){
+ slab(x+s*(w/2-.06),h/2,z,.12,h,d,brick)
+ slab(x,h/2,z+s*(d/2-.06),w,h,.12,brick)
+ }
  B(0x302d28,x,h+.065,z,w+.23,.15,d+.2);B(0xaba9a4,x,h+.155,z,w+.19,.04,d+.16)
  B(0x46403a,x,.16,z,w+.045,.32,d+.045)
  }
- shed(10.3,8,4.6,5,2.52,brick);shed(14.5,8.4,4,7.8,3.54,brick)
- panel(scene,10.3,1.26,10.54,4.61,2.53,0,[[476,232],[613,232],[477,324],[613,318]])
- panel(scene,7.965,1.26,8,5,2.52,-Math.PI/2,[[436,248],[476,233],[436,300],[476,324]])
- panel(scene,14.5,1.77,12.34,4,3.54,0,[[699,171],[771,206],[695,307],[770,282]])
- B(0x392d24,10.3,1.24,10.565,.021,2.47,.02)
- for(let d of [-1,1])B(0x312c29,10.3+d*.09,1.14,10.59,.04,.22,.07)
- shed(9.9,19,3.8,3.3,3.15,brick)
- panel(scene,9.9,1.575,20.69,3.8,3.16,0,[[935,154],[1128,180],[935,350],[1125,327]])
- panel(scene,7.96,1.58,19,3.3,3.16,-Math.PI/2,[[866,201],[934,154],[866,322],[934,350]])
+ shed(14.5,8.4,4,7.8,3.54)
+ // Precast concrete garage, recessed side panels and deep portal.
+ rect(10.3,8,4.6,5)
+ slab(10.3,1.3,5.6,4.6,2.6,.2,cement)
+ for(const s of [-1,1]){
+ slab(10.3+s*2.15,1.29,8,.21,2.58,5,cement)
+ for(const z of [5.56,7.19,8.82,10.45])slab(10.3+s*2.24,1.32,z,.19,2.64,.15,cement)
+ slab(10.3+s*1.95,1.3,10.46,.65,2.6,.22,cement)
+ }
+ slab(10.3,2.48,10.49,4.6,.37,.31,cement)
+ slab(10.3,2.72,8,4.87,.22,5.39,cement)
+ B(0x484441,10.3,2.86,8,4.93,.085,5.43)
+ B(0x363330,10.3,.085,8,4.69,.17,5.24)
+ B(0x181818,10.3,1.21,10.22,3.38,2.21,.09)
+ for(const s of [-1,1]){
+ const x=10.3+s*.813
+ slab(x,1.22,10.29,1.609,2.13,.052,cement).material.color.setHex(0x777868)
+ for(const k of [-1,1])B(0x423e36,x+k*.765,1.22,10.326,.048,2.14,.043)
+ for(const y of [.22,1.18,2.22])B(0x464438,x,y,10.335,1.57,.055,.038)
+ B(0x242320,10.3+s*.103,1.08,10.38,.034,.21,.062)
+ }
+ shed(9.9,19,3.8,3.3,3.15)
+ const sign=canvas(128,128,a=>{
+ a.fillStyle='#171612';a.beginPath();a.moveTo(64,3);a.lineTo(126,114);a.lineTo(2,114);a.fill()
+ a.fillStyle='#dfad39';a.beginPath();a.moveTo(64,15);a.lineTo(116,108);a.lineTo(12,108);a.fill()
+ a.fillStyle='#221d15';a.beginPath();a.moveTo(69,29);for(const [x,y] of [[43,72],[63,66],[55,101],[86,51],[63,57]])a.lineTo(x,y);a.fill()
+ })
+ for(const x of [9.03,10.77]){
+ B(0x282628,x,1.49,20.68,1.43,2.59,.07)
+ for(const s of [-1,1]){
+ slab(x+.34*s,1.39,20.73,.67,2.13,.059,iron)
+ for(const y of [.73,2.12,2.65]){
+ B(0x342622,x+.34*s,y,20.77,.5,.386,.034)
+ for(let k=-3;k<=3;k++)B(0x743c2b,x+.34*s,y+k*.05,20.806,.49,.038,.057,.35)
+ }
+ for(const y of [.49,1.84])P(0x412c24,x+s*.65,y,20.8,.028,.16)
+ B(0x392c24,x+s*.063,1.26,20.8,.036,.189,.06)
+ }
+ mesh(scene,new T.PlaneGeometry(.31,.31),new T.MeshBasicMaterial({map:sign,alphaTest:.5}),x,1.59,20.82)
+ }
+ for(const z of [18.1,19.92]){
+ B(0x302d28,7.91,2.31,z,.2,.47,.86)
+ for(let k=0;k<7;k++)B(0x644338,7.8,2.12+.061*k,z,.06,.04,.81)
+ }
  for(let j=0;j<3;j++)B(0x746e62,10.85,.07+j*.12,21.04-j*.12,1.56,.14,.69)
  rect(10.85,21,1.5,.7)
  for(let i=0;i<96;i++){
@@ -3557,12 +3615,21 @@ function buildTruby(){
  for(let i=0;i<8;i++)B(0x957957,5.6,.24+i*.054,14.6-i*.14,1.13,.052,.095,.35,.08)
  for(let x of [5.15,6.04])B(0x604735,x,.39,14.13,.075,.09,1.3,.35,.08)
  // Fence along the eastern boundary and its return by the substation.
- for(let z=-49;z<20;z+=2.5){
- B(0x736f65,12,1,z,.16,2,2.49);B(0x504d47,11.9,1,z,.19,2.13,.12)
- B(0x433e37,11.96,2.02,z,.24,.085,2.49)
- for(let j=0;j<4;j++)B(0x665f55,11.907,.34+j*.45,z,.036,.035,2.4)
+ const spike=new T.ConeGeometry(1,1,4)
+ function fence(x,z,dx,dz,count){
+ for(let i=0;i<count;i++){
+ const a=x+i*dx*2.4,b=z+i*dz*2.4
+ B(0x353439,a,1.08,b,.106,2.16,.106)
+ B(0x585452,a,2.16,b,.15,.048,.15)
+ for(const y of [.32,1.69])B(0x373636,a+dx*1.2,y,b+dz*1.2,dx*2.4+.04,.066,dz*2.4+.04)
+ for(let j=1;j<15;j++){
+ const u=a+dx*j*.16,v=b+dz*j*.16
+ B(0x454344,u,1,v,.036,1.89,.036)
+ add(spike,0x353335,u,2.017,v,.052,.156,.052)
  }
- for(let x=12;x<21;x+=2.5)B(0x777268,x,1,20,.14,2,2.49,0,Math.PI/2)
+ }
+ }
+ fence(12,-49.6,0,1,29);fence(12,20,1,0,10)
  // Two-storey nursery, weathered ochre stucco, glazed stair bay.
  for(let wing=0;wing<2;wing++){
  const x=wing?17.8:19.1,z=wing?8:-10
@@ -3607,8 +3674,19 @@ function buildTruby(){
  for(let i=0;i<110000;i++){a.fillStyle='#271f192b';a.fillRect(r()*1536,r()*768,2,2)}
  })
  facade.repeat.x=count/10
- cube(g,0,7.6,-4.04,count*3,15.2,8,0x66625c)
- mesh(g,new T.PlaneGeometry(count*3,15),new T.MeshBasicMaterial({map:facade}),0,7.6,0)
+ const finish=new T.MeshBasicMaterial({map:facade})
+ function section(left,right,bottom,top){
+ const geo=new T.PlaneGeometry(right-left,top-bottom),uv=geo.attributes.uv
+ for(let i=0;i<4;i++)uv.setXY(i,.5+(uv.getX(i)?right:left)/(count*3),((uv.getY(i)?top:bottom)-.1)/15)
+ mesh(g,geo,finish,(left+right)/2,(bottom+top)/2,0)
+ cube(g,(left+right)/2,(bottom+top)/2,-4.04,right-left,top-bottom,8,0x66625c)
+ }
+ if(rot===Math.PI){
+ section(-15,15,1.02,15.1);section(-15,4.65,0,1.02);section(6,15,0,1.02)
+ B(0x131314,-.325,.49,34.38,1.35,1.1,.08)
+ for(let y of [.18,1.03])B(0x544e49,-.325,y,33.96,1.56,.127,.21)
+ for(let x of [-1.052,.402])B(0x534d48,x,.61,33.96,.104,.85,.21)
+ }else section(-count*1.5,count*1.5,0,15.1)
  cube(g,0,15.2,0,count*3,.23,.49,0x383536)
  for(let k=1;k<count;k+=5){
  const x=(k-count/2)*3
@@ -3628,7 +3706,7 @@ function buildTruby(){
  for(let i=0;i<3200;i++){a.fillStyle='rgba(20,18,14,'+r()*.4+')';a.fillRect(r()*512,r()*256,r()*36,1)}
  })
  const rusty=new T.MeshStandardMaterial({map:metal,bumpMap:metal,bumpScale:.003,roughness:.8})
- for(let z=-49;z<20;z+=3){
+ for(let z=-49;z<34;z+=3){
  B(0x696257,-.32,.206,z,1.53,.412,.29)
  for(let x of [-.65,.01]){
  const pipe=mesh(scene,new T.CylinderGeometry(.208,.208,3,20),rusty,x,.62,z+1.5);pipe.rotation.x=Math.PI/2
@@ -3640,7 +3718,7 @@ function buildTruby(){
  add(pole,0x392c22,x,.62,z,.229,.075,.229,Math.PI/2)
  }
  }
- rect(-.32,-14.5,1.14,69)
+ rect(-.32,-7,1.14,84)
  const twigs=[]
  function twig(x,y,z,X,Y,Z){twigs.push(x,y,z,X,Y,Z)}
  for(let z=-40;z<=20;z+=15){
@@ -3720,11 +3798,13 @@ function buildTruby(){
  scene.add(instance)
  }
  function free(x,z){
- return z> -37&&z<31.8&&x> -8.16&&x<11.62&&!blocks.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)
+ return z> -27&&z<29.4&&x> -8.16&&x<11.62&&!blocks.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)
  }
  function tick(){
- const t=Math.max(0,Math.min(1,(-eye[2]-16)/20),Math.min(1,(eye[2]-23)/8.5))
- scene.fog.density=.033+.11*t*t+2.6*t**9
+ const north=(-eye[2]-14)/13,south=(eye[2]-25)/4.4
+ const edge=Math.max(0,(eye[0]-7)/4.62)*Math.min(1,Math.max(0,(eye[2]-20)/4))
+ const t=Math.min(1,Math.max(0,north,south,edge))
+ scene.fog.density=.038+.21*t*t
  }
  return {scene,free,tick}
 }
