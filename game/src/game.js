@@ -379,6 +379,7 @@ void main(){
  float page=back?0.:(p.x<0.?1.:2.);
  vec2 coord=vec2((back?p.x:p.z)/6.+.5,(page+clamp(p.y/2.7,.009,.991))/3.);
  float projected=texture(wallsAO,coord).r;
+ if(back&&found>3.5)projected*=smoothstep(.32,.44,max(abs(p.x+1.14),abs(p.y-1.48)*.79));
  lit*=1.-projected*(.16+.56*light);
  if(back)lit*=1.-.37*exp(-abs(p.y-1.47)*11.)*(1.-smoothstep(.5,.71,abs(p.x)));
  }
@@ -735,6 +736,7 @@ box(0,2.678,-.1,.108,.041,.108,'746355')
 for(let y of [2.209,2.224,2.239])box(0,y,-.1,.081,.008,.081,'937962')
 box(0,2.26,-.1,.073,.12,.073,'372920')
 ball(0,2.145,-.1,.078,.092,.078,'b6b29f',1)
+const frameBegin=verts.length/12
 // Recessed photograph and stepped walnut frame
 box(-1.14,1.48,-2.974,.405,.58,.047,'392719')
 box(-1.14,1.48,-2.949,.36,.53,.012,'b5a285')
@@ -751,6 +753,7 @@ quad([-1.29,1.24,-2.94],[-.99,1.24,-2.94],[-.99,1.72,-2.94],[-1.29,1.72,-2.94],'
 for(const line of [[[.163,.223],[.128,.206],[.102,.177],[.079,.17],[.051,.136]],[[.102,.177],[.106,.151],[.089,.125]],[[.128,.206],[.114,.246]]]){
  for(let i=1;i<line.length;i++)wire(t=>[-1.14+line[i-1][0]*(1-t)+line[i][0]*t,1.48+line[i-1][1]*(1-t)+line[i][1]*t,-2.928],.00078,'cdc6b5',1)
 }
+const frameEnd=verts.length/12
 // Bent sheet steel, angle brackets, tin, bolts and plaster
 box(2.77,1.139,-1.97,.46,.014,1.19,'747b78',11)
 box(2.54,1.128,-1.97,.012,.034,1.195,'5d6465',11)
@@ -1189,6 +1192,9 @@ tracks.song='@@ak47.mp3@@'
 tracks.hinge='@@hinge.mp3@@'
 tracks.shock='@@shock.mp3@@'
 tracks.night='@@night.mp3@@'
+tracks.returnPep='@@returnPep.mp3@@'
+tracks.returnDek='@@returnDek.mp3@@'
+tracks.returnSan='@@returnSan.mp3@@'
 // OPTIONAL_VOICES
 const clips={}
 function bus(target,level){
@@ -1261,7 +1267,8 @@ function soundFrame(dt,travel){
  const speaking=t<voiceUntil
  say=speaking?.18+.8*Math.sin(t*15)**2:0
  mix.pan.pan.setTargetAtTime(.74*pan(dx,dz),t,.08)
- mix.voice.pan.setTargetAtTime(hq?0:.64*pan(-2.12-eye[0],-1.92-eye[2]),t,.05)
+ const speakerX=returned&&actor>=0?pair[actor].p.position.x:-2.12
+ mix.voice.pan.setTargetAtTime(hq?0:.64*pan(speakerX-eye[0],-1.92-eye[2]),t,.05)
  mix.wall.frequency.setTargetAtTime(440+1650/d,t,.18)
  mix.music.gain.setTargetAtTime((muted||hq?0:.45/(1+d*.55))*(speaking?.27:1),t,.15)
  walked+=travel
@@ -1432,7 +1439,8 @@ function finish(){
  panel.style.background='#0003';document.exitPointerLock()
  setTimeout(()=>{panel.innerHTML=''},2300)
  setTimeout(()=>{$('fade').style.opacity=1},8200)
- setTimeout(()=>{ctx?.suspend();enterHQ();overlay('start','<small>УРОВЕНЬ 1</small><h1>Штаб</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0},9700)
+ setTimeout(()=>{if(returned){watchStart=null;ctx?.suspend();overlay('end','<small>ДАЛЬШЕ · ТРУБЫ</small><h1>Конец демо</h1><p>Сначала</p>');panel.style.background='#020606db';$('fade').style.opacity=0;return}
+ ctx?.suspend();enterHQ();overlay('start','<small>УРОВЕНЬ 1</small><h1>Штаб</h1>Нажми, чтобы войти');panel.style.background='#020606db';$('fade').style.opacity=0},9700)
 }
 window.onkeyup=e=>keys.delete(e.code)
 let low=false,stats=false,frames=0,stamp=0
@@ -1457,6 +1465,7 @@ window.onkeydown=e=>{
  if(focus===1&&!lamp){lamp=true;fx(1800,.13,.16);fx(890,.21,.08,.04,0,930);note('Свет загорелся. Стало виднее')}
  if(focus===2&&!(found&1)){fx(2400,.36,.078);view(false)}
  if(focus===3&&!(found&2)){found|=2;fx(610,.14,.12);fx(2200,.23,.05,.06);note('В колоде десять карт. Десятая — джокер')}
+ if(returned&&focus>=4&&reply<3){if(reply===-1)nextLine();return}
  if(focus===4){
  if(!ready()){
  const [key,line]=!lamp?['bulb','Поправь лампочку, а то опять не горит.']:!(found&1)?['frameHint','Глянь, кто там в рамке.']:['shelf','Проверь, чё там на полке.']
@@ -1491,7 +1500,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
+ function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x
@@ -1522,18 +1531,19 @@ function frame(ms){
  if(exploration)exploration.tick(dt)
  else if(hq)hqTick(dt,look)
  soundFrame(dt,Math.hypot(eye[0]-ox,eye[2]-oz))
+ if(returned&&!exploration)homeTick()
  light+=(+lamp-light)*dt*8;done+=(+ready()-done)*dt*2
  }
  if(exploration){exploration.draw(w,h,look);requestAnimationFrame(frame);return}
  for(let [name,v] of Object.entries({eye,right:[b,0,a],up:[-a*s,q,b*s],look}))params[name].value.fromArray(v)
- for(let [name,v] of Object.entries({aspect:w/h,offer,say,headYaw,low:+low,light,done,focus,found,t:elapsed}))params[name].value=v
- params.bright.value=lit;renderer.clear();renderer.render(hq?hqScene:world,camera);if(hq)drawExtra(w,h,look)
+ for(let [name,v] of Object.entries({aspect:w/h,offer,say,headYaw,low:+low,light,done,focus,found:returned?7:found,t:elapsed}))params[name].value=v
+ params.bright.value=lit;renderer.clear();renderer.render(hq?hqScene:world,camera);if(hq)drawExtra(w,h,look);else if(returned)drawHome(w,h,look)
  if(watchStart!==null){
  let sec=(ms-watchStart)/1000
  if(sec>=2.3&&sec<5.96){
  let progress=Math.min(1,(sec-2.3)/.93,(5.96-sec)/.76)
  params.lift.value=progress*progress*(3-2*progress)
- params.clockSec.value=firstTime+Math.floor(sec-2.3)
+ params.clockSec.value=firstTime+30*rounds+Math.floor(sec-2.3)
  renderer.clearDepth()
  material.uniformsNeedUpdate=true;renderer.render(wrist,camera)
  }
@@ -1820,7 +1830,7 @@ function hqTick(dt,look){
  let fall=Math.min(1,Math.max(0,(end-6.55)/1.62))
  c.style.filter='blur('+(Math.max(0,end-5.3)*3)+'px)';eye[1]=1.58-1.37*fall*fall;pitch=-.78*fall;c.style.transform='scale('+(1+.8*fall)+') rotate('+fall*42+'deg)'
  if(end>7.72)$('fade').style.opacity=1
- if(end>9.45){ctx.suspend();overlay('end','<small>ШТАБ　 /　 КОНЕЦ ДЕМО</small><p>Сначала</p>');$('fade').style.opacity=0;document.exitPointerLock()}
+ if(end>9.45)backHome()
  }
 }
 let itemSmoke=false,laughed=false

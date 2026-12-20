@@ -42,7 +42,11 @@ aimAt(-.1,.25,-1.13,1.18,.25,'door0');step(20);assert(canWalk(-1.3,.25))
 aimAt(-1.4,.25,-2.396,.901,.32,'pic0');press();assert.equal(photos,7)
 page=1;albumView();fs.writeFileSync('j.svg',panel.innerHTML);assert(panel.innerHTML.includes('Фотографии: 3/3'));press();assert(mode==='review'&&inspect===0);handle('ArrowLeft');assert(inspect===2);press();assert(mode==='album');play()
 eye.splice(0,3,.4,1.58,-1.05);step(160)
-aimAt(.4,-1.05,...cards[3].g.getWorldPosition(new THREE.Vector3()).toArray(),'bag');step(200);assert(mode==='end');enterExplore(false);play();step()
+aimAt(.4,-1.05,...cards[3].g.getWorldPosition(new THREE.Vector3()).toArray(),'bag');step(200);assert(returned&&!hq&&lamp&&found===3&&photos===7&&item)
+eye.splice(0,3,1.52,1.58,-1.22);yaw=0;pitch=-.34;step();assert(focus===6);eye[0]=.12;step();press();assert(reply===0)
+for(let i=1;i<=3;i++){ctx.currentTime+=2;step();assert(reply===i)}
+eye.splice(0,3,-2.12,1.58,-.82);pitch=-.1;step();press();assert(conversation>=0);step(60);press();assert(mode==='end');frame(watchStart+3400);assert(params.clockSec.value===firstTime+31)
+enterExplore(false);play();step()
 assert(exploration.free(5.25,15.75)&&exploration.free(6.6,4.2)&&exploration.free(20,10.6)&&!exploration.free(14,7))
 for(let z of [4.45,8.9]){
  eye.splice(0,3,20,1.58,z);step();assert(!exploration.free(20.8,z));press();step(12);assert(exploration.free(20.8,z))

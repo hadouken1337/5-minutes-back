@@ -267,7 +267,9 @@ function fingers(p,wrist,d,angle,pose){
  const a=u*6.283,t=.96*v
  return [...bend(x+r*cos(a)*t,y+6*sin(a)*t,z+.65-1.6*t*t),u,v]
  })
+ return g
 }
+
 // Sweep one continuous sleeve through the elbow. Transport the cross-section
 // without flipping when the forearm crosses the chest.
 function sleeve(p,a,b,c,forward=0){
@@ -389,8 +391,9 @@ function friend(big){
  if(big)head.scale.x=.94
  head.rotation.z=big?-.037:.026
  if(big){
- sleeve(torso,[.202,1.421,0],[.261,1.129,-.103],[.24,.863,-.178])
- fingers(torso,[.24,.862,-.18],-1,1.59,'sill')
+ const support=group(torso,.202,1.421,0);p.userData.support=support
+ sleeve(support,[0,0,0],[.059,-.292,-.103],[.038,-.558,-.178])
+ p.userData.rest=fingers(support,[.038,-.559,-.18],-1,1.59,'sill')
  arm=group(torso,-.206,1.415,0)
  sleeve(arm,[0,0,0],[-.033,-.308,-.034],[-.027,-.58,.09])
  grip=group(arm,-.027,-.584,.091)
@@ -402,7 +405,7 @@ function friend(big){
  sleeve(torso,[d*.202,1.422,0],elbow,wrist,upper?.054:0)
  fingers(torso,wrist,-d,upper?2.38:-1.59,upper?'upper':'lower')
  }
- pair.push({head,p})
+ pair.push({head,p,torso})
 }
 let grip
 friend(false);friend(true)
@@ -413,7 +416,7 @@ function friendsPose(t,reach){
  head.userData.speak(head===pair[actor]?.head?mouthLevel():0)
  const a=Math.atan2(eye[0]-p.position.x,eye[2]-p.position.z)-p.rotation.y
  head.rotation.y+=.10*(Math.max(-.65,Math.min(.65,a))-head.rotation.y)
- head.rotation.x=(p===pair[1].p?.052:.036)+.013*sin(t*1.43+p.position.x)
+ head.rotation.x=(returned?-.19:0)+(p===pair[1].p?.052:.036)+.013*sin(t*1.43+p.position.x)
  }
  arm.rotation.x=-.19-1.19*reach
  grip.rotation.x=1.38*reach
