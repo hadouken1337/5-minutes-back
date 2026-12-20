@@ -1,3 +1,123 @@
+const midSpeech=`
+Кто там пришёл? Вы чё, уже сходили?
+О, здарова. Ты где вообще был? Пацаны пока в магазин вышли.
+Садись давай, щас тебе такую хуйню покажу.
+Ну чё, нормально наваливает?
+Туда не заходи, это комната сестры Миды, он нас выебет.
+Ты куда собрался? Они щас вернутся.
+Бля, я вообще через год свой вейпшоп открою.
+Слышишь, а ты новый трек Фараона слышал?
+Бля, опять гарик.
+А где мой телефон? А, вот он.
+Кто опять мою жижу спиздил?
+Братан, открой окно, тут уже нихуя не видно.
+Мида сказал, чтоб к утру всё чисто было. Как мы это убирать будем, я хуй знает.
+Ты чё на меня так смотришь?
+Братан, у нас с тобой ещё не настолько близкие отношения.
+Братан, дай жижу со стола.
+Слышишь, там ещё осталась жижа? Подай.
+Бля, чё она так быстро кончается?
+Дай ещё один бутылёк, последний раз, отвечаю.
+А вот теперь реально последний.
+Ебать... Я чё, всё выпарил?
+Да и хуй с ним, со следующего понедельника бросаю.
+Бля, пацаны чё так долго в магазине?
+Ты чё, долбоёб?
+Я тебе щас мехмодом в ебало кину.
+Ты охуел? Это комп Миды!
+А убирать это всё кто будет?
+О-о-о, Майкл Джордан нахуй!
+Братан, баскетбол — это не твоё.
+Ебать ты дрищ, братан.
+Да хорош, щас стенку нахуй оторвёшь.
+Да отъебись ты от кошки.
+Ты серьёзно щас в доту собрался играть?
+Ты чё, ебанулся? Лето же.
+Э, верни обратно, там щас самый ахуенный момент будет.
+Ебать, вот это мы тусанули недавно. Надо будет повторить.
+Ты чё там жрать нашёл?
+Ты воду-то выключи, блять!
+Бля, тихо! Кто там?
+Да похуй, включай обратно.
+Там вообще-то никого нет.
+Посмотри возле шкафа, там Саня вчера валялся.
+На холодильнике глянь, Мида туда какую-то фотку прилепил.
+Я когда окно открывал, там какая-то фотка возле колонок лежала.
+О, нихуя себе, ты где его нашёл?
+Это ж с первого концерта Фейса в Челябе.
+Бля, а ведь хорошо тогда погуляли.
+Слышишь, а помнишь, мы думали, что так каждые выходные будет?
+А потом как-то все разъехались нахуй.
+Чё-то пацаны долго в магазине...
+Хотя они ж всего пять минут назад вышли.
+Братан, ты ж говорил, что тебе уже хватит...
+Э, не спи, пацаны щас придут.`.split('\n')
+
+// A separate stairwell and lens. The visitor moves in metres toward a fixed camera.
+function midLanding(){
+ const landing=new T.Scene(),camera=new T.PerspectiveCamera(104,1,.012,12)
+ camera.position.set(0,1.58,0);camera.rotation.x=-.14
+ const visitor=group(landing,0,0,-2.16)
+ const sky=new T.HemisphereLight(0xb9d7ff,0x354968,1.23)
+ const lamp=new T.PointLight(0x95c6ff,5,5)
+ lamp.position.set(1.48,2.7,-2.34);landing.add(sky,lamp)
+ const concrete=midMat('paper',3,2,0x878d97),blue=midMat('paper',4,1,0x36689c)
+ cube(landing,0,2.94,-2,4.2,.09,5,concrete)
+ for(const [x,z,w,d] of [[0,-3.36,4.2,.12],[-1.42,-1.47,.1,4],[2.46,-1.47,.1,4]]){
+ cube(landing,x,.71,z,w,1.42,d,blue);cube(landing,x,2.17,z,w,1.5,d,concrete)}
+ for(let i=0;i<13;i++)for(let j=0;j<12;j++)cube(landing,-1.24+.3*i,-.039,-.14-j*.3,.297,.08,.297,(i+j)%2?0x424757:0x797875)
+ for(const [x,z,r] of [[-.27,-3.256,0],[-1.351,-1.88,Math.PI/2]]){
+ const door=group(landing,x,0,z);door.rotation.y=r
+ cube(door,0,1.085,0,1.04,2.17,.085,0x24364e)
+ cube(door,0,1.049,.046,.948,2.082,.04,r?0x3668a4:0x2d3e56)
+ egg(door,.36,1.04,.105,.044,.044,.046,0x202633);egg(door,0,1.59,.08,.016,.016,.01,0x11151c)
+ for(let i=0;i<3;i++)rod(landing,[-1.316,2.48+i*.09,0],[-1.316,2.48+i*.09,-3.35],.024,0x525052)}
+ for(let j=0;j<10;j++){
+ const z=-2.79+.29*j
+ cube(landing,1.78,.086+j*.171,z,1.41,.174,.307,0x596275)
+ rod(landing,[1.09,.16+j*.171,z],[1.09,.98+j*.171,z],.019,0x303443)}
+ rod(landing,[1.09,.98,-2.79],[1.09,2.519,-.18],.043,0x583f30)
+ const coat=0x10141b,black=0x080c10
+ egg(visitor,0,1.638,0,.139,.174,.151,black)
+ egg(visitor,0,1.64,.075,.107,.136,.096,0x15151a)
+ tailor(visitor,[[.673,.241,.15],[1.3,.238,.163],[1.414,.227,.149],[1.5,.103,.096]],new T.MeshStandardMaterial({color:coat,side:T.DoubleSide}))
+ const arms=[],legs=[]
+ for(const s of [-1,1]){
+ const arm=group(visitor,.214*s,1.38,0);arms.push(arm)
+ rod(arm,[0,0,0],[.038*s,-.62,0],.09,coat,.067)
+ egg(arm,.036*s,-.695,.006,.064,.115,.041,black)
+ for(let i=-2;i<=2;i++)rod(arm,[.036*s+i*.021,-.72,0],[.036*s+i*.039,-.863+.014*i*i,0],.014,black,.009)
+ const leg=group(visitor,.112*s,.782,0);legs.push(leg)
+ rod(leg,[0,0,0],[0,-.726,0],.102,0x161b23,.071)
+ egg(leg,0,-.73,.038,.086,.055,.14,black)}
+ const target=new T.WebGLRenderTarget(640,640),screen=new T.Scene(),flat=new T.Camera()
+ const uniforms={tex:{value:target.texture},aspect:{value:1},hit:{value:0}}
+ const shader=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
+ vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=vec4(p,1.,1.);}',
+ fragmentShader:`varying vec2 p;uniform sampler2D tex;uniform float aspect,hit;
+ void main(){
+ vec2 q=p*vec2(max(aspect,1.),max(1./aspect,1.))*1.21;
+ float r=length(q);
+ vec2 uv=.5+q*(.28+.22*r*r);
+ vec3 col=texture2D(tex,uv).rgb;
+ float rim=1.-smoothstep(.72,1.01,r);
+ float grain=fract(sin(dot(gl_FragCoord.xy,vec2(13.13,32.28)))*9321.);
+ gl_FragColor=vec4((pow(max(col,vec3(0.)),vec3(.48))+.018*grain)*rim*(1.-hit),1.);
+ }`})
+ const quad=mesh(screen,new T.PlaneGeometry(2,2),shader,0,0,0);quad.frustumCulled=false
+ return {draw(r,aspect,t,empty){
+ const advance=Math.max(0,Math.min(1,(t-1.91)/.52))
+ visitor.visible=!empty&&t>1.49
+ visitor.position.z=-1.87+1.23*advance
+ visitor.position.y=.043*sin(advance*13)
+ arms[0].rotation.x=-1.91*advance;arms[0].rotation.z=.34*advance
+ arms[1].rotation.x=.32*sin(advance*7)
+ legs[0].rotation.x=.47*sin(advance*9);legs[1].rotation.x=-legs[0].rotation.x
+ uniforms.hit.value=t>2.42?1:0;uniforms.aspect.value=aspect
+ r.setRenderTarget(target);r.clear();r.render(landing,camera);r.setRenderTarget(null);r.render(screen,flat)
+ },dispose(){target.dispose();shader.dispose()}}
+}
+
 // Apartment coordinates in metres. +Z points away from the living room window.
 const midBook={bits:0,ticket:false},midPics=[1,2,3].map(n=>midyFiles['фото для поиска '+n]).concat(midyFiles.ticket)
 const midLegends=[['Когда до дивана','оставалось полметра.'],['Скидывались по сотке.','Жили как короли.'],['2016-й. Вся жизнь впереди.']]
@@ -116,8 +236,26 @@ function buildMidy(){
  const sun=light(2.2,2,.56,0xffbb78,6,7),monitor=light(3.64,1.22,1.25,0x90b9ff,.51,2)
  light(5.61,2.38,5.63,0xffbe7b,2.1,3.3);light(6.6,2.38,8.7,0xe7f4ff,5,5)
  const wall=midMat('paper',4,3),hall=midMat('paper',3,2,0xeebe89)
- function room(x,z,w,d,m){
- box(x,-.045,z,w,.09,d,midMat('floor',3,14));box(x,2.75,z,w,.08,d,white)
+ // Stable wood grain and staggered end joints in world coordinates, including thresholds.
+ const grain=fabricMap('data:image/jpeg;base64,@@walnut.jpg@@')
+ const boards=new T.MeshStandardMaterial({map:grain,color:0xffe6c6,roughness:.65,vertexColors:true})
+ function room(x,z,w,d){
+ const pos=[],uv=[],rgb=[]
+ for(let i=0;i<Math.ceil(w/.192);i++){
+ const left=x-w/2+i*.192,right=Math.min(x+w/2,left+.192)
+ for(let j=-1;j<Math.ceil(d/1.26);j++){
+ const begin=z-d/2+1.26*j+(i*7%13)*.092,lo=Math.max(z-d/2,begin),hi=Math.min(z+d/2,begin+1.26)
+ if(hi-lo<.005)continue
+ const u=.5+.38*sin(13*i+7*j),tone=1.35+.23*sin(i*7.7+j*19)
+ for(const [a,b] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]){
+ const end=b?hi-.001:lo+.001
+ pos.push(a?right-.001:left+.001,0,end)
+ uv.push(u+.11*a,.04+.91*(end-begin)/1.26);rgb.push(tone,tone,tone)}
+ }}
+ const geo=new T.BufferGeometry()
+ for(const [k,v,n] of [['position',pos,3],['uv',uv,2],['color',rgb,3]])geo.setAttribute(k,new T.Float32BufferAttribute(v,n))
+ geo.computeVertexNormals();mesh(scene,geo,boards,0,0,0)
+ box(x,-.047,z,w,.09,d,0x694730);box(x,2.75,z,w,.08,d,white)
  for(let s of [-1,1])for(let y of [.054,2.64]){
  box(x,y,z+s*d/2,w,.108,.068,y>1?white:oak);box(x+s*w/2,y,z,.068,.108,d,y>1?white:oak)}
  }
@@ -130,21 +268,33 @@ function buildMidy(){
  const outside=[]
  function windowView(x,z,w,s){
  const win=group(scene,x,0,z);if(s<0)win.rotation.y=pi
- const sky=canvas2(768,640),grad=sky.createLinearGradient(0,0,0,530)
- grad.addColorStop(0,'#849ec6');grad.addColorStop(.64,'#ffb77a');grad.addColorStop(1,'#ffee9b');sky.fillStyle=grad;sky.fillRect(0,0,768,640)
- sky.fillStyle='#fff9ce';sky.beginPath();sky.arc(520,312,43,0,7);sky.fill()
- for(let j=0;j<6;j++){let y=310+85*sin(j*8);sky.fillStyle=j%2?'#7c7275':'#9f8071';sky.fillRect(j*150,y,152,390)
- for(let i=0;i<40;i++){sky.fillStyle=i%7?'#554f59':'#ffe19f';sky.fillRect(j*150+i%5*30+6,y+12+Math.floor(i/5)*42,15,23)}}
- for(let i=0;i<360;i++){sky.fillStyle=i%3?'#3f5041':'#596039';sky.beginPath();sky.arc(Math.random()*768,480+Math.random()*180,Math.random()*34,0,7);sky.fill()}
+ const sky=canvas2(768,640),grad=sky.createLinearGradient(0,0,0,640)
+ grad.addColorStop(0,'#7285ab');grad.addColorStop(.59,'#b4b1b8');grad.addColorStop(1,'#686d85')
+ sky.fillStyle=grad;sky.fillRect(0,0,768,640)
+ for(let i=0;i<48;i++){
+ const u=i%12*68,y=345+Math.floor(i/12)*74+sin(i%12)*18
+ sky.fillStyle=i%5?'#737f9880':'#ffce94';sky.fillRect(u,y,16,24)}
  outside.push(sheet(win,0,1.63,-.076,2.21,1.6,sky.canvas))
  for(const [y,h] of [[.455,.91],[2.52,.38]])cube(win,0,y,0,w,h,.14,wall)
  for(let side of [-1,1])cube(win,side*(w+2.1)/4,1.62,0,(w-2.1)/2,1.42,.14,wall)
- for(let a of [-1.04,-.35,.35,1.04])cube(win,a,1.61,.02,.062,1.46,.14,white)
- for(let h of [.91,2.34])cube(win,0,h,.02,2.16,.065,.14,white)
+ for(const a of [-1.04,.28,1.04])cube(win,a,1.625,.02,.062,1.46,.14,white)
+ for(const h of [.91,2.02,2.34])cube(win,0,h,.02,2.16,.065,.14,white)
  cube(win,0,.888,.14,2.28,.06,.37,white)
- const sash=group(win,-.33,1.62,.085);sash.rotation.y=-.31
- for(let a of [0,.64])cube(sash,a,0,0,.04,1.36,.05,white)
- for(let a of [-.667,.667])cube(sash,.32,a,0,.67,.04,.05,white)
+ rod(win,[-1.28,2.52,.23],[1.28,2.52,.23],.014,brass)
+ const lace=new T.MeshStandardMaterial({color:white,transparent:true,opacity:.31,side:T.DoubleSide,depthWrite:false})
+ for(let i=0;i<36;i++){
+ const side=i<5||i>30
+ if(!side&&s>0)continue
+ const fabric=side?new T.MeshStandardMaterial({color:0x924c38,side:T.DoubleSide}):lace
+ mesh(win,new T.PlaneGeometry(.104,side?1.87:1.591),fabric,(i-17.5)*.069,side?1.58:1.721,.292).rotation.y=i%2?.84:-.84
+ }
+ if(s>0){
+ cube(win,0,2.362,.149,2.04,.064,.071,white)
+ for(let i=0;i<17;i++)cube(win,0,2.319-.042*i,.147,2.013,.005,.056,0xe7dcca).rotation.x=.64
+ for(const a of [-.774,.774])rod(win,[a,1.62,.171],[a,2.36,.171],.003,cream)
+ }else{
+ rod(win,[-.39,.92,.39],[-.39,1.11,.39],.085,0x984933,.115)
+ for(let i=-3;i<=3;i++)egg(win,-.39+i*.045,1.22,.39,.042,.212,.04,0x476139).rotation.z=-i*.29}
  for(let i=-9;i<=9;i++)cube(win,i*.09,.47,.116,.078,.56,.14,white)
  }
  windowView(2.4,0,4.8,1);windowView(6.65,10.6,3.7,-1)
@@ -196,11 +346,17 @@ function buildMidy(){
  for(let j=0;j<3;j++)box(1.28,.19+.26*j,5.164,.81,.24,.062,oak)
  blocks.push([.63,2.35,.74,1.43])
  const sofa=group(scene,.66,0,2.35);sofa.rotation.y=pi/2
- cushion(sofa,0,.24,0,2.47,.365,1.06,cream);cushion(sofa,0,.402,.07,2.2,.156,.95,rug)
- cushion(sofa,0,.748,-.36,2.23,.87,.23,rug).rotation.x=-.19
- for(let s of [-1,1])cushion(sofa,s*1.15,.523,0,.19,.361,1.12,cream).rotation.x=.23
- const man=andrew(scene,.66,.476,1.94)
- const cat=group(scene,.814,.514,2.95),fur=midMat('seat',3,1,0xb8babe)
+ const fabric=suiting(0xa25d45,poplin,rib,.38)
+ cushion(sofa,0,.192,-.072,2.47,.338,.886,fabric)
+ // Flat UVs on the seat prevent the polar pinch of the rounded upholstery.
+ cube(sofa,0,.397,-.025,2.19,.103,.773,rug)
+ for(let i=-1;i<=1;i++){
+ const panel=group(sofa,i*.737,.751,-.407);panel.rotation.x=-.104
+ cushion(panel,0,0,0,.732,.746,.164,fabric)
+ for(const side of [-1,1])egg(panel,side*.166,0,.085,.023,.023,.012,0x503225)}
+ for(const side of [-1,1])cushion(sofa,side*1.16,.414,-.05,.17,.492,.874,fabric)
+ const man=andrew(scene,.764,.476,1.79)
+ const cat=group(scene,.791,.453,3.126),fur=midMat('seat',3,1,0xb8babe)
  egg(cat,0,.115,0,.172,.142,.252,fur)
  const face=group(cat,.094,.283,.073)
  egg(face,0,0,0,.12,.111,.117,fur)
@@ -246,7 +402,13 @@ function buildMidy(){
  for(let i=0;i<2;i++){
  box(4.883,1.51+i*.508,5.75,.044,.431,.556,oak)
  sheet(scene,4.91,1.51+i*.508,5.75,.494,.371,outside[0].material.map.image).rotation.y=pi/2}
- const bin=mesh(scene,new T.CylinderGeometry(.17,.13,.34,24,1,true),dark,3.96,.17,3.066)
+ const bin=group(scene,3.96,0,3.066)
+ const shell=new T.MeshStandardMaterial({color:0x41444a,side:T.DoubleSide,roughness:.51})
+ mesh(bin,new T.CylinderGeometry(.17,.13,.34,48,1,true),shell,0,.18,0)
+ mesh(bin,new T.CylinderGeometry(.13,.129,.024,48),dark,0,.013,0)
+ for(const [h,r] of [[.023,.131],[.318,.168],[.35,.17]])mesh(bin,new T.TorusGeometry(r,.009,8,48),shell,0,h,0).rotation.x=pi/2
+ for(let i=0;i<18;i++){let a=i*pi/9;rod(bin,[.131*sin(a),.03,.131*cos(a)],[.165*sin(a),.315,.165*cos(a)],.003,shell)}
+ for(let i=0;i<6;i++)mesh(bin,new T.DodecahedronGeometry(.056),i%2?white:cream,.064*sin(i),.064+.015*i,.064*cos(i))
  // Kitchen. Fronts face -X.
  const enamel=0xeceadf,steel=0x9b9ba0
  solid(8.09,.451,9.1,.756,.902,2.77,enamel);box(8.07,.927,9.1,.81,.052,2.77,steel)
@@ -295,10 +457,14 @@ function buildMidy(){
  const plane=mesh(scene,new T.PlaneGeometry(.58,3.54),m,1.821+i*.679,.009,1.913);plane.rotation.order='YXZ';plane.rotation.set(-pi/2,.157,0);rays.push(m)}
  const dust=new T.BufferGeometry();dust.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:810},(_,i)=>Math.random()*(i%3?2.54:4.7)),3))
  scene.add(new T.Points(dust,new T.PointsMaterial({color:0xffedb5,size:.006,transparent:true,opacity:.51})))
+ let fills=0,haze=0
+ const roomFog=new T.FogExp2(0xc9c8d3,0)
  const clouds=[],mist=canvas2(128,128),smoke=mist.createRadialGradient(64,64,5,64,64,63)
  smoke.addColorStop(0,'#eeeeffab');smoke.addColorStop(1,'#fff0');mist.fillStyle=smoke;mist.fillRect(0,0,128,128)
  const smokeMap=new T.CanvasTexture(mist.canvas)
  function puff(){
+ haze=Math.max(haze,Math.min(1,(fills+Math.min(1,used/limit))/6))
+
  if(used%3===2){
  const ring=mesh(scene,new T.TorusGeometry(.074,.016,8,36),new T.MeshBasicMaterial({transparent:true,opacity:.35,color:0xd9d3de,depthWrite:false}),.88,1.15,1.94)
  ring.rotation.y=pi/2;clouds.push({o:ring,i:0,t:0,ring:true})
@@ -309,7 +475,24 @@ function buildMidy(){
  function start(a){a.play().catch(()=>{});return a}
  function sound(src,vol=.58,loop=false){
  const a=new Audio(src);a.volume=vol;a.loop=loop;sounds.add(a);a.onended=()=>sounds.delete(a);return a}
- function sfx(name,vol,loop){return start(sound(midyFiles['звуки/'+name],vol,loop))}
+ const subtitles=document.createElement('div')
+ subtitles.style='position:fixed;bottom:12%;left:10%;width:80%;text-align:center;pointer-events:none;z-index:10;font:clamp(16px,1.4vw,25px) Arial;color:white;white-space:pre-line;text-shadow:0 1px 5px #000,1px 1px 4px #000'
+ document.body.append(subtitles)
+ let catCaption='',catLine,concert=null
+ function caption(){
+ subtitles.textContent=[voice?'Андрюха — '+midSpeech[+voice.srcKey]:'',catCaption].filter(Boolean).join('\n')
+ }
+ function sfx(name,vol,loop){
+ const a=sound(midyFiles['звуки/'+name],vol,loop)
+ if(['мяу','недовольная кошка','мурчание'].includes(name)){
+ catLine=a;catCaption=name==='мурчание'?'[Кот мурлычет]':name==='мяу'?'Кот — Мяу!':'[Кот недовольно мяукает]';caption()
+ a.onended=a.onerror=()=>{sounds.delete(a);if(a===catLine){catCaption='';caption()}}}
+ return start(a)}
+ function playConcert(){
+ music.muted=true;concert=sfx('концерт',.36)
+ concert.onended=concert.onerror=()=>{sounds.delete(concert);concert=null;music.muted=false}
+ }
+
  const list=Object.keys(midyFiles).filter(k=>k.startsWith('музыка/')),music=sound(midyFiles[list[0]],0)
  let filter,pan,trackId=0,volume=.39,started=false,voice=null,queue=[],onDone=null,coldHum,party,street,stopped=false
  function select(i){trackId=i%list.length;music.src=midyFiles[list[trackId]];start(music)}
@@ -318,8 +501,8 @@ function buildMidy(){
  if(voice&&!force)return false
  voice?.pause();queue=[...nums];onDone=done;next();return true}
  function next(){
- if(!queue.length){voice=null;const fn=onDone;onDone=null;fn?.();return}
- const key=String(queue.shift()).padStart(2,'0'),a=voice=sound(midyFiles['андрюха/'+key],.95);a.srcKey=key
+ if(!queue.length){voice=null;caption();const fn=onDone;onDone=null;fn?.();return}
+ const key=String(queue.shift()).padStart(2,'0'),a=voice=sound(midyFiles['андрюха/'+key],.95);a.srcKey=key;caption()
  a.onended=a.onerror=()=>{sounds.delete(a);if(voice===a)next()};start(a)}
  function pause(){for(let a of sounds)if(!a.paused){a.pause();paused.push(a)}}
  function resume(){
@@ -331,12 +514,25 @@ function buildMidy(){
  start(music);coldHum=sfx('холодильник',.01,true);street=sfx('летний двор',.17,true)}
  while(paused.length)start(paused.pop())}
  let bellAt=0,walk=0,lastX=eye[0],lastZ=eye[2],t=0,hello=false,greet=false,idle=24,near=0,pets=0,pulls=0,climb=0,tries=0,wait=0,doorbell=false,peep=0,blink=0,playedParty=false,stream,end=0,finishTime=0,arm=0,puffTime=-30,delay=9,asked=false,bottles=5,used=0,limit=6,held=false,glass=false,finalShot=false,grab=null,click=false,focusUse,finished=false
+ let landing,returnFromDoor=false,doorMusic=false
  const viewed=new Set(),ui=document.createElement('div')
  ui.style='position:fixed;inset:0;pointer-events:none;display:none;background:#050504db;place-content:center;text-align:center'
  document.body.insertBefore(ui,$('fade'))
  function show(html){ui.innerHTML=html;ui.style.display='grid';keys.clear()}
  function hide(){ui.style.display='none';ui.innerHTML=''}
  function locked(){return !!(midPC||peep||end||glass||climb)}
+ let lastFind=0,progress=0,hintEnd=0,hintIndex=0,hint=''
+ function hints(){
+ const now=midBook.bits+(midBook.ticket?8:0)
+ if(now!==progress){lastFind=t;progress=now;hintEnd=0}
+ if(now===15||locked()||sitting)return
+ if(t-lastFind>=60){
+ const tips=['На полу между шкафом и диваном осталась фотография.','Посмотри под магнитом на холодильнике.','Загляни на подоконник между колонками.','Проверь стол у клавиатуры — там билет на концерт.']
+ const missing=tips.filter((_,i)=>!(now&(1<<i)))
+ hint=missing[hintIndex++%missing.length];lastFind=t;hintEnd=t+5
+ }
+ if(t<hintEnd)$('help').textContent=hint
+ }
  const ready=()=>midBook.bits===7&&midBook.ticket
  const foundPhotos=[]
  for(let [i,x,y,z,a] of [[0,.965,.024,3.853,-1.571],[1,7.181,1.399,8.019,0],[2,2.23,.926,.206,-1.571]]){
@@ -346,7 +542,7 @@ function buildMidy(){
  const ticket=sheet(scene,3.938,.811,1.712,.171,.096,midPics[3]);ticket.rotation.order='YXZ';ticket.rotation.set(-pi/2,.31,0)
  action(3.938,.82,1.712,.12,'взять билет FACE',()=>{
  glass=true;ticket.visible=false;show('<img src="'+midPics[3]+'" style="width:min(74vw,730px)"><p class="handwriting">Навечно Молодой. Forever young (c) Face.</p>E — в журнал')
- sayLines([45,46],()=>sfx('концерт',.36),true)},()=>ticket.visible)
+ sayLines([45,46],playConcert,true)},()=>ticket.visible)
  const juice=[]
  for(let i=0;i<5;i++){
  const x=3.925+i%2*.111,z=2.04+i*.093,g=group(scene,x,.811,z);juice.push(g)
@@ -355,26 +551,33 @@ function buildMidy(){
  mesh(g,new T.CylinderGeometry(.029,.029,.065,24,1,true),m,0,.044,0)}
  ball(4.24,.837,2.31,.074,.044,.093,white);box(4.22,.816,2.06,.144,.012,.077,dark)
  action(3.97,.884,2.23,.271,'взять флакон',()=>{held=true;juice[--bottles].visible=false;note('Флакон · отнеси Андрюхе')},()=>!held&&bottles>0)
+ action(3.97,.884,2.23,.31,'поставить флакон обратно',()=>{
+ juice[bottles++].visible=true;held=false;note('Флакон на столе')},()=>held)
  const handBottle=juice[0].clone()
  scene.add(handBottle);handBottle.visible=false
  const spent=()=>!bottles&&!held&&asked
- action(.77,1.066,1.94,.436,()=>held&&asked?'передать флакон':'поговорить с Андрюхой',()=>{
- if(held&&asked){held=false;asked=false;delay=t+5;used=0;limit=5+Math.floor(Math.random()*3);return}
+ action(.85,1.066,1.79,.356,()=>held&&asked?'передать флакон':'поговорить с Андрюхой',()=>{
+ if(held&&asked){fills++;held=false;asked=false;delay=t+5;used=0;limit=5+Math.floor(Math.random()*3);return}
  const i=[0,1,2].find(i=>!(midBook.bits&1<<i))
  if(greet)sayLines([i===undefined?8:42+i])
  },()=>true,2.32)
- action(.96,.54,2.487,.274,'присесть рядом',()=>{end=1;keys.clear();sayLines([47,48,49,50,51],()=>{finishTime=t;end=2},true)},ready,2.3)
- action(.871,.729,2.95,.258,'погладить',()=>{if(++pets%4)sfx('мурчание',.29);else{sfx('недовольная кошка');sayLines([32])}})
+ let sitting=false
+ action(.922,.49,2.416,.388,()=>ready()?'присесть рядом · закончить вечер':'сесть на диван',()=>{
+ keys.clear()
+ if(!ready()){sitting=true;yaw=pi/2;pitch=-.11;return}
+ end=1;sayLines([47,48,49,50,51],()=>{finishTime=t;end=2},true)
+ },()=>!sitting,2.8)
+ action(.871,.729,3.126,.206,'погладить',()=>{if(++pets%4)sfx(pets%2?'мурчание':'мяу',.29);else{sfx('недовольная кошка');sayLines([32])}})
  action(4.42,1.54,3.47,.542,'подтянуться',()=>{climb=.01;keys.clear()})
  action(5.54,1.26,4.17,.55,'открыть дверь',()=>{sfx('ручка двери');if(++tries===3){sfx('стук');sayLines([41])}else sayLines([5])})
- action(6.45,1.59,6.26,.205,'посмотреть в глазок',()=>{peep=.01;show('<div style="width:65vh;height:65vh;border-radius:50%;overflow:hidden;background:linear-gradient(115deg,#181717 30%,#565044 31% 68%,#252521 69%);box-shadow:inset 0 0 13vh 6vh #000;position:relative"><div style="margin:15% auto 0;width:30%;height:51%;background:#272722;border:6px solid #131310"></div><div style="position:absolute;top:44%;left:55%;width:7%;height:37%;background:#161613;border-radius:45%;opacity:.48"><div style="margin:-48% auto;width:72%;height:31%;border-radius:50%;background:#12120f"></div><div style="position:absolute;left:40%;top:10%;width:90%;height:21%;border-radius:40%;background:#171412;box-shadow:0 -1vh #171412"></div></div></div>')})
+ action(6.45,1.59,6.26,.205,'посмотреть в глазок',()=>{landing??=midLanding();keys.clear();peep=.01;returnFromDoor=false;doorMusic=!music.paused})
  action(6.45,1,6.26,.39,'выйти',()=>sayLines([6]))
  action(7.82,1.13,8.16,.28,'включить микроволновку',()=>{if(!wait){wait=t+10;sfx('микроволновка');sayLines([37])}})
  let tap=0
  action(8.05,1.17,10,.34,()=>water.visible?'закрыть кран':'открыть кран',()=>{if(water.visible)stream.pause();else{stream=sfx('вода',.38,true);tap=t+12}water.visible=!water.visible})
  action(4.22,1.26,1.31,.5,'сесть за компьютер',()=>midDesktop({music,list,select,sayLines,sfx,viewed,sounds,get volume(){return volume},set volume(v){volume=v},ready}),()=>true,2.24)
  const thrown=[]
- let inHand=null,drink=0,miss=0,hits=0
+ let crush=null,inHand=null,drink=0,miss=0,hits=0
  function bottle(i){
  const g=group(scene,1.823+i%3*.233,.554,1.84+Math.floor(i/3)*.286)
  const h=.29+.06*sin(i*8),amber=i%5?0x492011:0x273321
@@ -382,13 +585,13 @@ function buildMidy(){
  rod(g,[0,h*.914,0],[0,h,0],.021,amber);rod(g,[0,h,0],[0,h+.026,0],.025,i%2?cream:white)
  rod(g,[0,.061,0],[0,.15,0],.073,[0x884a23,0x51221d,0xc29d52][i%3])
  for(let side of [-1,1])egg(g,.074*side,.107,0,.004,.034,.027,0xe1bf76)
- const b={g,v:new V(),flying:false,used:false}
+ const b={g,length:h+.026,v:new V(),flying:false,used:false}
  if(i!==17)action(...g.position.clone().add(new V(0,.15,0)).toArray(),.123,'выпить',()=>{inHand=b;drink=t;sfx('глоток')},()=>!b.used&&!inHand)
  return b}
  const beer=Array.from({length:18},(_,i)=>bottle(i))
  function toss(dir){
  let b=inHand;inHand=null;b.used=true;b.hall=eye[0]>4.8;b.flying=true;b.g.scale.set(.74,.37,.79);b.v.copy(dir).multiplyScalar(5.4);b.v.y+=1.67
- if(!thrown.includes(b))thrown.push(b);sfx('сминание бутылки')
+ if(!thrown.includes(b))thrown.push(b)
  }
  const dir=new V(),origin=new V()
  function pick(){
@@ -398,25 +601,45 @@ function buildMidy(){
  if(a<0||dist>obj.range||off>obj.r)return
  if((eye[0]<4.8)!==(obj.p.x<4.8)&&(!doors[0].open||Math.abs(obj.p.z-4.74)>.58)&&obj.p.x!==4.8)return
  if((eye[2]<7)!==(obj.p.z<7)&&obj.p.z!==7)return
- const rank=off/obj.r+dist*.09+obj.r*.27
+ const rank=off/obj.r+dist*.09+obj.r*.27-(obj.p.z===2.416&&off<.29?.24:0)
  if(rank<score){score=rank;focusUse=obj}}
  for(let u of uses)if(u.ok())check(u)
  for(let b of thrown)if(!b.flying&&b!==inHand)check({p:b.g.position,r:.129,range:2,label:'подобрать бутылку',fn(){inHand=b;drink=t-2}})
- $('prompt').textContent=locked()?'':inHand?(t-drink>1?'E — смять и бросить':''):focusUse?'E — '+(typeof focusUse.label==='function'?focusUse.label():focusUse.label):''
+ $('prompt').textContent=locked()?'':inHand?(t-drink>1&&!crush?(inHand.used?'E — бросить':'E — смять и бросить'):''):focusUse?'E — '+(typeof focusUse.label==='function'?focusUse.label():focusUse.label):''
  }
  function use(){
+ if(sitting){sitting=false;eye.splice(0,3,1.436,1.58,2.418);return}
  if(glass){midBook.ticket=true;glass=false;hide();rustle();return}
  if(locked())return
- if(inHand){if(t-drink>1)toss(dir);return}
+ if(inHand){
+ if(t-drink>1&&!crush){
+ if(inHand.used)toss(dir)
+ else crush={audio:sfx('сминание бутылки'),begin:t}}
+ return}
  focusUse?.fn()}
  function physics(dt){
- if(inHand){inHand.g.position.copy(origin).addScaledVector(dir,.35).add(new V(.126*cos(yaw),-.21,.126*sin(yaw)));inHand.g.rotation.x=t-drink<1?1.54:.4}
+ if(inHand){
+ // Anchor the neck in view space and aim the bottle axis at the camera.
+ const right=new V(cos(yaw),0,sin(yaw)),up=right.clone().cross(dir)
+ const sip=Math.min(1,Math.max(0,(t-drink)*5),Math.max(0,(1-t+drink)*4))
+ const neck=origin.clone().addScaledVector(dir,.254-.148*sip).addScaledVector(right,.15-.119*sip).addScaledVector(up,-.091+.043*sip)
+ const axis=origin.clone().sub(neck).normalize()
+ if(crush){
+ const compression=Math.min(1,(t-crush.begin)/.41)
+ inHand.g.scale.set(1-.26*compression,1-.63*compression,1-.21*compression)
+ }
+ inHand.g.position.copy(neck).addScaledVector(axis,-inHand.length*inHand.g.scale.y)
+ inHand.g.quaternion.setFromUnitVectors(new V(0,1,0),axis)
+ if(crush&&t-crush.begin>=.47){
+ crush.audio.pause();sounds.delete(crush.audio);crush=null;toss(dir)
+ }
+ }
  for(const b of thrown){
  if(!b.flying)continue
  const p=b.g.position,v=b.v
  b.g.rotation.x+=dt*8;v.y-=9.81*dt;p.addScaledVector(v,dt)
- if(p.x<1.17&&p.y<1.5&&p.y>.51&&Math.abs(p.z-1.94)<.33){v.x=2;sayLines([hits++?25:24])}
- if(p.x<1.22&&Math.abs(p.z-2.95)<.35&&p.y<1)sfxOnce(b)
+ if(p.x<1.17&&p.y<1.5&&p.y>.51&&Math.abs(p.z-1.79)<.33){v.x=2;sayLines([hits++?25:24])}
+ if(p.x<1.22&&Math.abs(p.z-3.126)<.35&&p.y<1)sfxOnce(b)
  if(p.x>4.18&&p.y>1&&p.y<1.52&&Math.abs(p.z-1.32)<.45){v.x=-2;sayLines([26])}
  if(p.x>4.4&&p.z>=3&&p.z<=4){sfx('удар по металлу');v.x=-2;p.x=4.37}
  if(p.x>4.69&&p.z>4.2&&p.z<5.24&&doors[0].open){if(v.x>0&&!b.hall){b.hall=true;sayLines([27])}}
@@ -429,6 +652,8 @@ function buildMidy(){
  if(Math.abs(p.x-2.066)<.4&&Math.abs(p.z-2.67)<1.12)floor=.62
  if(p.x<1.22&&p.z>1&&p.z<3.6)floor=.55
  if(p.x>3.84&&p.z<2.8)floor=.86
+ if(Math.hypot(p.x-3.96,p.z-3.066)<.138&&p.y<.34&&v.y<0){
+ b.flying=false;p.set(3.96,.222,3.066);sfx('падение бутылки',.31);sayLines([28]);continue}
  if(p.y<floor&&v.y<0){p.y=floor;sfx('падение бутылки',.26);v.multiplyScalar(.47);v.y*=-.62
  if(v.y<.85){b.flying=false;if(Math.hypot(p.x-3.96,p.z-3.066)<.19)sayLines([28]);else if(++miss%4===0)sayLines([29])}}
  }}
@@ -439,6 +664,10 @@ function buildMidy(){
  if(walk>.69&&!locked()){walk=0;fx(148,.104,.081);fx(530,.073,.018,.042)}
  origin.fromArray(eye);dir.set(sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
  const room=eye[0]<4.8,kitchen=eye[2]>7
+ hints()
+ if(spent())haze=1
+ roomFog.density=.485*haze
+ scene.fog=room?roomFog:null
  const dusk=([1,2,4].filter(i=>midBook.bits&i).length+(midBook.ticket?1:0))/4
  sun.intensity+=(6-5.58*dusk-sun.intensity)*dt*.47
  const f=(6-sun.intensity)/5.58
@@ -462,29 +691,29 @@ function buildMidy(){
  if(arm&&!end&&t-puffTime>3){arm=0;sayLines([4])}
  if(t>delay&&!asked&&!voice&&greet&&!end){puffTime=t;delay=t+5+Math.random()*5;used++}
  let u=t-puffTime
- if(u>=.75&&u-dt<.75)sfx('затяжка вейпа',.33)
- if(u>=2.38&&u-dt<2.38){sfx('выдох вейпа',.24);puff()}
- if(u>3.4&&used>=limit&&!asked&&!end&&!voice){asked=true;sayLines(bottles?[21-bottles]:[21,22],()=>{if(!bottles)idle=t+60})}
+ if(!finalShot&&u>=.75&&u-dt<.75)sfx('затяжка вейпа',.33)
+ if(!finalShot&&u>=2.38&&u-dt<2.38){sfx('выдох вейпа',.24);puff()}
+ if(u>3.4&&used>=limit&&!asked&&!end&&!voice){asked=true;sayLines(bottles||held?[21-bottles-Number(held)]:[21,22],()=>{if(!bottles&&!held)idle=t+60})}
  if(t>idle&&!voice&&greet&&!end&&!peep){idle=spent()?Infinity:t+24+Math.random()*13;sayLines([spent()?23:7+Math.floor(Math.random()*7)])}
  if(wait&&t>wait){wait=0;sfx('писк микроволновки')}
  if(tap&&water.visible&&t>tap&&!voice){sayLines([38]);tap=0}
- if(midBook.bits&&!doorbell&&!end&&!voice){bellAt=t;doorbell=true;sfx('звонок в дверь');sayLines([39])}
+ if(midBook.bits&&!doorbell&&!blink&&!peep&&!end&&!voice){bellAt=t;doorbell=true;sfx('звонок в дверь');sayLines([39])}
  if(peep){
- peep+=dt;const shape=ui.firstChild.lastChild
- if(!blink&&peep>1.92&&!shape.dataset.palm){
- shape.dataset.palm='yes'
- const palm=shape.lastChild;palm.style.cssText='position:absolute;left:0;top:8%;width:100%;height:28%;border-radius:50%;background:#090806'
- for(let i=0;i<5;i++){const digit=document.createElement('i');digit.style.cssText='position:absolute;background:#090806;border-radius:45%;width:21%;height:'+(i===0?48:85)+'%;left:'+i*20+'%;bottom:63%;transform:rotate('+(i-2)*9+'deg)';palm.append(digit)}
- }
- shape.style.display=blink?'none':'block';shape.style.transform='scale('+(1+Math.max(0,peep-2)**3*209)+')'
- if(!blink&&peep>2.36&&!click){click=true;sfx('удар по двери');ui.firstChild.style.opacity=0;music.pause()}
- if(peep>(blink?2:4.3)){hide();peep=0;if(!blink){blink=1;sayLines([40],()=>start(music),true)}}}
+ peep+=dt
+ if(!blink&&peep>2.42&&!click){click=true;sfx('удар по двери');music.pause()}
+ if(!blink&&peep>2.69){
+ returnFromDoor=true
+ const ease=Math.min(1,(peep-2.69)/.43)
+ eye[0]=6.348-.875*(1-(1-ease)**3);eye[2]=6.26;pitch=-.145*sin(pi*ease);yaw=pi/2}
+ if(peep>(blink?2:3.37)){
+ peep=0
+ if(!blink){blink=1;sayLines([40],()=>{if(doorMusic)start(music)},true)}}}
  if(kitchen&&!playedParty&&greet){playedParty=true;party=start(sound(midyFiles['видео/вписка 1'],.24))}
  if(party){party.volume=room?0:kitchen?.22:.51;if(room){party.pause();party=null}}
  if(!stopped&&t>32&&!end){fx(1760,.043,.15);fx(830,.023,.09,.022);stopped=true}
  if(climb){climb+=dt;eye[1]+=.44*sin(Math.min(1,climb/1.49)*pi);if(climb>1.5){climb=0;sayLines([pulls++?31:30])}}
  const stare=t%35>30
- face.rotation.y=stare?-.83:Math.max(-.88,Math.min(.88,Math.atan2(2.95-eye[2],eye[0]-.81)))
+ face.rotation.y=stare?-.83:Math.max(-.88,Math.min(.88,Math.atan2(3.126-eye[2],eye[0]-.81)))
  face.rotation.x=stare?.26:.03*sin(t)
  for(let lid of catEyes)lid.visible=t%4.79<.15
  face.rotation.z=.13*cos(t);tail.rotation.y=.4*sin(t*2);cat.scale.y=1+.031*sin(t*3)
@@ -498,18 +727,23 @@ function buildMidy(){
  handBottle.visible=held&&!end&&!glass&&!peep
  if(held)handBottle.position.copy(origin).addScaledVector(dir,.4).add(new V(.18*cos(yaw),-.21,.18*sin(yaw)))
  physics(dt);pick()
- if(!end&&focusUse?.p.x===.77&&!voice){near+=dt;if(near>7){sayLines([eye[0]<1.46?15:14]);near=-12}}else near=0
+ if(sitting){eye.splice(0,3,.798,1.207,2.416);$('prompt').textContent='E — встать'}
+ if(!end&&focusUse?.p.x===.85&&!voice){near+=dt;if(near>7){sayLines([eye[0]<1.46?15:14]);near=-12}}else near=0
  if(end){
  const ease=1-Math.exp(-dt*4.8)
- eye[0]+=(.833-eye[0])*ease;eye[1]=1.22;eye[2]+=(2.519-eye[2])*ease
+ eye[0]+=(.79-eye[0])*ease;eye[1]=1.22;eye[2]+=(2.416-eye[2])*ease
  yaw+=Math.atan2(sin(-.29-yaw),cos(-.29-yaw))*ease;pitch+=(-.074-pitch)*ease
  if(end===2){end=3;finalShot=spent()
  if(finalShot){sfx('глоток');sayLines([52,53],()=>{finished=true},true)}
  else{puffTime=t;finished=true}}
  if(end===3){const q=t-finishTime
- if(finalShot){const b=beer[17].g;b.position.lerp(new V(.901,1.05,2.33),dt*4);b.rotation.x=-1.24*Math.min(1,q);c.style.transform='scale(1.48) rotate('+Math.min(23,q*5)+'deg)';c.style.filter='blur('+q+'px)'}
+ if(finalShot){const b=beer[17].g
+ const tip=new V(.86,1.15,2.218),axis=new V(.79,1.22,2.416).sub(tip).normalize()
+ b.position.lerp(tip.addScaledVector(axis,-beer[17].length),dt*4)
+ b.quaternion.slerp(new T.Quaternion().setFromUnitVectors(new V(0,1,0),axis),dt*5)
+ c.style.transform='scale(1.48) rotate('+Math.min(23,q*5)+'deg)';c.style.filter='blur('+q+'px)'}
  $('fade').style.background=finalShot?'black':'#e2dfda';$('fade').style.opacity=q>2.7?1:0
- if(finished&&q>4.35){pause();ui.remove();exploration=null;rounds=2;photos=7;item=true;yardBook.bits=7;yardBook.bottle=true;backHome();$('fade').style.background='black'}}}
+ if(finished&&q>4.35){pause();ui.remove();subtitles.remove();landing?.dispose();exploration=null;rounds=2;photos=7;item=true;yardBook.bits=7;yardBook.bottle=true;backHome();$('fade').style.background='black'}}}
  }
- return {scene,reflect,free:(x,z)=>free(x,z)&&(doors[0].open||Math.abs(x-4.8)>.152)&&(doors[1].open||Math.abs(z-7)>.152),tick,use,locked,pause,resume}
+ return {scene,reflect,drawPickup(r,aspect){if(peep&&!returnFromDoor)landing.draw(r,aspect,peep,blink)},free:(x,z)=>!sitting&&free(x,z)&&(doors[0].open||Math.abs(x-4.8)>.152)&&(doors[1].open||Math.abs(z-7)>.152),tick,use,locked,pause,resume}
 }

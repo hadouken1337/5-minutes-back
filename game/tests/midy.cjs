@@ -30,6 +30,31 @@ function aim(x,z,X,Y,Z){
 }
 if(id!=='homeMidy'){
  frame(20)
+ assert.equal(midSpeech.length,54)
+ if(id==='midy'){
+ aim(1.43,2.65,.922,.49,2.416)
+ key('KeyE');exploration.tick(.05);assert.equal(eye[1],1.207)
+ key('KeyE');assert.equal(eye[1],1.58)
+ aim(3.56,2.28,3.97,.884,2.23)
+ key('KeyE');exploration.tick(.05)
+ assert($('prompt').textContent.includes('обратно'))
+ key('KeyE');exploration.tick(.05)
+ assert($('prompt').textContent.includes('взять флакон'))
+ aim(5.62,6.26,6.45,1.59,6.26)
+ key('KeyE');assert(exploration.locked())
+ for(let i=0;i<70;i++)exploration.tick(.05)
+ assert(!exploration.locked());assert(eye[0]<5.5)
+ for(let i=0;i<1140;i++)exploration.tick(.05)
+ assert($('help').textContent.includes('шкафом'))
+ aim(2.84,1.84,2.289,.704,1.84)
+ key('KeyE')
+ for(let i=0;i<23;i++)exploration.tick(.05)
+ key('KeyE')
+ for(let i=0;i<12;i++)exploration.tick(.05)
+ const crunch=media.find(a=>a.src.includes('сминание'))
+ assert(crunch&&crunch.paused)
+ }
+
  if(id==='empty'){
  for(let j=0;j<6200;j++){
  for(const a of media)if(a.onended&&!a.paused&&a.src.includes('андрюха')){a.pause();a.onended()}
@@ -52,6 +77,11 @@ if(id!=='homeMidy'){
  assert.equal(midBook.bits,7)
  aim(3.61,1.97,3.938,.82,1.712);key('KeyE');key('KeyE')
  assert(midBook.ticket)
+ for(const i of [45,46])media.findLast(a=>a.srcKey===String(i)).onended()
+ const song=media.findLast(a=>a.src.includes('музыка/'))
+ assert(song.muted)
+ media.findLast(a=>a.src.includes('концерт')).onended()
+ assert(!song.muted)
  key('Tab');assert.equal(page,3);key('Tab')
  aim(3.61,1.24,4.22,1.26,1.31)
  aim(1.426,2.7,.96,.54,2.487);key('KeyE')

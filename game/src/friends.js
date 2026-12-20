@@ -58,7 +58,9 @@ function portrait3(parent,big,zema=false){
  const lift=6*ear+3*ridge-2*pit+4*clamp(1-radius*radius)
  return [x+Math.sign(x)*lift,y,z,ear,ridge,pit,radius]
  }
+ const andy=zema===4
  const line=a=>{const c=cos(a),s=sin(a)
+ if(andy)return -14+70*clamp((c-.22)*2.3)-52*clamp(-c*1.5)+3*sin(7*a)+2*cos(12*a)
  return -13+82*clamp((c-.24)*2.12)-58*clamp(-c*1.35)+4*sin(5*a)+2*cos(9*a)+(big?5:-12+9*sin(a*3+.4))*clamp(c*2)+11*Math.exp(-sqr((Math.abs(a)-1.61)/.25))}
  const skin=canvas2(1024,512),tex=new T.CanvasTexture(skin.canvas)
  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
@@ -66,7 +68,11 @@ function portrait3(parent,big,zema=false){
  const image=new Image()
  image.onload=()=>{
  const tmp=canvas2(360,512),[cx,cy,w,h]=big?[267,354,155,234]:[1383,450,141,209]
- if(zema)tmp.drawImage(image,-2,-1,166,228,0,0,360,512)
+ if(andy){
+ // Register the midpoint and slope of the pupils independently of the portrait crop.
+ tmp.translate(180,255);tmp.scale(4.32,4.12);tmp.rotate(.13);tmp.drawImage(image,-100.8,-103.4)
+ tmp.resetTransform()
+ }else if(zema)tmp.drawImage(image,-2,-1,166,228,0,0,360,512)
  else tmp.drawImage(image,(cx-w/2)*1.25,(cy-h/2)*1.25,w*1.25,h*1.25,0,0,360,512)
  const src=tmp.getImageData(0,0,360,512).data,atlas=skin.createImageData(1024,512)
  // Separate broad illumination from local features. Sample both cheekbones
@@ -81,12 +87,12 @@ function portrait3(parent,big,zema=false){
  const [x,,z,ear,ridge,pit,radius]=shape(y,a)
  // The class portrait is slightly turned. Register the nose independently
  // of the pupils and feather inside the photographed jaw, excluding the window.
- const offset=zema?-3:big?3*Math.exp(-sqr((y+35)/20)):-3-10*Math.exp(-sqr((y+34)/17))
+ const offset=andy?2*fade(-y/55):zema?-3:big?3*Math.exp(-sqr((y+35)/20)):-3-10*Math.exp(-sqr((y+34)/17))
  const sx=Math.round(179+offset+Math.max(-157,Math.min(157,x*(zema?2.2:big?2.36:2.43)))),sy=Math.round(255-2.13*y)
  const j=4*(sx+360*sy),dst=4*(col+1024*row)
- const limit=(zema?149:big?153:139)-Math.max(0,-y-33)*.99
+ const limit=(andy?147:zema?149:big?153:139)-Math.max(0,-y-33)*.99
  const edge=clamp((limit-Math.abs(sx-180))/53)
- const photoWeight=edge*edge*(3-2*edge)*fade((1.34-Math.abs(a))/.75)*fade((y+115)/30)*fade((89-y)/28)
+ const photoWeight=(andy?fade((58-y)/21)*fade((y+110)/29):1)*edge*edge*(3-2*edge)*fade((1.34-Math.abs(a))/.75)*fade((y+115)/30)*fade((89-y)/28)
  const grain=4*sin(col*36.82+row*24.124)*cos(col*row*.136)
  const hair=clamp((y-line(a)+5+grain*.5)/11)*clamp((radius-.76)*4)
  const tone=(1+.13*ear+.1*ridge-.47*pit-.16*clamp((1-radius)*6))*(.74+.26*clamp((y+118)/68))*(.83+.17*cos(a))
@@ -98,7 +104,7 @@ function portrait3(parent,big,zema=false){
  const pigment=.68*feature*(1.13*blur[j+i]-tint[i])
  let value=base+(detail+pigment)*photoWeight
  if(!Number.isFinite(value))value=base
- atlas.data[dst+i]=value*(1-.79*hair)+grain*(1+hair*2)
+ atlas.data[dst+i]=value*(1-(andy?.52:.79)*hair)+grain*(1+hair*2)
  }
  atlas.data[dst+3]=255
  }
@@ -143,11 +149,11 @@ function portrait3(parent,big,zema=false){
  for(let i=0;i<1050;i++){
  const a=(i/1050-.5)*6.283,front=clamp(cos(a)*1.6),start=line(a)-rand()*6,extra=rand(),curl=rand()-.5
  ribbon((t,w,d)=>{
- const b=a+w+(big?.53*sin(a)*t:(.67*front+.23*sin(a))*t)+curl*.08*sin(4*t)
+ const b=a+w+(andy?.13*sin(3*a)*t:big?.53*sin(a)*t:(.67*front+.23*sin(a))*t)+curl*.08*sin(4*t)
  const y=start+(119-start)*sin(t*1.57),[x,,z]=shape(y,b)
- const puff=(1+extra*3+(big?5:10)*front*sin(Math.PI*t)+sin(4*t)*curl*2)*(d===0?1:.82)
+ const puff=(1+extra*3+(andy?4:big?5:10)*front*sin(Math.PI*t)+sin(4*t)*curl*2)*(d===0?1:.82)
  return [(x+sin(b)*puff*(1-t))*.001,(y+puff*t)*.001,(z+cos(b)*puff*(1-t)-t*8)*.001]
- },.012+rand()*.028,(big?.062:.033)*(.45+rand()*1.25))
+ },.012+rand()*.028,(andy?.148:big?.062:.033)*(.45+rand()*1.25))
  }
  if(big){
  egg(head,0,.099,-.101,.044,.036,.048,0x382417)
@@ -159,9 +165,9 @@ function portrait3(parent,big,zema=false){
  }else for(let i=0;i<260;i++){
  const a=rand()*1.85-1.05,dy=rand()*9
  ribbon((t,w,d)=>{
- const b=a+.55*t+w,y=line(a)-dy+43*t-11*sin(4*t),[x,,z]=shape(y,b)
+ const b=a+(andy?.07:.55)*t+w,y=line(a)-dy+43*t-(andy?4:11)*sin(4*t),[x,,z]=shape(y,b)
  return [(x+sin(b)*4)*.001,y*.001,(z+4+5*sin(3*t)+dy*.3)*.001]
- },.026,.018+rand()*.052)
+ },.026,andy?.071+rand()*.112:.018+rand()*.052)
  }
  const hairGeo=new T.BufferGeometry()
  hairGeo.setAttribute('position',new T.Float32BufferAttribute(pos,3));hairGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));hairGeo.setIndex(ix);hairGeo.computeVertexNormals()
