@@ -74,7 +74,7 @@ in vec3 p,n,col;in float k;in vec2 st;
 uniform vec3 eye,look;
 uniform float draw,say,offer,clockSec,low,light,done,focus,t,found;
 uniform sampler2D portrait,contactMap,wallsAO,surfaces,details,faceMap,ghost;
-uniform float classic,bright;
+uniform float bright;
 out vec4 outColor;
 float hash(vec2 v){vec3 a=fract(v.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 v){vec2 b=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(hash(b),hash(b+vec2(1,0)),f.x),mix(hash(b+vec2(0,1)),hash(b+1.),f.x),f.y);}
@@ -218,7 +218,7 @@ void main(){
  float mortar=smoothstep(.469-width,.499+width,max(joint.x,joint.y)+.043*(fines-.5));
  float wear=smoothstep(.44,.8,1.-broad*.54-.46*noise(v*1.05+9.));
  float aggregate=low>.5?grain:mix(noise(v*82.+chips*3.),.5,smoothstep(.005,.017,footprint));
- bool mapped=classic<.5&&(m==5||m==6||m==11||m==10||m==18);
+ bool mapped=(m==5||m==6||m==11||m==10||m==18);
  vec2 region=vec2(0.,1.),coord=v/2.63;
  if(m==5){
  region=vec2(0.);coord=vec2((v.x+3.)/3.+(abs(n.x)>.6?.42:.31),1.-p.y/2.7);
@@ -483,9 +483,9 @@ void main(){
  vec3 N=normalize(n);
  vec3 pic=texture(faceMap,st).rgb;
  float beard=smoothstep(.765,.91,st.y+.29*abs(st.x-.48));
- float side=1.-smoothstep(.24,.68,col.r);
- vec2 cheekUV=vec2(st.x<.47?.222:.723,.59+.38*(st.y-.59));
- vec3 cheek=texture(faceMap,cheekUV).rgb*vec3(.92,.93,.95);
+ float side=1.-smoothstep(.21,.76,col.r);
+ vec2 cheekUV=vec2(mix(.222,.723,smoothstep(.35,.59,st.x)),.59+.38*(st.y-.59));
+ vec3 cheek=(texture(faceMap,cheekUV).rgb*.5+.25*(texture(faceMap,cheekUV+vec2(.018,.014)).rgb+texture(faceMap,cheekUV-vec2(.018,.014)).rgb))*vec3(.92,.93,.95);
  cheek=mix(cheek,vec3(.69,.406,.299),.73*side);
  float speck=mix(noise(st*vec2(123.,159.)),noise(vec2(col.r*29.,col.b*12.)),side);
  vec3 flesh=mix(cheek,vec3(.32,.16,.095)*(.67+.66*speck),beard);
@@ -1140,7 +1140,7 @@ const renderer=new THREE.WebGLRenderer({canvas:c,context:gl,antialias:true})
 renderer.autoClear=false
 const camera=new THREE.Camera(), world=new THREE.Scene(), wrist=new THREE.Scene(),puff=new THREE.Scene()
 const params={}
-for(const key of 'draw offer say aspect t headYaw lift clockSec low light done focus found classic bright'.split(' '))params[key]={value:0}
+for(const key of 'draw offer say aspect t headYaw lift clockSec low light done focus found bright'.split(' '))params[key]={value:0}
 for(const key of ['look','eye','right','up'])params[key]={value:new THREE.Vector3()}
 function mask(bytes,w,h){
  const tex=new THREE.DataTexture(bytes,w,h,THREE.RedFormat)
@@ -1186,6 +1186,10 @@ let mix,muted=false,greeted=false,voiceUntil=0,walked=0,foot=1
 tracks.occupied47='@@occupied47.mp3@@'
 tracks.scream47='@@scream47.mp3@@'
 tracks.song='@@ak47.mp3@@'
+tracks.hinge='@@hinge.mp3@@'
+tracks.shock='@@shock.mp3@@'
+tracks.night='@@night.mp3@@'
+// OPTIONAL_VOICES
 const clips={}
 function bus(target,level){
  const g=ctx.createGain();g.gain.value=level;g.connect(target);return g
@@ -1232,11 +1236,21 @@ function fx(hz,duration,level,lag=0,side=0,pitch=0){
  src.connect(filter);filter.connect(env);env.connect(pan);pan.connect(mix.main);pan.connect(mix.room)
  src.start(t);src.stop(t+duration)
 }
+let actor=-1
+function mouthLevel(){
+ if(!mix?.line||ctx.currentTime>=voiceUntil)return 0
+ const b=mix.line.buffer,data=b.getChannelData(0)
+ const i=Math.max(0,Math.floor((ctx.currentTime-voiceUntil+b.duration)*b.sampleRate))
+ let power=0
+ for(let j=i;j<Math.min(i+1024,data.length);j+=4)power+=data[j]*data[j]
+ return Math.min(1,Math.max(0,Math.sqrt(power/256)*6-.035))
+}
 function speak(key){
  if(!mix||!clips[key])return
  if(mix.line)mix.line.stop()
  const src=ctx.createBufferSource();src.buffer=clips[key];src.connect(mix.voice);src.start();mix.line=src
  voiceUntil=ctx.currentTime+src.buffer.duration
+ actor=/^v[045]$/.test(key)?0:/^v[123]$/.test(key)?1:-1
 }
 function soundFrame(dt,travel){
  if(!mix)return
@@ -1433,9 +1447,8 @@ window.onkeydown=e=>{
  if(mode==='album'&&k==='Tab'){play();return}
  if(mode==='photo'&&k==='KeyE'){found|=1;fx(3150,.25,.063);play();note('Фотографии: 1/1');return}
  if(mode!=='play')return
- if(hq&&['Tab','KeyE','KeyM','KeyT'].includes(k))return
+ if(hq&&['Tab','KeyE'].includes(k))return
  if(k==='KeyM'){muted=!muted;note(muted?'Музыка выключена':'Музыка включена');return}
- if(k==='KeyT'){params.classic.value=1-params.classic.value;note(params.classic.value?'Материалы 0.12':'Материалы 0.26');return}
  if(k==='KeyF'){stats=!stats;frames=0;stamp=last;$('perf').textContent=stats?'FPS …':'';return}
  if(k==='KeyG'){low=!low;note(low?'Экономный режим':'Высокое качество');return}
  keys.add(k)
@@ -1586,33 +1599,45 @@ for(let i=0;i<3;i++){
  egg(room2,-2.074,.44,z,.211,.039,.127,0x272324)
  let ring=mesh(room2,new T.TorusGeometry(.164,.033,10,36),0x99745a,-2.07,.467,z);ring.rotation.x=Math.PI/2;ring.scale.x=1.48
 }
-let spirit=canvas2(360,550)
-function cut(src,path,s,d){
- let img=new Image();img.onload=()=>{spirit.save();spirit.clip(new Path2D(path));spirit.drawImage(img,...s,...d);spirit.restore();phantom.material.map.needsUpdate=true};img.src=src
+const spirit=canvas2(360,550),portraitLayer=canvas2(360,550)
+const phantom=sheet(room2,3.31,1.604,1.334,.49,.747,spirit.canvas,.29)
+phantom.rotation.y=Math.PI
+phantom.material.color.setHex(0x697b87)
+let gaze=null,exposed=false
+const uniform=new Image(),cadetFace=new Image()
+function expose(){
+ if(exposed||!uniform.complete||!cadetFace.complete||!uniform.naturalWidth||!cadetFace.naturalWidth)return
+ exposed=true
+ const c=portraitLayer
+ function layer(path,img,...args){
+ c.save();c.clip(new Path2D(path));c.drawImage(img,...args);c.restore()
+ }
+ layer('M131 207L212 207L235 231L319 255L349 550H0L19 255L113 226Z',uniform,210,98,220,272,0,131,360,451)
+ c.fillStyle='#653f38';c.fill(new Path2D('M139 135L212 152L211 210L179 233L137 207Z'))
+ layer('M111 104Q108 12 196 8Q275 12 244 112L225 148L182 176L151 168L120 136Z',cadetFace,540,400,128,160,91,0,178,218)
+ c.fillStyle='#10101b99'
+ for(let [x,y] of [[167,96],[214,105]]){c.beginPath();c.ellipse(x,y,21,11,.17,0,7);c.fill()}
+ c.globalCompositeOperation='destination-in'
+ let fade=c.createLinearGradient(0,270,0,550);fade.addColorStop(0,'black');fade.addColorStop(1,'transparent');c.fillStyle=fade;c.fillRect(0,0,360,550)
+ gaze=null
 }
-const phantom=sheet(room2,3.31,1.604,1.334,.49,.747,spirit.canvas,.38);phantom.rotation.y=Math.PI;phantom.material.color.setHex(0x899dab)
-cut(pics[5],'M117 171L229 171L252 209L332 239L360 550H0L11 239L110 202Z',[210,98,220,272],[0,107,360,451])
-cut(pics[4],'M109 118Q115 16 195 13Q290 20 253 120L232 165L185 202L147 189L120 158Z',[540,400,128,160],[85,0,202,250])
+uniform.onload=cadetFace.onload=expose;uniform.src=pics[5];cadetFace.src=pics[4]
+function reflection(){
+ const offset=Math.max(-.31,Math.min(.31,(eye[0]-3.31)*.39))
+ phantom.position.x=3.31+offset
+ const shift=Math.round(-offset*21)
+ if(!exposed||shift===gaze||!cadetFace.naturalWidth||!uniform.naturalWidth)return
+ gaze=shift;spirit.clearRect(0,0,360,550);spirit.drawImage(portraitLayer.canvas,0,0)
+ for(let [x,y] of [[167,96],[214,105]]){
+ for(let [dx,dy,w,h,col] of [[0,0,12,4,'#a8a499'],[shift,0,5,5,'#080812'],[shift-1,-1,1.5,1.5,'#cecbbb']]){
+ spirit.fillStyle=col;spirit.beginPath();spirit.ellipse(x+dx,y+dy,w,h,.17,0,7);spirit.fill()
+ }}
+ phantom.material.map.needsUpdate=true
+}
 for(let x of [2.77,3.65])waters.push(rod(room2,[x,.743,1.108],[x,1.006,1.108],.009,new T.MeshBasicMaterial({color:0xb8deff,transparent:true,opacity:.46})))
 waters.forEach(o=>o.visible=false)
 let arm,hskin=0xb07d61
-for(let j of [0,1]){
- let guy=group(room2,j?.79:.003,0,-2.194),suit=j?0x38363d:0x263040
- guy.rotation.y=j?-.21:.2
- let body=rod(guy,[0,.86,0],[0,1.403,-.092],.162,suit,.227);body.scale.z=.66
- egg(guy,0,1.422,-.091,.232,.086,.14,suit)
- rod(guy,[0,1.42,-.084],[0,1.58,-.06],.067,hskin)
- egg(guy,0,1.626,-.055,.111,.145,.119,hskin);egg(guy,0,1.703,-.079,.119,.093,.132,j?0x3e291f:0x231e1a)
- egg(guy,0,1.615,.062,.016,.028,.019,hskin);egg(guy,0,1.563,.046,.026,.004,.006,0x482521)
- for(let d of [-1,1]){
- egg(guy,.042*d,1.643,.055,.014,.005,.005,0x302525)
- rod(guy,[.088*d,.92,0],[.117*d,.49,.16],.098,0x20232b,.084);rod(guy,[.117*d,.49,.16],[.14*d,.085,.23],.087,0x20232b,.071)
- egg(guy,.14*d,.062,.281,.079,.065,.158,0x191818)
- let a=group(guy,.201*d,1.394,-.073)
- if(j&&d===-1)arm=a
- rod(a,[0,0,0],[d*.04,-.29,-.066],.081,suit,.064);rod(a,[d*.04,-.29,-.066],[d*.072,-.48,-.205],.068,suit,.054);egg(a,d*.072,-.514,-.227,.046,.074,.042,hskin)
- }
-}
+// FRIENDS_MODULE
 function card(p,i,x,y,z,w,h,ry,rx){
  let g=group(p,x,y,z);g.rotation.order='YXZ';g.rotation.y=ry;g.rotation.x=rx;g.rotateZ(.09-i*.07)
  let edge=cube(g,0,0,0,w,h,.0015,0x968567),img=sheet(g,0,.002,.001,w*.91,h*.84,pics[i])
@@ -1627,7 +1652,26 @@ function card(p,i,x,y,z,w,h,ry,rx){
 card(room2,0,-2.396,.901,.32,.06,.07,Math.PI/2,-1.57)
 card(room2,1,3.31,1.53,1.31,.074,.086,Math.PI,0)
 card(room2,2,4.608,.49,-3.15,.074,.086,-Math.PI/2,0)
-card(arm,3,-.069,-.574,-.219,.071,.091,0,1.93)
+// Two curved foil faces meet along crimped edges. Keep the print clear of the fingers.
+function packet(){
+ const g=group(grip,.007,-.124,.034);g.rotation.x=-.035;g.rotation.z=-.12
+ const print=new T.TextureLoader().load(pics[3]);print.colorSpace=T.SRGBColorSpace
+ const foil=new T.MeshStandardMaterial({map:print,roughness:.48,metalness:.16,side:T.DoubleSide})
+ for(const side of [-1,1]){
+ const geo=new T.PlaneGeometry(1,1,30,36),{position:p,uv}=geo.attributes
+ for(let i=0;i<p.count;i++){
+ let u=uv.getX(i),v=uv.getY(i),x=u*2-1,y=v*2-1
+ let pinch=Math.max(0,Math.min(1,(1-Math.abs(y))*7,(1-Math.abs(x))*10))
+ let z=pinch*(.002+.012*(1-x*x)*(1-y*y)+.0014*sin(17*x+5*y)*cos(8*y))
+ p.setXYZ(i,x*(.043-.003*(1-y*y)),y*.054,side*z+.0015*sin(7*x+y)+.0006*sin(52*y))
+ uv.setXY(i,.168+.61*u,.105+.817*v)
+ }
+ geo.computeVertexNormals()
+ mesh(g,geo,side>0?foil:new T.MeshStandardMaterial({color:0x848682,roughness:.56,side:T.DoubleSide}),0,0,0)
+ }
+ cards.push({g,img:g.children[0]})
+}
+packet()
 const palms=[],tube=group(handScene,0,0,0)
 handScene.add(new T.HemisphereLight(0xffeed9,0x443336,1.35))
 for(let d of [-1,1]){
@@ -1643,7 +1687,7 @@ const ember=egg(tube,.12,.071,-.21,.027,.005,.027,new T.MeshBasicMaterial({color
 const lines=['Братан, проверь че там в кабинке','Мне кажется, или там в отражении кто-то есть?...','Брр, че-то тут холодно, посмотри батарею','Пацаны, включите свет кто-нибудь, а','Ну че, урок химии прям тут проведём?','Ну всё, пизда ему, ахахах']
 function talk(i){
  let dek=[0,4,5].includes(i)
- note((dek?'Дэк':'Саня')+' — '+lines[i]);until=elapsed+3.8
+ note((dek?'Дэк':'Саня')+' — '+lines[i]);until=elapsed+Math.max(3.8,clips["v"+i]?.duration||0)
  window.speechSynthesis?.cancel()
  if(clips['v'+i])speak('v'+i)
  else if(window.speechSynthesis){
@@ -1652,6 +1696,18 @@ function talk(i){
  }
 }
 function rustle(){fx(1610,.31,.053);fx(2700,.19,.035,.086)}
+const legends=[
+ ['Эти парни еще не знают','запах женских писек...'],
+ ['Раньше для счастья хватало','булочки с пивом...'],
+ ['Кто из них получит пизды','от мамы за запах сигарет?']
+]
+function printHQ(i){
+ return `<rect x="3" y="5" width="211" height="196" fill="#27180e" opacity=".38"/>
+ <rect width="211" height="196" fill="#eee7d6"/>
+ <image href="${pics[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid slice"/>
+ <g text-anchor="middle" font-family="Comic Sans MS, Georgia, serif" font-style="italic" font-size="13.5" fill="#282523">
+ <text x="105" y="165">${legends[i][0]}</text><text x="105" y="182">${legends[i][1]}</text></g>`
+}
 function albumView(){
  rustle()
  let html=book().replace('Tab — закрыть','← → — уровень　 ·　 Tab — закрыть')
@@ -1660,21 +1716,32 @@ function albumView(){
  let footer=html.slice(b)
  html=html.slice(0,a)+'02 / ШТАБ</text><text x="610" y="88">ПРЕДМЕТ</text></g>'
  for(let i=0;i<4;i++){
- let x=[93,305,190,688][i],y=[127,138,341,132][i],w=i===3?245:183,h=i===3?283:150,ok=i===3?item:photos&(1<<i)
- html+='<g transform="translate('+x+' '+y+') rotate('+(i%2?3:-3)+')"><rect width="'+w+'" height="'+h+'" fill="'+(ok?'#e7d9bb':'none')+'" stroke="#735640" stroke-dasharray="6 4"/>'+(ok?'<image href="'+pics[i]+'" x="6" y="6" width="'+(w-12)+'" height="'+(h-12)+'"/>':'<text x="'+w/2+'" y="'+h/2+'" font-size="26" fill="#806542">?</text>')+'</g>'
+ let x=[68,297,182,688][i],y=[129,110,336,132][i],w=i===3?245:211,h=i===3?283:196,ok=i===3?item:photos&(1<<i)
+ let content=ok?(i<3?printHQ(i):'<image href="'+pics[i]+'" width="245" height="283"/>'):
+ '<rect width="'+w+'" height="'+h+'" fill="none" stroke="#735640" stroke-dasharray="6 4"/><text x="'+w/2+'" y="'+h/2+'" text-anchor="middle" font-size="26" fill="#806542">?</text>'
+ html+='<g transform="translate('+x+' '+y+') rotate('+[-4,4,-2,3][i]+' 105 98)">'+content+'</g>'
  }
- html+='<text x="810" y="470" font-size="26" text-anchor="middle">'+(item?'Пакетик с глазом':'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+count()+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(item)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','1–3 — фото　 ·　 ← → — уровень')
+ html+='<text x="810" y="470" font-size="26" text-anchor="middle">'+(item?'Пакетик с глазом':'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+count()+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(item)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
  }
  overlay('album',html)
 }
-function showPic(i,re=false){inspect=i;rustle();overlay(re?'review':'collect','<img src="'+pics[i]+'"><p>Штаб　 /　 '+['Кабинка','Зеркало','Батарея'][i]+'</p><small>E — '+(re?'назад':'добавить в журнал')+'</small>')}
+function showPic(i,re=false){
+ inspect=i;rustle()
+ overlay(re?'review':'collect','<svg style="width:min(88vw,80vh);margin:auto;transform:rotate(-2deg)" viewBox="-4 -4 224 210">'+printHQ(i)+'</svg><small style="margin-top:3vh">'+(re?'← → — фото · E — назад':'E — добавить в журнал')+'</small>')
+}
+function browse(step){
+ for(let n=1;n<=3;n++){
+ let i=(inspect+n*step+3)%3
+ if(photos&(1<<i)){showPic(i,true);return}
+ }
+}
 function handle(k){
  if(mode==='album'){
  if(k==='Tab'){rustle();play();return true}
  if(['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){page=1-page;albumView();return true}
- if(page){let i=Number(k.slice(-1))-1;if(k.startsWith('Digit')&&i>=0&&i<3&&photos&(1<<i))showPic(i,true);return true}
+ if(page){if(k==='KeyE'&&photos){inspect=2;browse(1);return true}let i=Number(k.slice(-1))-1;if(k.startsWith('Digit')&&i>=0&&i<3&&photos&(1<<i))showPic(i,true);return true}
  }
- if(mode==='review'){if(k==='KeyE'||k==='Tab')albumView();return true}
+ if(mode==='review'){if(k==='ArrowRight')browse(1);if(k==='ArrowLeft')browse(-1);if(k==='KeyE'||k==='Tab')albumView();return true}
  if(mode==='collect'){if(k==='KeyE'){photos|=1<<inspect;rustle();play();note('Добавлено в журнал · '+count()+'/3');act=''}return true}
  if(mode!=='play')return false
  if(ending>=0||washing>=0)return true
@@ -1682,15 +1749,22 @@ function handle(k){
  if(!hq||k!=='KeyE')return false
  let i=+act.slice(-1)
  if(act==='mark'){scrawl=true;for(let j=0;j<7;j++)fx(3800,.16,.043,.09*j)}
- if(act.startsWith('door')){opened[i]=!opened[i];fx(650,.42,.12,0,0,548);fx(160,.22,.21,.35)}
- if(act==='mirror'){mirror=1;for(let f of [171,518,541,907])fx(f,1,.145,0,0,f);fx(2200,.9,.16);note('Что-то мне не хорошо... Надо умыться.')}
+ if(act.startsWith('door')){opened[i]=!opened[i];playSample('hinge',.51,false,opened[i]?0:.16)}
+ if(act==='mirror'){mirror=1;playSample('shock',.84);note('Что-то мне не хорошо... Надо умыться.')}
  if(act.startsWith('wash')){washing=elapsed;waters[i].visible=true;for(let j=0;j<19;j++){fx(1870,.42,.076,j*.11);fx(640,.31,.052,j*.11)}}
  if(act.startsWith('pic'))showPic(i)
  if(act==='hint')talk([0,1,2].find(i=>!(photos&(1<<i))))
  if(act==='bag'){item=true;ending=elapsed;rustle();note('Добавлено в журнал · Пакетик с глазом')}
  act='';return true
 }
-let track,second=false,air
+let track,second=false,air,score
+function playSample(name,gain,loop=false,delay=0){
+ if(!mix||!clips[name])return
+ const src=ctx.createBufferSource(),volume=bus(mix.main,gain)
+ src.buffer=clips[name];src.loop=loop;src.connect(volume)
+ if(!loop)volume.connect(bus(mix.room,.55))
+ src.start(ctx.currentTime+delay);return volume
+}
 function hqTick(dt,look){
  if(!air&&mix){
  let hiss=ctx.createBufferSource(),lowpass=ctx.createBiquadFilter();lowpass.frequency.value=290;hiss.buffer=mix.noise;hiss.loop=true;air=bus(mix.main,.041);hiss.connect(lowpass);lowpass.connect(air);hiss.start()
@@ -1701,11 +1775,13 @@ function hqTick(dt,look){
  if(sceneTime>=0&&!track&&clips.song){
  let src=ctx.createBufferSource(),filter=ctx.createBiquadFilter();filter.frequency.value=740;src.buffer=clips.song;src.loop=true;track=bus(mix.main,.001);src.connect(filter);filter.connect(track);track.connect(bus(mix.room,.35));src.start()
  }
+ if(!score&&sceneTime<0)score=playSample('night',0,true)
+ if(score)score.gain.setTargetAtTime(muted||sceneTime>=0?0:.133,ctx.currentTime,.22)
  if(track)track.gain.setTargetAtTime(muted||end>7?0:since<8?.085:.15,ctx.currentTime,.35)
- if(since>4.1&&!second){second=true;talk(4)}
+ if(since>Math.max(4.1,(clips.v3?.duration||0)+.16)&&!second){second=true;talk(4)}
  lit=Math.min(1,Math.max(0,(since-2.85)*2));sky.intensity=.32+lit*.76;warm.intensity=.58+lit*1.9
- arm.rotation.x=-1.93*Math.min(1,Math.max(0,since-6.1))*Math.max(0,1-Math.max(0,end)*2)
- phantom.visible=mirror===1;graffiti.visible=scrawl
+ friendsPose(elapsed,Math.min(1,Math.max(0,since-6.1))*Math.max(0,1-Math.max(0,end)*2))
+ phantom.visible=mirror===1;if(phantom.visible)reflection();graffiti.visible=scrawl
  if(wash>2.65){mirror=2;washing=-1;waters.forEach(o=>o.visible=false)}
  waters.forEach(o=>o.scale.x=.9+.23*sin(elapsed*48))
  act='';let label='',best=99
@@ -1734,6 +1810,7 @@ function hqTick(dt,look){
  if((i===0&&Math.abs(eye[2]-.25)<.52)||(i===3&&eye[0]<1.88)||(i>0&&i<3&&eye[0]>2.22)){
  best=99;aim(i===3?'bag':'pic'+i,i===3?'взять пакетик':'поднять фотографию',...p.toArray(),i===3?.28:.145,i===0?2.12:1.97)
  }
+ if(i===3){img.material.emissive.setHex(act==='bag'?0x222020:0);return}
  border.visible=act==='pic'+i||i===3&&act==='bag';img.material.color.setHex(border.visible?0xffffff:i===3?0xaaaaaa:0x706b66)
  })
  $('prompt').textContent=act&&wash<0&&end<0?'E — '+label:''
@@ -1757,5 +1834,4 @@ function drawExtra(w,h,look){
  renderer.clearDepth();renderer.render(handScene,lens)
 }
 
-$('voices').onchange=async e=>{for(let file of e.target.files){let m=file.name.match(/^([1-6])\.mp3$/i);if(m)tracks['v'+(m[1]-1)]=await new Promise(r=>{let reader=new FileReader();reader.onload=()=>r(reader.result.split(',')[1]);reader.readAsDataURL(file)})}}
 requestAnimationFrame(frame)

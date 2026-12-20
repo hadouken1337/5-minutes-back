@@ -12,10 +12,18 @@ def write(name, data):
 
 (root / "dist").mkdir(exist_ok=True)
 template = read("src/template.html")
-source = read("src/game.js") + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js")
+source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js")
 pattern = r"@@([\w.-]+)@@"
 assets = {name: base64.b64encode((root / "assets" / name).read_bytes()).decode()
           for name in re.findall(pattern, source)}
+voices = []
+for i in range(1, 7):
+    file = root / 'voices' / f'{i}.mp3'
+    if file.exists():
+        key = f'voice{i}.mp3'
+        assets[key] = base64.b64encode(file.read_bytes()).decode()
+        voices.append(f"tracks.v{i-1}='@@{key}@@'")
+source = source.replace('// OPTIONAL_VOICES', '\n'.join(voices))
 js = re.sub(pattern, lambda m: assets[m[1]], source)
 html = template.replace("@@SCRIPT@@", js)
 write("dist/dev.html", html)

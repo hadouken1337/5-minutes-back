@@ -2,12 +2,12 @@ process.chdir(require('path').join(__dirname,'../dist'))
 const param=()=>({value:0,setTargetAtTime(v){this.value=v},cancelScheduledValues:noop,exponentialRampToValueAtTime:noop,linearRampToValueAtTime:noop,setValueAtTime:noop})
 const starts=[]
 const node=()=>({connect:noop,start(){if(this.buffer)starts.push(this.buffer)},stop:noop,gain:param(),frequency:param(),Q:param(),delayTime:param(),pan:param()})
-const AudioContext=class{currentTime=1;sampleRate=48000;createGain=node;createStereoPanner=node;createBiquadFilter=node;createDelay=node;createConvolver=node;createBufferSource=node;createOscillator=node;createBuffer(){return {getChannelData:()=>new Float32Array(82000)}}decodeAudioData(b){assert(b.byteLength>3500);return {then(fn){fn({duration:1});return {catch:noop}}}}}
+const AudioContext=class{currentTime=1;sampleRate=48000;createGain=node;createStereoPanner=node;createBiquadFilter=node;createDelay=node;createConvolver=node;createBufferSource=node;createOscillator=node;createBuffer(){return {getChannelData:()=>new Float32Array(82000)}}decodeAudioData(b){assert(b.byteLength>3500);return {then(fn){fn({duration:1,sampleRate:48000,getChannelData:()=>new Float32Array(48000).fill(.1)});return {catch:noop}}}}}
 const fs=require('fs'),assert=require('assert'),noop=()=>{},els={},window=global,document={getElementById:id=>els[id]??={style:{},getContext:()=>new Proxy({},{get:(o,k)=>()=>true})},exitPointerLock:noop},Image=class{},requestAnimationFrame=noop,innerWidth=800,innerHeight=480,setTimeout=noop
 const THREE={...require('../vendor/three.min.js'),WebGLRenderer:class{render(scene){this.scene=scene} clearDepth(){} setSize(){} clear(){} capabilities={getMaxAnisotropy:()=>1}}}
 const Path2D=class{};document.createElement=()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==="canvas"?{}:noop}),style:{},animate:()=>({})});document.body={append:noop,animate:noop};THREE.TextureLoader.prototype.load=()=>new THREE.Texture();AudioContext.prototype.suspend=noop
 eval(fs.readFileSync("dev.html","utf8").split("<script>")[1].split("</script>")[0]+`
-fs.writeFileSync('atlas',wallMask); assert(world.children[0].geometry.drawRange.count===wristStart);play();window.onkeydown({code:'KeyT'});assert(params.classic.value===1);window.onkeydown({code:'KeyT'});assert(!params.classic.value);
+fs.writeFileSync('atlas',wallMask); assert(world.children[0].geometry.drawRange.count===wristStart);play();window.onkeydown({code:'KeyT'});assert(!params.classic);
 fs.writeFileSync('ao',floorAO)
 fs.writeFileSync('mesh',Buffer.from(new Float32Array(verts.slice(0,wristStart*12)).buffer))
 fs.writeFileSync('hq',Buffer.from(new Float32Array(verts.slice(hqStart*12)).buffer))
@@ -33,12 +33,14 @@ eye.splice(0,3,x,1.58,z);yaw=Math.atan2(X-x,z-Z);pitch=Math.atan2(Y-1.58,Math.hy
 function press(){window.onkeydown({code:'KeyE'})}
 aimAt(3.82,-2.93,4.608,.49,-3.15,'pic2');press()
 aimAt(.4,-1.1,0,1.4,-2.16,'hint');assert(els.msg.textContent.includes('кабинке'))
+for(let i=0;i<6;i++){talk(i);friendsPose(0,0);assert.strictEqual(actor,[0,1,1,1,0,0][i]);assert.strictEqual(mix.line.buffer,clips["v"+i]);pair.forEach(({head},k)=>assert.strictEqual(head.children[0].morphTargetInfluences[0]>0,k===actor))}
+ctx.currentTime+=2;friendsPose(0,0);assert(pair.every(({head})=>head.children[0].morphTargetInfluences[0]===0))
 aimAt(3.32,0,3.31,1.65,1.33,'mirror');aimAt(3.32,0,3.65,.88,1.11,'wash1');step(60)
 aimAt(3.32,0,3.31,1.53,1.31,'pic1');press()
 aimAt(-.1,-.85,-1.13,1.18,-.85,'mark');aimAt(-.1,-.85,-1.13,1.18,-.85,'door1');step(20)
 aimAt(-.1,.25,-1.13,1.18,.25,'door0');step(20);assert(canWalk(-1.3,.25))
 aimAt(-1.4,.25,-2.396,.901,.32,'pic0');press();assert.equal(photos,7)
-page=1;albumView();fs.writeFileSync('j.svg',panel.innerHTML);assert(panel.innerHTML.includes('Фотографии: 3/3'));play()
+page=1;albumView();fs.writeFileSync('j.svg',panel.innerHTML);assert(panel.innerHTML.includes('Фотографии: 3/3'));press();assert(mode==='review'&&inspect===0);handle('ArrowLeft');assert(inspect===2);press();assert(mode==='album');play()
 eye.splice(0,3,.4,1.58,-1.05);step(160)
 aimAt(.4,-1.05,...cards[3].g.getWorldPosition(new THREE.Vector3()).toArray(),'bag');step(200);assert(mode==='end');enterExplore(false);play();step()
 assert(exploration.free(5.25,15.75)&&exploration.free(6.6,4.2)&&exploration.free(20,10.6)&&!exploration.free(14,7))
