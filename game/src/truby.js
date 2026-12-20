@@ -1,9 +1,9 @@
 // North is -Z. Yard surfaces are generated locally.
 function buildTruby(){
- const scene=new T.Scene(),sky=0xb3b9c3,blocks=[],batches=new Map()
+ const scene=new T.Scene(),sky=0x536580,blocks=[],batches=new Map()
  scene.background=new T.Color(sky);scene.fog=new T.FogExp2(sky,.033)
- scene.add(new T.HemisphereLight(0xdce5ff,0x927c69,1.56))
- const sun=new T.DirectionalLight(0xffefd7,1.1);sun.position.set(-5,9,3);scene.add(sun)
+ scene.add(new T.HemisphereLight(0xdce5ff,0x726065,.87))
+ const sun=new T.DirectionalLight(0xb7ceff,.51);sun.position.set(-5,9,3);scene.add(sun)
  let seed=365
  const r=()=>((seed=seed*16807%2147483647)/2147483647)
  const box=new T.BoxGeometry(),pole=new T.CylinderGeometry(1,1,1,12),dummy=new T.Object3D()
@@ -36,13 +36,22 @@ function buildTruby(){
  img.data[k]=l;img.data[k+1]=l*(.88+.12*ice);img.data[k+2]=l*(.75+.32*ice);img.data[k+3]=255
  }
  a.putImageData(img,0,0)
+ for(let i=0;i<200;i++){
+ const j=i%100,side=i<100?1:-1
+ a.save();a.translate(32*(13+(side>0?4.7:-2.2)+Math.sin(j*.19)*.67+(j%2)*.21),32*(77-j*.47))
+ a.rotate(.21*Math.cos(j*.19)+(j%2?-.14:.14))
+ a.fillStyle='#322e3070';a.fillRect(-1,-4,3,5);a.fillRect(-1,2,3,2);a.restore()
+ }
+ for(let i=0;i<70;i++){
+ a.fillStyle='#64595433';a.beginPath();a.ellipse(585+32*Math.sin(i*17),2100+34*Math.cos(i*13),5,24,i,0,7);a.fill()
+ }
  for(let i=0;i<22000;i++){
  a.fillStyle=r()<.45?'#453a2d70':'#dddbe14d';a.fillRect(r()*1024,r()*3072,1+r()*3,1+r()*6)
  }
  })
  // Continue snow beyond all playable edges. Keep the same texel density.
  ground.repeat.set(7,3)
- mesh(scene,new T.PlaneGeometry(224,288),new T.MeshBasicMaterial({map:ground,color:0xccccdb}),3,0,-6).rotation.x=-Math.PI/2
+ mesh(scene,new T.PlaneGeometry(224,288),new T.MeshBasicMaterial({map:ground,color:0x8292ae}),3,0,-6).rotation.x=-Math.PI/2
  function weather(kind){
  return canvas(768,768,a=>{
  const img=a.createImageData(768,768)
@@ -64,6 +73,15 @@ function buildTruby(){
  img.data[i]=tone*red;img.data[i+1]=tone;img.data[i+2]=tone*blue;img.data[i+3]=255
  }
  a.putImageData(img,0,0)
+ for(let i=0;i<200;i++){
+ const j=i%100,side=i<100?1:-1
+ a.save();a.translate(32*(13+(side>0?4.7:-2.2)+Math.sin(j*.19)*.67+(j%2)*.21),32*(77-j*.47))
+ a.rotate(.21*Math.cos(j*.19)+(j%2?-.14:.14))
+ a.fillStyle='#322e3070';a.fillRect(-1,-4,3,5);a.fillRect(-1,2,3,2);a.restore()
+ }
+ for(let i=0;i<70;i++){
+ a.fillStyle='#64595433';a.beginPath();a.ellipse(585+32*Math.sin(i*17),2100+34*Math.cos(i*13),5,24,i,0,7);a.fill()
+ }
  if(kind==='cement')for(let j=0;j<13;j++){
  let x=r()*768,y=r()*650;a.strokeStyle='#302d294d';a.beginPath();a.moveTo(x,y)
  for(let k=0;k<16;k++){x+=r()*13-7;y+=r()*9;a.lineTo(x,y)}
@@ -199,7 +217,7 @@ function buildTruby(){
  for(let i=0;i<110000;i++){a.fillStyle='#271f192b';a.fillRect(r()*1536,r()*768,2,2)}
  })
  facade.repeat.x=count/10
- const finish=new T.MeshBasicMaterial({map:facade})
+ const finish=new T.MeshBasicMaterial({color:0x8997af,map:facade})
  function section(left,right,bottom,top){
  const geo=new T.PlaneGeometry(right-left,top-bottom),uv=geo.attributes.uv
  for(let i=0;i<4;i++)uv.setXY(i,.5+(uv.getX(i)?right:left)/(count*3),((uv.getY(i)?top:bottom)-.1)/15)
@@ -322,7 +340,7 @@ function buildTruby(){
  list.forEach(([m,c],i)=>{instance.setMatrixAt(i,m);instance.setColorAt(i,c)})
  scene.add(instance)
  }
- function free(x,z){
+ function groundFree(x,z){
  return z> -27&&z<29.4&&x> -8.16&&x<11.62&&!blocks.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)
  }
  function tick(){
@@ -331,5 +349,7 @@ function buildTruby(){
  const t=Math.min(1,Math.max(0,north,south,edge))
  scene.fog.density=.038+.21*t*t
  }
- return {scene,free,tick}
+ if(typeof winterYard==='undefined')return {scene,free:groundFree,tick}
+ const playYard=winterYard(scene,groundFree,canvas,r)
+ return {scene,...playYard,tick(dt){tick();playYard.update(dt)}}
 }

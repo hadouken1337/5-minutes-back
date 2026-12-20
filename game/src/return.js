@@ -20,6 +20,7 @@ function homeTick(){
  else if(reply===2&&ctx.currentTime>=voiceUntil-(clips.returnSan?.duration||7)+3.27)
  $('msg').textContent='Саня — Кстати, говорят, Зёма вернулся, спроси у Пепоса.'
  }
+ if(rounds>=2){$('prompt').textContent='';friendsPose(elapsed,0);return}
  if(conversation<0){
  say=reply===0?mouthLevel():0
  $('prompt').textContent=reply===-1&&focus>=4?'E — поговорить':reply===3&&focus===4?'E — поговорить с Пепом':''
@@ -131,6 +132,7 @@ function backHome(){
  lamp=greeted=true;light=done=1;found=3;smoked=false;watchStart=null
  conversation=-1;offer=focus=say=until=0;actor=-1;act=''
  $('msg').textContent=$('prompt').textContent=''
+ if(rounds>1&&home.children.length)return
  world.children[0].geometry.setDrawRange(0,frameBegin)
  batch(world,frameEnd,wristStart-frameEnd)
  furnish()
