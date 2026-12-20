@@ -780,9 +780,9 @@ for(let i=0;i<16;i++){
 }
 const deckStart=verts.length
 // Tuck case: printed lid, folded lip and visible edge of cards
-box(2.59,1.818,-1.92,.124,.026,.086,'6d2921',3)
-box(2.59,1.818,-1.92,.125,.019,.082,'cfba97',3)
-box(2.59,1.818,-1.92,.119,.024,.087,'782c26',3)
+box(2.68,1.16,-1.92,.124,.026,.086,'6d2921',3)
+box(2.68,1.16,-1.92,.125,.019,.082,'cfba97',3)
+box(2.68,1.16,-1.92,.119,.024,.087,'782c26',3)
 box(2.737,1.16,-1.92,.01,.026,.087,'672820',3)
 quad([2.618,1.1733,-1.963],[2.618,1.1733,-1.877],[2.742,1.1733,-1.877],[2.742,1.1733,-1.963],'ffffff',3)
 // Move the entire assembly before baking shadows. Stand the pack on its edge facing the room.
