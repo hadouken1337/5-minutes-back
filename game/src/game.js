@@ -1301,7 +1301,7 @@ function soundFrame(dt,travel){
 function note(s){$('msg').textContent=s;until=elapsed+3.4}
 function overlay(m,html){keys.clear();mode=m;panel.innerHTML=html;panel.style.display='grid';$('hud').hidden=true}
 function play(){mode='play';panel.style.display='none';$('hud').hidden=false}
-function pause(){if(['start','pause','end'].includes(mode))return;ctx?.suspend();overlay('pause','<small>ПАУЗА</small><h1>'+ (exploration?exploration.title:hq?'Штаб':'Подвал') +'</h1>Нажми, чтобы продолжить')}
+function pause(){if(['start','pause','end'].includes(mode))return;exploration?.pause?.();ctx?.suspend();overlay('pause','<small>ПАУЗА</small><h1>'+ (exploration?exploration.title:hq?'Штаб':'Подвал') +'</h1>Нажми, чтобы продолжить')}
 function polaroid(){
  return `<rect x="7" y="10" width="370" height="424" fill="#24150b" opacity=".34"/>
  <path d="M0 0H370V424H0Z" fill="#cfc4aa" stroke="#cfc3ac"/>
@@ -1399,7 +1399,7 @@ function enterExplore(flat,pipes=false){
  const cam=new T.PerspectiveCamera(69,1,.04,pipes?110:48)
  let on=false,level=0
  exploration={
-  pipes,ownAmbience:flat||pipes,title:pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
+  pipes,pause:area.pause,resume:area.resume,locked:area.locked,ownAmbience:flat||pipes,title:pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
   key(k){
    if(flat&&k==='KeyM'){area.toggleAmbience();return true}
    if(pipes){if(k==='KeyE')area.use();return k==='KeyE'||k==='KeyL'}
@@ -1425,11 +1425,11 @@ panel.onclick=e=>{
  if(mode==='end'){if(panel.textContent.includes('Сначала'))location.reload();return}
  if(!['pause','start'].includes(mode))return
  if(mode==='start'){$('fade').style.transition='none';$('fade').style.opacity=1;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('fade').style.transition='';$('fade').style.opacity=0}))}
- audio();play();c.requestPointerLock()?.catch(pause)
+ audio();exploration?.resume?.();play();c.requestPointerLock()?.catch(pause)
 }
 document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
 window.onblur=pause
-document.onmousemove=e=>{if(mode==='play'&&document.pointerLockElement){yaw+=e.movementX*.0022;pitch=Math.max(-1.51,Math.min(1.51,pitch-e.movementY*.0022))}}
+document.onmousemove=e=>{if(mode==='play'&&!exploration?.locked?.()&&document.pointerLockElement){yaw+=e.movementX*.0022;pitch=Math.max(-1.51,Math.min(1.51,pitch-e.movementY*.0022))}}
 let smoked=false,watchStart=null
 const firstTime=23*3600+40*60
 function finish(){
@@ -1459,6 +1459,7 @@ window.onkeydown=e=>{
  let k=e.code
  if(k==='Tab')e.preventDefault()
  if(e.repeat)return
+ if(mode==='play'&&exploration?.locked?.()&&k!=='Escape'&&k!=='KeyE')return
  if(exploration?.pipes ? (mode==='play'&&k!=='Tab'?exploration.key(k):handle(k)) : exploration ? mode==='play'&&exploration.key(k) : handle(k))return
  if(k==='Escape'){pause();document.exitPointerLock();return}
  if(mode==='album'&&k==='KeyE'&&(found&1)){view(false,true);return}
