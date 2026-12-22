@@ -114,21 +114,27 @@ function checklist(){
  }
  if(list!==previousList){el.innerHTML=list;previousList=list}
 }
-// Portrait projected onto a curved patch of the head.
+// Level the eyes and blend the portrait into the opaque head albedo.
 function portrait(){
  const im=new Image()
  im.onload=()=>{
  const map=texture((c,w,h)=>{
- c.beginPath();c.ellipse(w/2,h/2,w*.49,h*.49,0,0,2*PI);c.clip();c.drawImage(im,0,0,w,h)
- },256,320)
- const m=new T.MeshLambertMaterial({map,transparent:true,alphaTest:.3})
- const geo=new T.PlaneGeometry(1,1,16,16),pos=geo.attributes.position
- for(let i=0;i<pos.count;i++)pos.setZ(i,.14*Math.sqrt(Math.max(0,1-3.72*(pos.getX(i)**2+pos.getY(i)**2))))
- geo.computeVertexNormals()
- for(let g of [...clones,reflection]){
- for(let o of g.children)if(o.position.z>.09&&o.position.y>1.55)o.visible=false
- mesh(geo,m,0,1.646,.008,.252,.316,1,g)
- }
+ c.save()
+ c.translate(256,239)
+ c.scale(1.93,1.58)
+ c.rotate(.194)
+ c.drawImage(im,-496,-172)
+ c.restore()
+ c.globalCompositeOperation='destination-in'
+ c.save();c.translate(247,248);c.scale(.79,1.19)
+ const grad=c.createRadialGradient(0,0,0,0,0,194)
+ grad.addColorStop(0,'white');grad.addColorStop(.61,'white')
+ grad.addColorStop(.81,'#ffffff62');grad.addColorStop(1,'#ffffff00')
+ c.fillStyle=grad;c.fillRect(-256,-256,512,512);c.restore()
+ c.globalCompositeOperation='destination-over'
+ c.fillStyle='#b6837b';c.fillRect(0,0,w,h)
+ },512,512)
+ nagSkin.map=map;nagSkin.color.set(0xffffff);nagSkin.needsUpdate=true
  }
  im.src=filesNab.нагец
  const ribbon=new Image()

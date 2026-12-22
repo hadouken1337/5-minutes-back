@@ -41,7 +41,7 @@ function locked(){return ['load','wave','applause','return'].includes(mode)}
 const visitors=new T.Group();scene.add(visitors)
 const clones=[]
 for(let i=0;i<30;i++){
- let g=pupil(i===0);visitors.add(g);clones.push(g)
+ let g=pupil(i===0,"nag");visitors.add(g);clones.push(g)
  g.position.set(-142+i%6*1.52,2,-2-Math.floor(i/6)*1.31)
  g.rotation.y=range(-2,2)
 }
@@ -63,12 +63,13 @@ for(let i=0;i<12;i++){
 const wave=box(0x36738c,-144,0,58,98,8,2,seabed)
 const oldWater=water.geometry
 function swim(){
- change('swim');day(true);$('sub').textContent='';visitors.visible=seabed.visible=true;place(-144,3)
+ const pressed=keys
+ change('swim');day(true);$('sub').textContent='';visitors.visible=seabed.visible=true;place(-144,3);keys=pressed;seat=''
  water.geometry=new T.PlaneGeometry(1500,710);water.position.z=361
  for(let [i,g] of clones.entries()){
  g.visible=i>0&&i<11;g.position.set(-151+i*1.37,2,-.8);g.rotation.y=0
  }
- goal('Великий заплыв　·　Догони воду');say('— НАГЕЦ! НАГЕЦ! НАГЕЦ!', 'sub',5)
+ goal('Великий заплыв　·　Догони воду　·　W — вперёд');say('— НАГЕЦ! НАГЕЦ! НАГЕЦ!', 'sub',5)
 }
 const school=new T.Group();scene.add(school);school.visible=false
 const aqua=surface('#347b7e',3,2,'tile')
@@ -130,26 +131,27 @@ const fish=Array.from({length:14},(_,i)=>{
 const shoes=[oval(0x16131e,4.46,1.39,-7,.12,.091,.245,school),oval(0x13121d,-4,3.32,-3,.12,.091,.245,school)]
 const teacher=new T.Group();school.add(teacher);teacher.position.set(1,0,11.3);teacher.rotation.y=PI
 {
- const g=teacher,c=0xdfac91
- mesh(new T.CylinderGeometry(.208,.316,.69,14),0x363043,0,.52,0,1,1,.73,g)
- oval(0x784c60,0,1,.07,.326,.39,.244,g).rotation.x=.25
- oval(c,0,1.413,.2,.208,.212,.183,g)
+ const g=teacher,c=0xd4a08b,coat=cloth("#784c60")
+ mesh(new T.CylinderGeometry(.208,.316,.69,14),cloth("#363043"),0,.52,0,1,1,.73,g)
+ oval(coat,0,1,.07,.326,.39,.244,g).rotation.x=.25
+ const face=head(g,"teacher");face.position.set(0,1.414,.2);face.scale.set(1.78,1.57,1.69);face.rotation.x=.095
  oval(0xe4e0d9,0,1.49,.12,.246,.217,.207,g)
  for(let i=0;i<44;i++){
  let a=i*2.4,t=Math.acos(1-(i+.5)/44*1.32)
  oval(0xfaf5e9,.22*Math.sin(t)*Math.cos(a),1.51+.185*Math.cos(t),.11+.18*Math.sin(t)*Math.sin(a),.068,.064,.066,g)
  }
  for(let s of [-1,1]){
- oval(0x201c24,s*.081,1.42,.373,.016,.013,.01,g)
+ pole(0x524a42,s*.022,1.42,.39,0,1.43,.39,.005,g)
  mesh(new T.TorusGeometry(.053,.006,5,15),iron,s*.081,1.42,.389,1,.78,1,g)
- oval(c,s*.116,1.363,.32,.073,.072,.054,g)
- pole(0x784c60,s*.235,1.21,.08,s*.32,.94,.13,.087,g)
- pole(0x784c60,s*.32,.94,.13,s*.23,.89,.41,.068,g)
+
+ oval(coat,s*.235,1.21,.08,.092,.096,.092,g);oval(coat,s*.32,.94,.13,.087,.089,.088,g)
+ pole(coat,s*.235,1.21,.08,s*.32,.94,.13,.087,g)
+ pole(coat,s*.32,.94,.13,s*.23,.89,.41,.068,g)
  oval(c,s*.23,.89,.41,.058,.056,.075,g)
  oval(0x211c24,s*.116,.093,.05,.095,.086,.165,g)
  }
- oval(c,0,1.39,.38,.038,.049,.043,g)
- oval(0x904442,0,1.328,.37,.056,.009,.009,g)
+
+
  pole(0x493326,.23,.9,.42,.3,.01,.51,.025,g)
  pole(0x493326,.13,.88,.42,.32,.88,.42,.033,g)
 }
@@ -195,7 +197,7 @@ function crowd(){
  goal('Бесконечный последний звонок　·　Найди настоящего Нагеца　0/3')
 }
 let looked=false
-const reflection=pupil();reflection.visible=false
+const reflection=pupil(false,"nag");reflection.visible=false
 function applause(){
  change('applause');goal('НАСТОЯЩИЙ НАГЕЦ НАЙДЕН');sound('Все Нагецы аплодируют',5)
  place(-144,5.26,PI,-1.23)
@@ -211,7 +213,7 @@ function returnHome(){
 }
 function roam(dt,inside){
  let f=+!!keys.KeyW-+!!keys.KeyS,r=+!!keys.KeyD-+!!keys.KeyA
- let step=dt*(keys.ShiftLeft?6:3.6)/Math.max(1,Math.hypot(f,r))
+ let step=dt*((keys.ShiftLeft||keys.ShiftRight)?6:3.6)/Math.max(1,Math.hypot(f,r))
  let X=x+step*(r*Math.cos(yaw)-f*Math.sin(yaw)),Z=z-step*(f*Math.cos(yaw)+r*Math.sin(yaw))
  if(inside){
  x=T.MathUtils.clamp(X,-7.4,7.4);z=T.MathUtils.clamp(Z,-12,12)
@@ -224,9 +226,10 @@ function dreamTick(dt){
  let Y=height(x,z)??0
  $('cue').textContent=''
  if(mode==='load'){
- if(stage>1)goal('Ошибка удаления. Восстановление воспоминаний…')
- if(stage>2.6)goal('Теперь вы — Нагец')
- if(stage>4.5)swim()
+ if(stage>3.6)goal('Ошибка удаления. Восстановление воспоминаний…')
+ if(stage>7.5)goal('Теперь вы — Нагец')
+ if(stage>10.9){swim();Y=1.05}
+ else if(stage>7&&stage<=7.5||stage>3.1&&stage<=3.6)goal('')
  }else if(mode==='swim'){
  roam(dt,false);Y=Math.max(0,2.4-z*.45);water.position.z=355+z+3;wave.position.z=z+32
  if(z>=34){change('wave');goal('');sound('Грохот возвращающейся воды')}
@@ -263,8 +266,7 @@ function dreamTick(dt){
 
 // Optional memories and first-person props
 const party=new T.Group();scene.add(party)
-const guest=pupil();guest.position.set(29.6,2,18.55);guest.visible=false
-guest.children.forEach(o=>{if(o.material===mat(0xf5f2eb))o.material=mat(0x282838);if(o.material===mat(0xb90e22)||o.material===mat(0xc71423))o.visible=false})
+const guest=pupil(false,"java");guest.position.set(29.6,2,18.55);guest.visible=false
 let java=false,track=-1,trackStart=0,secret=sign('ЗДЕСЬ БЫЛ ДЖАВА',31,2.25,21.86,1.34,.23,'#111111','transparent',PI,true)
 secret.visible=false
 mesh(tube,0xaaa79c,31,2.68,20,.172,.016,.172,party)
