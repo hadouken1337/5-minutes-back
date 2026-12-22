@@ -242,7 +242,40 @@ pole(iron,-144.92,2.98,1.2,-144.92,2.98,.3,.045)
 pole(iron,-144.92,2.98,.3,-144.92,2.65,.3,.045)
 rock(0x878078,-141,.72,4.5,1.6,1.01,1.35)
 const marker=box(0x121314,2,2.64,18.126,.24,.048,.05,scene)
-const coin=mesh(tube,0xceb985,11,2.635,18,.046,.012,.046,scene)
+// To the right of the rug when facing the lake.
+function makeCoin(parent){
+ const g=new T.Group();parent.add(g)
+ mesh(new T.CylinderGeometry(.049,.049,.009,32),'!#e1ae50',0,0,0,1,1,1,g)
+ const rim=mesh(new T.TorusGeometry(.044,.002,5,32),'!#ffef9a',0,.005,0,1,1,1,g)
+ rim.rotation.x=PI/2
+ const face=sign('5',0,.006,0,.052,.065,'#935820','transparent')
+ face.rotation.x=-PI/2;g.add(face)
+ return g
+}
+const coin=makeCoin(scene)
+coin.position.set(29.58,2.012,20.06)
+const glint=glow(29.58,2.055,20.06,0xffd57a,.45,.69)
+let flight=null
+function flipCoin(){
+ if((z<18.35||x< -6.8)&&!(x< -63&&z>=0)||Math.cos(yaw)>-.55)return say('Подойди к внешним перилам и повернись к озеру.')
+ held='';pitch=Math.max(pitch,-.24);thrown=time;tossed=true;done.add('загадать желание')
+ palmCoin.getWorldPosition(coin.position)
+ flight={start:time,from:coin.position.clone(),to:V(x-8*Math.sin(yaw),.02,z-8*Math.cos(yaw))}
+ coin.visible=true;audioHit('монетка');say('Было бы неплохо ещё разок всем собраться.')
+}
+function moveCoin(){
+ glint.visible=!tossed&&held!=='coin'
+ glint.material.opacity=.52+.19*Math.sin(3*time)
+ if(!flight)return
+ const t=Math.min(1,(time-flight.start)/1.12)
+ coin.position.lerpVectors(flight.from,flight.to,t)
+ coin.position.y+=9*t*(1-t)
+ coin.rotation.x=t*PI*9
+ if(t===1){
+ ripple(flight.to.x,flight.to.z);sound('Всплеск',1.2)
+ coin.visible=false;flight=null
+ }
+}
 const phone=box(0x141619,-11.78,3.073,.1,.13,.06,.24)
 const screen=box('!#94dfff',-11.78,3.106,.1,.114,.008,.21,scene)
 for(let i=0;i<5;i++)rock(pick(stone),20+rand(),2.047,21.5,.108,.056,.091)
@@ -400,11 +433,48 @@ function sculpt(v,a,b){
  v[3]=b>0?.5+4.25*x:a<0?.02:.98
  v[4]=.5+3.65*y
 }
+// Comb the crown towards the part, with shorter darker strands at the temples.
+function makeHair(){
+ const map=texture((c,w,h)=>{
+ const shade=c.createLinearGradient(0,0,0,h)
+ shade.addColorStop(0,'#614637');shade.addColorStop(.51,'#735340');shade.addColorStop(1,'#36261f')
+ c.fillStyle=shade;c.fillRect(0,0,w,h)
+ let seedHair=791
+ function r(){seedHair=seedHair*16807%2147483647;return seedHair/2147483647}
+ for(let i=0;i<650;i++){
+ const x=w*r(),f=Math.max(0,Math.cos(2*PI*x/w-PI)),y=h*(.98+r()*.14)
+ const bend=(x<w*.61?1:-.42)*f*135+14*Math.sin(x*.042)
+ const length=h*(.58+r()*.54),luma=42+r()*86
+ for(let j=0;j<10;j++){
+ const u=x+r()*19,d=bend+r()*12
+ c.strokeStyle='rgba('+luma+','+luma*.75+','+luma*.54+','+(.17+r()*.48)+')'
+ c.lineWidth=.48+r()*1.34
+ c.beginPath();c.moveTo(u,y)
+ c.bezierCurveTo(u-d*.1,y-length*.37,u+d,y-length*.55,u+d*.87,y-length)
+ c.stroke()
+ }
+ }
+ },1024,512)
+ return new T.MeshPhongMaterial({map,specular:0x281e16,shininess:12})
+}
+const nagHair=makeHair()
+function nagSculpt(v,a,b){
+ sculpt(v,a,b)
+ const [x,y]=v
+ // Narrow jaw, fuller cheeks and a slightly off-centre chin.
+ const jaw=Math.max(0,Math.min(1,(-y-.04)/.081))
+ v[0]=x*(.96-.13*jaw)+.003*jaw
+ v[1]=y*1.04
+ if(b>0){
+ const cheek=Math.exp(-(((Math.abs(x)-.054)/.03)**2+((y+.032)/.029)**2))
+ v[2]+=b*(.004*cheek+.006*jaw)
+ }
+}
 function head(g,role){
  const nag=role==='nag',older=role==='teacher'
  const skin=nag?nagSkin:older?0xd4a08b:0xc78e73
  const face=new T.Group();g.add(face);face.position.y=1.644
- form('skull',skull,skin,face,sculpt,40)
+ form(nag?'nagSkull':'skull',skull,skin,face,nag?nagSculpt:sculpt,nag?64:40)
  for(const s of [-1,1]){
  oval(nag?0xb6837b:skin,.098*s,-.013,-.009,.017,.031,.018,face)
  oval(0x995f52,.109*s,-.013,-.005,.006,.019,.011,face)
@@ -416,13 +486,23 @@ function head(g,role){
  }
  if(!nag)oval(0x854f49,0,-.065,.104,.029,.003,.003,face)
  if(!older){
- const hair=role==='java'?0x271c19:nag?0x594034:0x372720
- form('cap',[[0,.103,.112,-.009],[.034,.108,.117,-.007],[.073,.106,.113,-.008],[.104,.097,.104,-.009],[.129,.071,.081,-.008],[.147,.025,.038,-.012],[.15,.001,.001,-.012]],hair,face,(v,a,b)=>{
+ const hair=role==='java'?0x271c19:nag?nagHair:0x372720
+ form(nag?'nagCap':'cap',[[0,.103,.112,-.009],[.034,.108,.117,-.007],[.073,.106,.113,-.008],[.104,.097,.104,-.009],[.129,.071,.081,-.008],[.147,.025,.038,-.012],[.15,.001,.001,-.012]],hair,face,(v,a,b)=>{
+ if(nag){
+ const root=Math.max(0,1-v[1]/.11)
+ const part=Math.exp(-(((a-.65)/.21)**2))
+ v[0]=v[0]*.967+.009*(1-root)
+ v[1]+=root*(.076*b-.012*Math.sin(2*a)-.014*part+.002*Math.sin(a*14))
+ const lift=Math.max(0,b)*Math.sin(Math.max(0,v[1])/.16*PI)
+ v[1]+=lift*(.017-.011*part+.003*Math.sin(a*11))
+ v[2]+=lift*.011
+ return
+ }
  v[1]+=(.069*b+.008*Math.sin(a*4)+.004*Math.sin(7*a))*Math.max(0,1-v[1]/.095)
  const crest=Math.max(0,b)*Math.sin(Math.max(0,v[1])/.15*PI)
  v[1]+=crest*(.018+.01*Math.sin(3*a)+.003*Math.cos(13*a))
  v[2]+=crest*(.012+.004*Math.cos(13*a))
- },48)
+ },nag?96:48)
  }
  return face
 }
@@ -494,7 +574,7 @@ let x=29,z=3,yaw=PI,pitch=-.08,time=0,walk=0,active=false,seat='',event=0,outro=
 let keys={},queue=[],until={},lastStep=0
 function say(msg,id='sub',duration=3){voiceCue(msg,id);$(id).textContent=msg;until[id]=time+duration}
 function sound(msg,d=2.6){say('['+msg+']','fx',d)}
-function later(sec,f){queue.push(Object.assign([time+sec,f],{stair:seat==="stairs"&&!!event&&!outro}))}
+function later(sec,f){queue.push([time+sec,f])}
 const actions=[]
 function act(x,y,z,label,fn,ok=()=>true,r=2.5){actions.push({pos:V(x,y,z),label,fn,ok,r})}
 function collect(i){found.add(i);last=time;$('hint').textContent='';if(i!==3)sound('Шорох страниц')}
@@ -539,7 +619,9 @@ act(-19,2.5,0,'обновить надпись',()=>{if(!ink)return say('Нуж�
  drawn=true;graffiti.material.opacity=1;sound('Скрип маркера по бетону');later(2,()=>{sound('Ребята смеются');say('Пиздец... 2016-й.')})},()=>!drawn)
 act(-.4,2.46,8,'открыть дверь',()=>{sound('Звякнула запертая дверь');say('Закрыто... А помните, сколько тут машинок было?', 'sub',4);later(2,()=>sound('За дверью детский смех'))})
 act(-11.78,3.1,.1,'взять телефон',()=>playClip(),()=>true,3.5)
-act(11,2.65,18,'загадать желание',()=>{coin.visible=false;tossed=true;audioHit('монетка');say('Было бы неплохо ещё разок всем собраться.');throwStone(1)},()=>!tossed)
+act(29.58,2.03,20.06,'взять монетку',()=>{
+ coin.visible=glint.visible=false;held='coin';audioHit('монетка',.26)
+},()=>!tossed&&!held,3.2)
 act(20.5,2.1,21.55,'взять камень',()=>{held='stone';sound('Шорох гальки')})
 const pebble=rock(0x776b5a,0,0,0,.075,.034,.067,scene);pebble.visible=false
 const rings=[]
@@ -557,8 +639,11 @@ function finish(){
  later(11.6,()=>say('— Ну да, тоже верно.'))
  later(14.5,()=>sound('Смех стихает. Остаётся шум волн',4))
  later(18,()=>say('Да ведь буквально пять минут назад здесь сидели...', 'sub',4))
- later(22,()=>sound('Затяжка самокрутки'))
- later(25,()=>panel('Возвращение в подвал<br><br>Конец предпросмотра · E — остаться на берегу','end'))
+ }
+function closingReady(){return outro>0&&seat==='stairs'&&time-outro>=22}
+function smokeHere(){
+ if(time-smoke<4.4)return
+ smoke=time;done.add('Курение');sound('Щелчок зажигалки. Затяжка')
 }
 
 function height(X,Z){
@@ -603,7 +688,7 @@ function focus(){
  }
  let label=target?.label
  if(label==='сесть на лестницу'&&found.size===4)label='посидеть ещё немного'
- $('cue').textContent=outro||open!==''?'':seat?('E — встать　 C — покурить'+(seat==='stairs'?'　 F — помочить ноги':'')):held?'E — бросить камень':label?'E — '+label:''
+ $('cue').textContent=open!==''?'':outro?(closingReady()?'E — закончить уровень　 C — покурить':'C — покурить'):seat?('E — встать　 C — покурить'+(seat==='stairs'?'　 F — помочить ноги':'')):held==='coin'?'E — загадать желание и бросить монетку в воду':held?'E — бросить камень':label?'E — '+label:''
 }
 let freeLook=false
 function startLevel(){
@@ -638,17 +723,24 @@ onkeydown=e=>{
  let k=e.code
  if(open!==''){
  if(k==='KeyE'||k==='KeyJ'&&open==='journal'){if(open==='end'){seat='';outro=0;renderer.domElement.style.opacity=1}closePanel()}return}
- if(outro)return
+ if(outro){
+ if(k==='KeyC'&&seat==='stairs')smokeHere()
+ if(k==='KeyE'&&closingReady()){
+ done.add('Финал')
+ panel('Возвращение в подвал<br><br>Конец предпросмотра · E — остаться на берегу','end')
+ }
+ return
+ }
  if(k==='KeyJ'){if(restored){journal();done.add('Журнал')}else say('Надо проверить телефон у начала тропинки.');return}
  if(seat){
- if(k==='KeyC'){smoke=time;done.add('Курение');held=''}if(k==='KeyC')sound('Щелчок зажигалки. Затяжка')
+ if(k==='KeyC')smokeHere()
  if(k==='KeyF'&&seat==='stairs'){done.add('Помочить ноги');wet=!wet;pitch=wet?-.8:-.27;ripple(-144,5.75);sound('Плеск у ног');if(wet)say('Бля, холодная ещё.')}
  }
  if(k!=='KeyE')return
  if(seat){
  if(seat==='wall')z=-1
- if(seat==='stairs'&&event&&time-event<38){event=0;done.delete('Выпускник в воде');for(const a of playing)if(a.nabName==='выпусник'){a.pause();playing.delete(a)}queue=queue.filter(a=>!a.stair)}
  seat='';wet=false;return}
+ if(held==='coin')return flipCoin()
  if(held){if(Math.cos(yaw)>-.24)return say('Повернись к воде.');done.add("Бросить камень");throwStone(1+Math.floor(rand()*5))}
  else target?.fn()
 }
@@ -683,7 +775,7 @@ function update(dt){
  }
  }}
  if(restored&&!met&&x< -13){met=true;sound('Впереди разговор и короткий смех')}
- extra(dt)
+ moveCoin();extra(dt)
  if(pebble.visible){
  let {X,Z,start,n,drift}=pebble.userData,u=time-start
  pebble.position.set(X+drift*(u<.75?u/.75:1+(u-.75)/1.14),u<.75?3.5*(1-u*u/.5625):.41*Math.abs(Math.sin((u-.75)*PI/.38)),Z+(u<.75?u*8:6+(u-.75)*2/.38))
@@ -697,7 +789,6 @@ function update(dt){
  if(!restored&&time-last>60){say("Бля, а там же на ограждении чей-то телефон лежал.","hint",5);last=time}
  if(restored&&time-last>60&&found.size<4&&!seat&&open===''){
  say(['Фото на правых перилах лестницы','Осмотри угол пятиэтажки за лестницей','Посмотри на камнях слева от лестницы',event?'У нижней стойки перил в воде что-то красное':'Присядь на лестнице у воды'][names.findIndex((_,i)=>!found.has(i))],'hint',5);last=time}
- renderer.domElement.style.opacity=outro?Math.max(0,Math.min(1,(25-time+outro)/3)):1
  focus()
 }
 </script><script src="nab/assets.js"></script><script src="nab/story.js"></script><script src="nab/media.js"></script><script>

@@ -359,6 +359,8 @@ oval(skin,0,0,0,.069,.043,.1,hand)
 pole(0x384051,.08,-.13,.34,.01,-.02,.04,.06,hand)
 for(let i=0;i<4;i++)oval(skin,-.044+i*.027,.02,-.067,.017,.024,.054,hand)
 oval(skin,-.06,.04,-.028,.027,.02,.061,hand).rotation.y=-.63
+const palmCoin=makeCoin(hand)
+palmCoin.position.set(-.018,.059,-.05);palmCoin.scale.setScalar(.6);palmCoin.rotation.x=.58
 const inHand=rock(0x75634f,0,.055,-.042,.059,.028,.065,hand)
 const cig=new T.Group();hand.add(cig)
 pole(0xffefd5,-.023,.04,-.07,-.023,.044,-.19,.007,cig)
@@ -402,7 +404,7 @@ function extra(dt){
  if(seat==='stairs')cam.position.y=1.27
  if(seat==='rocks')cam.position.set(-141,2.56,4.5)
  hand.visible=!!held||u<4.4||v<.35||b<2.6
- inHand.visible=!!held;cig.visible=u<4.4&&!held;branch.visible=b<2.6
+ palmCoin.visible=held==='coin';inHand.visible=held==='stone';cig.visible=u<4.4&&!held;branch.visible=b<2.6
  let inhale=cig.visible?Math.sin(PI*Math.min(1,u/3.3))**2:0
  hand.position.set(.235-inhale*.18,-.21+inhale*.156+(v<.35?.19*Math.sin(v*9):0),-.48+.29*inhale-(v<.35?v:0))
  hand.rotation.x=b<2.6?Math.sin(b*1.21)*.51:0

@@ -33,7 +33,8 @@ function voiceCue(msg,id){
  return
  }
  const idx=gg.findIndex(s=>msg.startsWith(s))
- if(idx>=0)sequence('гг'+(1+idx))
+ // The supplied 14.wav duplicates Java's response in 13.wav.
+ if(idx>=0&&idx!==13)sequence('гг'+(1+idx))
  if(msg.startsWith('Джава'))sequence(msg.includes('мужики')?'джава1':'джава2')
  if(msg.startsWith('Еба'))sequence('друзья1')
  if(msg.startsWith('— Пацаны'))sequence('друзья2')
@@ -70,7 +71,7 @@ function mixLevel(){
  levels.фонарь=.08*near(-145,-4,5)
  levels.окно=.16*near(-143,-8,14)
  if(track>=0)levels['колонка'+(track+1)]=.5*near(30,20,16)
- if(outro)levels.финал=.31*Math.min(1,(25-time+outro)/3)
+ if(outro)levels.финал=.31*Math.max(0,Math.min(1,(26-time+outro)/5))
  }else if(['school','exam'].includes(mode)){
  levels.подводой=.25;levels.пузыри=.13
  levels[mode==='exam'?'экзамен':'ад']=.17
@@ -103,7 +104,7 @@ function checklist(){
  el.hidden=!active||!showTasks||open!==''
  if(el.hidden)return
  if(velocity.length()>.1)done.add('Пнуть банку')
- if(outro&&time-outro>=24)done.add('Финал')
+ if(closingReady())done.add('Финал')
  const row=(text,ok=done.has(text))=>'<div class="'+(ok?'done':'')+'">'+(ok?'✓　':'○　')+text+'</div>'
  const night=mode==='night'
  let list='<b>05　/　'+(night?'НАБЕРЕЖНАЯ':'НАГЕЦ')+'</b>'+row('Телефон')
@@ -119,17 +120,30 @@ function portrait(){
  const im=new Image()
  im.onload=()=>{
  const map=texture((c,w,h)=>{
- c.save()
- c.translate(256,239)
- c.scale(1.93,1.58)
- c.rotate(.194)
- c.drawImage(im,-496,-172)
- c.restore()
+ // Sample the original continuously, including across the bridge of the nose.
+ const source=document.createElement('canvas')
+ source.width=im.width;source.height=im.height
+ const ctx=source.getContext('2d')
+ ctx.drawImage(im,0,0)
+ const rgb=ctx.getImageData(0,0,im.width,im.height).data
+ const out=c.createImageData(w,h),co=Math.cos(.177),si=Math.sin(.177)
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+ const u=(i-256)/1.79,v=(j-238)/1.53
+ const x=co*u+si*v,y=co*v-si*u
+ const X=496+9*Math.exp(-(((y-63)/42)**2))+x*(1.015-.12*Math.tanh(x/33))
+ const Y=172+y
+ const ix=Math.floor(X),iy=Math.floor(Y),tx=X-ix,ty=Y-iy
+ if(iy<0||iy>=im.height-1||ix<0||ix>=im.width-1)continue
+ const n=4*(iy*im.width+ix),m=n+4*im.width,d=4*(j*w+i)
+ for(let k=0;k<3;k++)out.data[d+k]=(1-ty)*((1-tx)*rgb[n+k]+tx*rgb[n+k+4])+ty*((1-tx)*rgb[m+k]+tx*rgb[m+k+4])
+ out.data[d+3]=255
+ }
+ c.putImageData(out,0,0)
  c.globalCompositeOperation='destination-in'
- c.save();c.translate(247,248);c.scale(.79,1.19)
+ c.save();c.translate(243,245);c.scale(.82,1.17)
  const grad=c.createRadialGradient(0,0,0,0,0,194)
- grad.addColorStop(0,'white');grad.addColorStop(.61,'white')
- grad.addColorStop(.81,'#ffffff62');grad.addColorStop(1,'#ffffff00')
+ grad.addColorStop(0,'white');grad.addColorStop(.68,'white')
+ grad.addColorStop(.85,'#ffffff84');grad.addColorStop(1,'#ffffff00')
  c.fillStyle=grad;c.fillRect(-256,-256,512,512);c.restore()
  c.globalCompositeOperation='destination-over'
  c.fillStyle='#b6837b';c.fillRect(0,0,w,h)
