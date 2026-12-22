@@ -1,7 +1,7 @@
 'use strict'
 let mode='night',restored=false,movie=null,stage=0,wet=false,smoke=-10,thrown=-2,progress=-12,stride=0
 const clipURL='nab/нагеццц.mp4'
-const photosURL=[] // private demo supplies the three original prints
+const photosURL=[filesNab.photo0,filesNab.photo1,filesNab.photo2]
 function archive(){
  photosURL.forEach((url,i)=>{let im=new Image();im.onload=()=>printPhoto(i,im);im.src=url})
 }
@@ -17,15 +17,16 @@ function playClip(){
  movie.ontimeupdate=()=>{if(!photosURL.length&&frames<3&&movie.currentTime>[7,18,26][frames])printPhoto(frames++,movie)}
  movie.onended=enter
  movie.onerror=()=>{$('status').textContent='Видео недоступно · E — дальше'}
- movie.play().catch(()=>{})
+ movie.play().catch(()=>{if(movie)$('status').textContent='E — продолжить'})
 }
 function enter(){
  if(!movie)return
  movie.pause();movie.onended=movie.onerror=movie.ontimeupdate=null;movie=null;closePanel()
- if(restored){say('Ахахаха, Нагец, бля...');return}
+ say('Ахахаха, Нагец, бля...')
+ if(restored)return
  hand.visible=feet.visible=guest.visible=false;clouds.forEach(o=>o.visible=false);friends.forEach(o=>o.visible=false);if(java)secret.visible=true;fire.intensity=0;pebble.visible=false;twig.visible=true
- mode='load';stage=0;held='';keys={};queue=[];seat='';wet=false
- for(let id of ['cue','sub','fx','hint'])$(id).textContent=''
+ track=-1;mode='load';stage=0;held='';keys={};queue=[];seat='';wet=false
+ for(let id of ['cue','fx','hint'])$(id).textContent=''
  goal('Недостаточно свободной памяти. Освобождаем воспоминания…')
 }
 const sun=scene.children.find(o=>o.isHemisphereLight)
@@ -72,14 +73,43 @@ function swim(){
 const school=new T.Group();scene.add(school);school.visible=false
 const aqua=surface('#347b7e',3,2,'tile')
 function room(c,X,Y,Z,W,H,D){return box(c,X,Y,Z,W,H,D,school)}
-room(aqua,0,-.12,0,16,.22,29);room(0x68969c,0,4.2,0,16,.18,29)
+const paint=surface('#b5caba',5,2),frameWood=surface('#e2dfcf',1,3,'wood')
+const laminate=surface('#905f40',6,10,'wood')
+const floorCtx=laminate.map.image.getContext('2d')
+floorCtx.fillStyle='#351a1266'
+for(let i=0;i<16;i++){
+ floorCtx.fillRect(0,i*32,512,2)
+ floorCtx.fillRect((i%3)*169,i*32,2,32)
+}
+room(laminate,0,-.12,0,16,.22,29);room(0xddd4bd,0,4.08,0,16,.18,29)
 for(let s of [-1,1]){
- room(aqua,s*8,2,0,.2,4,29);room(aqua,0,2,s*14,.2+16,4,.2)
- for(let j=0;j<7;j++){
- let Z=j*3.67-11
- room(0x103850,s*7.85,2.1,Z,.14,2.3,2.53)
- room(cement,s*7.73,2.1,Z,.1,2.3,.085)
- room(cement,s*7.73,2.1,Z,.1,.085,2.6)
+ room(paint,s*8,2,0,.2,4,29);room(paint,0,2,s*14,16,4,.2)
+ room(0x716976,s*7.87,.08,0,.08,.16,28)
+ room(0x716976,0,.08,s*13.85,16,.16,.08)
+ for(let Z of [-8,-2,4,10])room('!#c8edee',s*3,3.95,Z,.29,.07,2.4)
+}
+for(let Z of [1,5.5,10]){
+ room('!#377496',7.86,2.15,Z,.08,2.57,3.24)
+ for(let j of [-1,0,1])room(frameWood,7.77,2.15,Z+j*1.6,.14,2.68,.11)
+ for(let y of [.86,2.87,3.44])room(frameWood,7.77,y,Z,.14,.12,3.28)
+ room(frameWood,7.61,.82,Z,.63,.1,3.56)
+ for(let j=-5;j<=5;j++)room(0x42494e,7.64,2.15,Z+j*.29,.034,2.55,.034)
+ for(let y of [1.32,2.64])room(iron,7.63,y,Z,.045,.045,3.26)
+ for(let j=0;j<20;j++)room(0x907c63,7.695,range(1,3.4),Z+pick([-1.6,0,1.6]),.01,range(.02,.12),.043)
+}
+room(wood,0,2,13.8,10.3,2.72,.12)
+room(0x104735,0,2,13.7,10,2.5,.1)
+room(wood,0,.73,13.51,10.23,.09,.38)
+for(let X of [-3.6,0,3.6])for(let Z of [3,5,7,9]){
+ desk(school,X,0,Z)
+ room(wood,X,.59,Z+.26,1.21,.34,.06)
+ for(let j=0;j<9;j++)room(0xc69c6d,X+range(-.55,.55),.827,Z+range(-.26,.26),range(.03,.16),.004,.008).rotation.y=rand()
+ let u=X+range(-.17,.17),v=Z-.75
+ room(wood,u,.46,v,.46,.05,.45)
+ room(wood,u,.83,v-.21,.47,.21,.045)
+ for(let a of [-1,1])for(let b of [-1,1]){
+ let h=b<0?.91:.45
+ room(iron,u+a*.19,h/2,v+b*.19,.032,h,.032)
  }
 }
 for(let i=0;i<3;i++){
@@ -90,10 +120,7 @@ for(let i=0;i<3;i++){
  oval(0xe1e7d2,-6.1+i*1.6,.47,-10,.41,.45,.61,school)
  for(let j=0;j<4;j++)room(0x458040,-6.2+i*1.6+j*.08,1,-10,.069,range(.6,1.7),.08).rotation.z=range(-.23,.23)
 }
-for(let i=0;i<6;i++)desk(school,i%2?4:-4,0,3+Math.floor(i/2)*2.6)
-desk(school,0,0,3)
-room(0x103e36,0,2,13.8,6,2,.09)
-const schoolLabel=sign('ОГЭ ПО НАГЕЦОВЕДЕНИЮ',0,2.27,13.73,5,.65,'white','transparent',PI)
+const schoolLabel=sign('ОГЭ ПО НАГЕЦОВЕДЕНИЮ',0,2.27,13.63,5,.65,'white','transparent',PI)
 school.add(schoolLabel)
 const bubbles=Array.from({length:96},()=>oval(0x9adde8,range(-7,7),rand()*4,range(-12,12),.028,.04,.028,school))
 const fish=Array.from({length:14},(_,i)=>{
@@ -101,8 +128,31 @@ const fish=Array.from({length:14},(_,i)=>{
  oval(0x8db7bd,0,0,0,.28,.11,.08,g);rock(0x648f99,-.25,0,0,.12,.16,.025,g);return g
 })
 const shoes=[oval(0x16131e,4.46,1.39,-7,.12,.091,.245,school),oval(0x13121d,-4,3.32,-3,.12,.091,.245,school)]
-const teacher=pupil();school.add(teacher);teacher.position.set(1,0,9);teacher.rotation.y=PI
-box(0x253444,0,.75,0,.47,.54,.35,teacher)
+const teacher=new T.Group();school.add(teacher);teacher.position.set(1,0,11.3);teacher.rotation.y=PI
+{
+ const g=teacher,c=0xdfac91
+ mesh(new T.CylinderGeometry(.208,.316,.69,14),0x363043,0,.52,0,1,1,.73,g)
+ oval(0x784c60,0,1,.07,.326,.39,.244,g).rotation.x=.25
+ oval(c,0,1.413,.2,.208,.212,.183,g)
+ oval(0xe4e0d9,0,1.49,.12,.246,.217,.207,g)
+ for(let i=0;i<44;i++){
+ let a=i*2.4,t=Math.acos(1-(i+.5)/44*1.32)
+ oval(0xfaf5e9,.22*Math.sin(t)*Math.cos(a),1.51+.185*Math.cos(t),.11+.18*Math.sin(t)*Math.sin(a),.068,.064,.066,g)
+ }
+ for(let s of [-1,1]){
+ oval(0x201c24,s*.081,1.42,.373,.016,.013,.01,g)
+ mesh(new T.TorusGeometry(.053,.006,5,15),iron,s*.081,1.42,.389,1,.78,1,g)
+ oval(c,s*.116,1.363,.32,.073,.072,.054,g)
+ pole(0x784c60,s*.235,1.21,.08,s*.32,.94,.13,.087,g)
+ pole(0x784c60,s*.32,.94,.13,s*.23,.89,.41,.068,g)
+ oval(c,s*.23,.89,.41,.058,.056,.075,g)
+ oval(0x211c24,s*.116,.093,.05,.095,.086,.165,g)
+ }
+ oval(c,0,1.39,.38,.038,.049,.043,g)
+ oval(0x904442,0,1.328,.37,.056,.009,.009,g)
+ pole(0x493326,.23,.9,.42,.3,.01,.51,.025,g)
+ pole(0x493326,.13,.88,.42,.32,.88,.42,.033,g)
+}
 function flood(){
  change('school');visitors.visible=seabed.visible=false;school.visible=true;water.geometry.dispose();water.geometry=oldWater;water.position.z=0
  school.position.y=-55;place(0,0,0);scene.fog.color.set(0x23627b);scene.fog.density=.086;sun.color.set(0x7ebae1)
@@ -112,7 +162,7 @@ function flood(){
 const quiz=[
  ['Почему вы полезли в воду в школьной форме?','Было жарко','Пацаны попросили','А чё такого?','Не помню'],
  ['Какая глубина у Смолино?','По колено','По пояс','По Нагеца','Зависит от количества выпитого'],
- ['Где ваш пиджак?','Дома','У Гуся','В Смолино','Какой пиджак?'],
+ ['Кто первым полез в воду?','Я','Нагец','Мы одновременно','Надо видео смотреть'],
  ['Кто виноват в произошедшем?','Нагец','Нагец','Нагец','Нагец'],
  ['Какого хуя?']]
 let q=0
@@ -137,10 +187,10 @@ function crowd(){
  if(!i)return
  act(X,Y+1.23,Z,'ты настоящий Нагец?',()=>{
  let n=talked.size
- if(!talked.has(i))talked.add(i)
+ if(!talked.has(i))talked.add(i);audioHit('нагец'+(2+n%6),.96,true)
  say('— '+lines[n%6])
  goal(talked.size>=3?'У спуска к воде кто-то сидит на камне слева…':'Поговори с разными Нагецами　'+talked.size+'/3')
- },()=>true,3.5);actions.at(-1).dream=true
+ },()=>true,3.5);actions[actions.length-1].dream=true
  })
  goal('Бесконечный последний звонок　·　Найди настоящего Нагеца　0/3')
 }
@@ -184,7 +234,7 @@ function dreamTick(dt){
  Y=0;wave.position.z=66-stage*10;water.position.z=wave.position.z+355
  if(stage>3.32){flood();Y=-55}
  }else if(mode==='school'){
- roam(dt,true);Y=-55+.048*Math.sin(stage*3)
+ roam(dt,true);teacher.position.x=1.6+Math.sin(stage*.37)*1.25;teacher.rotation.z=.035*Math.sin(stage*3);teacher.position.y=.024*Math.abs(Math.sin(stage*3));Y=-55+.048*Math.sin(stage*3)
  bubbles.forEach(o=>o.position.y=(o.position.y+dt*.54)%4)
  fish.forEach((o,i)=>{o.position.x=(o.position.x+7+dt*.64)%14-7;o.rotation.z=Math.sin(stage*2+i)*.15})
  shoes[1].position.y=3.24+.17*Math.sin(stage*2)
@@ -217,6 +267,9 @@ const guest=pupil();guest.position.set(29.6,2,18.55);guest.visible=false
 guest.children.forEach(o=>{if(o.material===mat(0xf5f2eb))o.material=mat(0x282838);if(o.material===mat(0xb90e22)||o.material===mat(0xc71423))o.visible=false})
 let java=false,track=-1,trackStart=0,secret=sign('ЗДЕСЬ БЫЛ ДЖАВА',31,2.25,21.86,1.34,.23,'#111111','transparent',PI,true)
 secret.visible=false
+mesh(tube,0xaaa79c,31,2.68,20,.172,.016,.172,party)
+for(let i=-1;i<=1;i++)box(0x362a26,31+i*.041,2.794,20,.036,.032,.056,party)
+pole(0xccc6a4,31.94,2.5,22.17,32,2.36,22.18,.018,party)
 const scars=box(0x262524,31,2.012,20.83,.24,.012,.16,scene)
 box(surface('#663f4f',2,1,'tile'),31,2.009,20,2.1,.015,1.54,party)
 oval(0x327586,31,2.19,20,.14,.21,.14,party)
@@ -239,12 +292,12 @@ act(30.18,2.13,20.36,'JBL · переключить / выключить',()=>{
 act(31,2.62,21.85,'сесть на забор у кальяна',()=>{
  seat='party';x=31;z=21.52;pitch=-.19;yaw=PI
  if(java)return
- yaw=.35
+ later(1.8,()=>{if(seat==='party')yaw=.35})
  java=true;sound('Бульканье кальяна. Шаги со стороны ДК')
  later(2,()=>{guest.visible=true;guest.rotation.y=.41;say('Джава — О, здарова, мужики! Вы чё тут делаете?', 'sub',4)})
  later(6,()=>say('— О, здарова Джава. Да вот, сидим, отдыхаем.', 'sub',4))
- later(10,()=>say('Джава — А у меня, кстати, для вас кое-что есть.', 'sub',4))
- later(14,()=>say('— Да ладно, ты серьёзно?!'))
+ later(10.8,()=>say('Джава — А у меня, кстати, для вас кое-что есть.', 'sub',4))
+ later(14.2,()=>say('— Да ладно, ты серьёзно?!'))
  later(17,()=>{sound('Смех компании');guest.visible=false;secret.visible=true})
 },()=>party.visible,3.2)
 const after=sign('А МЫ ВЕДЬ ДОГОВАРИВАЛИСЬ ЧАЩЕ СОБИРАТЬСЯ.',-34,2.48,-.065,4.2,.43,'#15141c','transparent',PI,true)
@@ -290,9 +343,9 @@ for(let X of [-21.8,-37,-59]){
  b.onpointermove=b.onpointerdown=e=>{
  if(!(e.buttons&1))return
  let X=e.offsetX*920/b.clientWidth,Y=e.offsetY*300/b.clientHeight
- if(e.type==='pointerdown'){ctx.beginPath();ctx.moveTo(X,Y);b.setPointerCapture(e.pointerId)}
+ if(e.type==='pointerdown'){done.add('рисовать маркером');ctx.beginPath();ctx.moveTo(X,Y);b.setPointerCapture(e.pointerId)}
  ctx.lineTo(X,Y);ctx.stroke()}
- document.exitPointerLock()
+ document.exitPointerLock?.()
  })
 }
 // Independent camera-space rig
@@ -329,11 +382,11 @@ function extra(dt){
 
  let u=time-smoke,v=time-thrown,b=time-probe
  markerLight.visible=!ink;phoneLight.visible=screen.visible&&!restored
- party.visible=!found.has(3);after.visible=!party.visible
- if(!party.visible)track=-1
+ party.visible=true;after.visible=found.has(3)
+ if(outro)track=-1
  if(track>=0&&Math.hypot(x-30,z-20)<14&&time-trackStart>9){sound('Из JBL доносится музыка · '+(track+1));trackStart=time}
  for(let p of photos)p.group.visible=p.light.visible=restored&&!found.has(photos.indexOf(p))
- if(!restored&&Math.hypot(x+12,z)<5&&!testsound()&&!met){sound('На стенке вибрирует телефон');met=true}
+ if(!restored&&Math.hypot(x+12,z)<5&&!met){sound('На стенке вибрирует телефон');met=true}
  if(restored&&progress===-12)met=false
  let before=progress
  if(restored&&x< -12)progress=Math.min(progress,x)
@@ -369,12 +422,12 @@ function control(e){
  const k=e.code
  if(open==='draw'){
  if(k==='KeyE'){
- sketch.image.getContext('2d').drawImage($('board'),0,0);sketch.needsUpdate=true;closePanel();sound('Маркер скрипит по бетону');renderer.domElement.requestPointerLock()}
+ sketch.image.getContext('2d').drawImage($('board'),0,0);sketch.needsUpdate=true;closePanel();sound('Маркер скрипит по бетону');startLevel()}
  return true}
  if(open==='video'){if(k==='KeyE')enter();return true}
  if(open==='exam'){
- if(q<4&&/^(Digit|Numpad)[1-4]$/.test(k)){q++;question()}
- else if(q===4&&k==='Enter'){panel('<div class="paper">0 / 100<br>Вы оставлены на второй год.<hr>E — выйти из класса</div>','result')}
+ if(q<4&&/^(Digit|Numpad)[1-4]$/.test(k)){audioHit('ручка');q++;question()}
+ else if(q===4&&k==='Enter'){audioHit('неправильно');audioHit('учительница3',1,true);panel('<div class="paper">0 / 100<br>Вы оставлены на второй год.<hr>E — выйти из класса</div>','result')}
  return true}
  if(open==='result'){if(k==='KeyE'){closePanel();crowd()}return true}
  if(mode!=='night'){if(k==='KeyE'){if(task)task();else if(mode==='crowd'&&target?.dream)target.fn()}return true}

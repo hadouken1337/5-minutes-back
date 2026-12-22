@@ -14,9 +14,11 @@ p{margin:0;background:#07101aa8;padding:6px 12px;border-radius:4px}p:empty{displ
 .paper{background:#e2d4b8;color:#352d27;padding:26px;box-shadow:0 12px 50px #000;transform:rotate(-2deg);font:20px Georgia}
 .paper img{max-height:51vh;max-width:60vw}.phone{background:#12131c;border:5px solid #444;border-radius:28px;padding:48px 12px;width:300px}
 #goal{top:12%;color:#ffe7ab}#modal{max-height:100vh;overflow:auto}.phone video{max-width:100%;height:62vh}.phone{padding:18px 10px}.paper{max-width:76vw;line-height:1.55}.paper input{font:inherit;width:85%}#board{position:static;width:min(80vw,850px);height:auto;cursor:crosshair}#modal:has(#board){cursor:auto}#gate{z-index:8}
-</style>
+#tasks{position:fixed;left:1.2vw;top:2vh;pointer-events:none;color:#ece9df;text-align:left;background:#08121dd1;border-left:2px solid #eec488;padding:1em 1.25em;font:clamp(10px,min(1.12vw,1.77vh),17px)/1.44 Arial;border-radius:4px;max-height:92vh;overflow:hidden}
+#tasks b{color:#efcc93;letter-spacing:.13em;font-size:.86em}#tasks .done{color:#92d8b0}#tasks hr{border:0;border-top:1px solid #ffffff24}
+</style><aside id="tasks" hidden></aside>
 <div id="shade"></div><div id="dot"></div><p id="cue"></p><p id="sub"></p><p id="fx"></p><p id="hint"></p><p id="goal"></p>
-<div id="gate"><small>5 МИНУТ НАЗАД　 /　 05</small><h1>Набережная</h1>Нажми, чтобы начать<br><br>WASD — идти　 E — действие　 J — журнал　 Shift — быстрее　 Esc — пауза</div>
+<div id="gate"><small>5 МИНУТ НАЗАД　 /　 05</small><h1>Набережная</h1>Нажми, чтобы начать · Enter<br><br>WASD — идти　 E — действие　 J — журнал　 Shift — быстрее　 Esc — пауза　 Tab — список</div>
 <div id="modal" hidden></div>
 <script src="vendor/three.min.js"></script><script>
 'use strict'
@@ -99,7 +101,7 @@ function surface(base,rx=1,ry=1,kind=''){
 const asphalt=surface('#69666b',8,7),dirt=surface('#736455',6,4),grass=surface('#465332',6,4),cement=surface('#c6c1af',2,1),plaster=surface('#e4d7ba',5,4),wood=surface('#926b50',1,1,'wood'),brick=surface('#c3a786',7,4,'brick'),tile=surface('#9a9391',1,2,'tile'),iron=0x5d6370
 function sign(words,x,y,z,w,h,ink,bg,angle=0,hand=false){
  const map=texture((c,W,H)=>{c.fillStyle=bg;c.fillRect(0,0,W,H);c.fillStyle=ink;c.font=hand?'italic bold 59px cursive':'bold 74px Arial';c.textAlign='center'
- words.split('|').forEach((line,i)=>{if(hand)[...line].forEach((v,j)=>{c.save();c.translate(W/2+(j-(line.length-1)/2)*Math.min(36,940/line.length),90+i*105+range(-5,5));c.rotate(range(-.1,.1));c.fillText(v,0,0);c.restore()})
+ words.split('|').forEach((line,i)=>{if(hand)[...line].forEach((v,j)=>{c.save();c.translate(W/2+(j-(line.length-1)/2)*Math.min(36,880/line.length),90+i*105+range(-5,5));c.rotate(range(-.1,.1));c.fillText(v,0,0);c.restore()})
  else c.fillText(line,W/2,90+i*110,W-24)})},1024,words.includes('|')?232:128)
  let o=mesh(plane,new T.MeshBasicMaterial({map,transparent:true,side:T.DoubleSide}),x,y,z,w,h,1,scene);o.rotation.y=angle;return o
 }
@@ -301,7 +303,17 @@ for(let X of [41,49])pole(0xf4f3de,X,1,-8,X,3.8,-8,.057)
 for(let i=0;i<42;i++)box(iron,41+i*.19,3.14,-8,.016,1.15,.016)
 for(let i=0;i<8;i++)box(iron,45,2.6+i*.16,-8,8,.014,.014)
 for(let i=0;i<21;i++)rock(0xf5522a,38+i*3,.09,15+Math.sin(i*.44),.21,.23,.21)
-rock(0x356474,39,1.21,4,1.21,.65,2.56)
+// Beached rowboat, raised gunwales and two wooden benches.
+for(let i=-6;i<=6;i++){
+ const w=1.04-.019*i*i
+ box(0x365466,39,1.22,4+i*.35,w*2,.18,.36)
+ for(let s of [-1,1]){
+ box(0x517588,39+s*w,1.44,4+i*.35,.105,.48,.39).rotation.y=-s*i*.095
+ box(0xddd4bd,39+s*w,1.7,4+i*.35,.12,.064,.39).rotation.y=-s*i*.095
+ }
+ if(Math.abs(i)===6)box(0x35546a,39,1.44,4+i*.35,w*2,.5,.1)
+ if(Math.abs(i)===2)box(wood,39,1.58,4+i*.35,w*2,.06,.36)
+}
 for(let i=0;i<54;i++)rock(0x987e61,36+i*2,.24,8+Math.sin(i*.29)*1.6,3,1.14,3.24)
 for(let i=0;i<90;i++){
  let X=-144+pick([-1,1])*range(1.61,4.6),Z=range(.94,6.6)
@@ -365,22 +377,23 @@ for(let [X,Y,Z,W,D] of [[12,1.215,12,51,7],[25,1.215,3,9,24],[-149,2.035,-9,21,8
  let patch=mesh(plane,shadow,X,Y,Z,W,D,1,scene);patch.rotation.x=-PI/2
 }
 const friends=[pupil(),pupil(),pupil()],sitting=pupil(true),ghost=pupil()
-sitting.position.set(-141,.76,4.5)
+sitting.position.set(-142.45,-.08,6.85)
+rock(0x655f59,-142.45,.07,6.85,.58,.74,.62,scene)
 const sash=new T.Group();scene.add(sash)
 const gold=sign('ВЫПУСКНИК 2016',0,0,.53,.98,.14,'#ffd582','#b82335')
 gold.geometry=new T.PlaneGeometry(1,1,36,2);gold.rotation.set(-PI/2,0,PI/2);sash.add(gold)
 const shine=glow(0,0,0,0xffcb96,.76,.35);sash.add(shine);shine.position.set(0,.1,.48)
 for(let o of [...friends,ghost,sitting,sash])o.visible=false
-// Interaction and subtitles. No audio devices or audio files.
+// Interaction and subtitles.
 let x=29,z=3,yaw=PI,pitch=-.08,time=0,walk=0,active=false,seat='',event=0,outro=0,found=new Set(),ink=false,drawn=false,tossed=false,last=0,held='',open='',target,met=false
 let keys={},queue=[],until={},lastStep=0
-function say(msg,id='sub',duration=3){$(id).textContent=msg;until[id]=time+duration}
+function say(msg,id='sub',duration=3){voiceCue(msg,id);$(id).textContent=msg;until[id]=time+duration}
 function sound(msg,d=2.6){say('['+msg+']','fx',d)}
-function later(sec,f){queue.push([time+sec,f])}
+function later(sec,f){queue.push(Object.assign([time+sec,f],{stair:seat==="stairs"&&!!event&&!outro}))}
 const actions=[]
 function act(x,y,z,label,fn,ok=()=>true,r=2.5){actions.push({pos:V(x,y,z),label,fn,ok,r})}
 function collect(i){found.add(i);last=time;$('hint').textContent='';if(i!==3)sound('Шорох страниц')}
-const names=['Последний звонок','После школы','У воды','Выпускник 2016']
+const names=['Когда-то эти парни думали о спонсорстве Thrasher','Ленинский район - ему похуй на закон','Они еще не знали, что ждет их после школы','Выпускник 2016']
 function panel(html,kind){open=kind;$('modal').innerHTML=html;$('modal').hidden=false}
 function closePanel(){if(typeof open==='number')collect(open);open='';$('modal').hidden=true;$('modal').innerHTML=''}
 function journal(){panel('<div class="paper">Набережная · май 2016<br><small style="color:#6f3128">ОГЭ по нагецоведению · 0/100</small><br>'+names.map((n,i)=>found.has(i)?(i===3?'✓ ':'<img style="height:9vh;vertical-align:middle;margin:4px" src="'+photos[i].preview.material.map.image.toDataURL()+'"> ')+n:'· · ·').join('<br>')+'<br><br>Фотографии '+[0,1,2].filter(i=>found.has(i)).length+'/3　 Лента '+Number(found.has(3))+'/1<br><br>J — закрыть</div>','journal')}
@@ -401,7 +414,7 @@ const stoneBase=box(0x625f5a,-140.73,1.62,1.23,.86,.93,.63,scene);stoneBase.rota
 function sit(kind){seat=kind;pitch=-.19;yaw=PI+.43
  if(kind==='rail'){x=15;z=21.62}
  if(kind==='rocks'){x=-141.3;z=.85}
- if(kind==='stairs'){x=-144;z=4.96;yaw=PI;pitch=-.27;if(!restored){say('Кажется, где-то на тропинке вибрировал телефон.');return}if(!event){event=Math.max(.001,time);sound('Под ногами скрипят доски')
+ if(kind==='stairs'){x=-144;z=4.96;yaw=PI;pitch=-.27;if(!restored){say('Бля, а там же на ограждении чей-то телефон лежал.');return}if(!event){done.delete('Выпускник в воде');event=Math.max(.001,time);sound('Под ногами скрипят доски')
  later(11,()=>sound('Резкий всплеск. Сверчки затихают'))
  later(14,()=>sound('Из глубины нарастает низкий гул',16))
  later(31,()=>sound('Тишина',1))
@@ -420,8 +433,8 @@ act(2,2.64,18.126,'взять маркер',()=>{ink=true;marker.visible=false;s
 act(-19,2.5,0,'обновить надпись',()=>{if(!ink)return say('Нужен маркер. Где-то у ДК был один.')
  drawn=true;graffiti.material.opacity=1;sound('Скрип маркера по бетону');later(2,()=>{sound('Ребята смеются');say('Пиздец... 2016-й.')})},()=>!drawn)
 act(-.4,2.46,8,'открыть дверь',()=>{sound('Звякнула запертая дверь');say('Закрыто... А помните, сколько тут машинок было?', 'sub',4);later(2,()=>sound('За дверью детский смех'))})
-act(-11.78,3.1,.1,'взять телефон',playClip,()=>true,3.5)
-act(11,2.65,18,'загадать желание',()=>{coin.visible=false;tossed=true;say('Было бы неплохо ещё разок всем собраться.');throwStone(1)},()=>!tossed)
+act(-11.78,3.1,.1,'взять телефон',()=>playClip(),()=>true,3.5)
+act(11,2.65,18,'загадать желание',()=>{coin.visible=false;tossed=true;audioHit('монетка');say('Было бы неплохо ещё разок всем собраться.');throwStone(1)},()=>!tossed)
 act(20.5,2.1,21.55,'взять камень',()=>{held='stone';sound('Шорох гальки')})
 const pebble=rock(0x776b5a,0,0,0,.075,.034,.067,scene);pebble.visible=false
 const rings=[]
@@ -435,9 +448,9 @@ function finish(){
  outro=time
  sound('Тихая музыка тех лет. Слышны знакомые голоса',5)
  later(4,()=>say('— Пацаны, а мы после школы так же собираться будем?', 'sub',4))
- later(8,()=>say('— Да куда мы денемся-то, бля?'))
- later(11,()=>say('— Ну да, тоже верно.'))
- later(14,()=>sound('Смех стихает. Остаётся шум волн',4))
+ later(8.9,()=>say('— Да куда мы денемся-то, бля?'))
+ later(11.6,()=>say('— Ну да, тоже верно.'))
+ later(14.5,()=>sound('Смех стихает. Остаётся шум волн',4))
  later(18,()=>say('Да ведь буквально пять минут назад здесь сидели...', 'sub',4))
  later(22,()=>sound('Затяжка самокрутки'))
  later(25,()=>panel('Возвращение в подвал<br><br>Конец предпросмотра · E — остаться на берегу','end'))
@@ -469,7 +482,8 @@ function move(dt){
  if(height(X,z)!=null&&Math.abs(height(X,z)-height(x,z))<.32)x=X
  if(height(x,Z)!=null&&Math.abs(height(x,Z)-height(x,z))<.32)z=Z
  walk+=speed
- if(walk-lastStep>1.8){lastStep=walk;if(!testsound())sound('Шаги · '+(z>=1&&x< -11?'дерево':x< -108?Math.abs(x+144)<1?'плитка':'земля':'асфальт'),.93)}
+ if(walk-lastStep>1.8){lastStep=walk;if(z>=1&&x< -143)audioHit('доски',.18)
+ if(!testsound())sound('Шаги · '+(z>=1&&x< -11?'дерево':x< -108?Math.abs(x+144)<1?'плитка':'земля':'асфальт'),.93)}
 }
 function testsound(){return until.fx>time}
 function focus(){
@@ -486,28 +500,45 @@ function focus(){
  if(label==='сесть на лестницу'&&found.size===4)label='посидеть ещё немного'
  $('cue').textContent=outro||open!==''?'':seat?('E — встать　 C — покурить'+(seat==='stairs'?'　 F — помочить ноги':'')):held?'E — бросить камень':label?'E — '+label:''
 }
-$('gate').onclick=()=>renderer.domElement.requestPointerLock()
+let freeLook=false
+function startLevel(){
+ const fallback=()=>{if(!document.pointerLockElement){freeLook=true;document.onpointerlockchange()}}
+ try{const c=renderer.domElement
+ if(!c.requestPointerLock)return fallback()
+ c.requestPointerLock()?.catch(fallback)
+ }catch{fallback()}
+}
+$('gate').onclick=startLevel
+document.onpointerlockerror=()=>{freeLook=true;document.onpointerlockchange()}
 document.onpointerlockchange=()=>{
- active=!!document.pointerLockElement;keys={};$('gate').hidden=active||['draw','answer'].includes(open);if(movie){if(active)movie.play().catch(()=>{});else movie.pause()}
+ if(document.pointerLockElement)freeLook=false
+ active=freeLook||!!document.pointerLockElement;keys={};$('gate').hidden=active||['draw','answer'].includes(open);if(movie){if(active)movie.play().catch(()=>{});else movie.pause()}
+ if(active&&freeLook)say('Обзор мышью в пределах окна · Esc — пауза','hint',4)
  if(active&&!time){say('Бля, сколько же мы тут времени проебали...');sound('Плеск волн. Где-то за ДК проезжает машина')}
 }
 document.onmousemove=e=>{if(active&&open===''&&!locked()){yaw-=e.movementX*.0023;pitch=T.MathUtils.clamp(pitch-e.movementY*.0023,-1.49,1.49)}}
 onkeyup=e=>keys[e.code]=false
 onkeydown=e=>{
+ if(e.code==='Tab'){e.preventDefault();if(!e.repeat)showTasks=!showTasks;return}
+ if(!active&&e.code==='Enter'&&open!=='draw'){startLevel();return}
+ if(freeLook&&e.code==='Escape'&&open!=='draw'){freeLook=false;document.onpointerlockchange();return}
  if((!active&&open!=='draw')||e.repeat)return
  if(control(e))return
  let k=e.code;keys[k]=true
  if(open!==''){
- if(k==='KeyE'||k==='KeyJ'&&open==='journal'){if(open==='end'){seat='';outro=0}closePanel()}return}
+ if(k==='KeyE'||k==='KeyJ'&&open==='journal'){if(open==='end'){seat='';outro=0;renderer.domElement.style.opacity=1}closePanel()}return}
  if(outro)return
- if(k==='KeyJ'){if(restored)journal();else say('Надо проверить телефон у начала тропинки.');return}
+ if(k==='KeyJ'){if(restored){journal();done.add('Журнал')}else say('Надо проверить телефон у начала тропинки.');return}
  if(seat){
- if(k==='KeyC')smoke=time;if(k==='KeyC')sound('Щелчок зажигалки. Затяжка')
- if(k==='KeyF'&&seat==='stairs'){wet=!wet;pitch=-.8;ripple(-144,5.75);sound('Плеск у ног');say('Бля, холодная ещё.')}
+ if(k==='KeyC'){smoke=time;done.add('Курение');held=''}if(k==='KeyC')sound('Щелчок зажигалки. Затяжка')
+ if(k==='KeyF'&&seat==='stairs'){done.add('Помочить ноги');wet=!wet;pitch=wet?-.8:-.27;ripple(-144,5.75);sound('Плеск у ног');if(wet)say('Бля, холодная ещё.')}
  }
  if(k!=='KeyE')return
- if(seat){seat='';wet=false;return}
- if(held){if(Math.cos(yaw)>-.24)return say('Повернись к воде.');throwStone(1+Math.floor(rand()*5))}
+ if(seat){
+ if(seat==='wall')z=-1
+ if(seat==='stairs'&&event&&time-event<38){event=0;done.delete('Выпускник в воде');for(const a of playing)if(a.nabName==='выпусник'){a.pause();playing.delete(a)}queue=queue.filter(a=>!a.stair)}
+ seat='';wet=false;return}
+ if(held){if(Math.cos(yaw)>-.24)return say('Повернись к воде.');done.add("Бросить камень");throwStone(1+Math.floor(rand()*5))}
  else target?.fn()
 }
 function update(dt){
@@ -522,6 +553,7 @@ function update(dt){
  sitting.visible=!!event&&age>3&&age<11
  ghost.visible=!!event&&age>=12&&age<31
  ghost.position.set(-144,-.83+.024*Math.sin(time*3),38-28*Math.min(1,(age-12)/19))
+ if(seat==='stairs'&&event&&age>=11&&age<12&&pitch<-.27)pitch=Math.min(-.27,pitch+dt)
  if(ghost.visible&&Math.floor(time)!==Math.floor(time-dt))ripple(-144,ghost.position.z)
  sash.visible=!!event&&age>=32&&!found.has(3)&&open!==3
  sash.position.set(-144.78,.062+.012*Math.sin(4*time),5.24+Math.max(0,38-age)*.69)
@@ -551,13 +583,13 @@ function update(dt){
  if(a>2.2){scene.remove(o);o.geometry.dispose();o.material.dispose();rings.splice(i,1)}
  }
  if(!seat&&!testsound()&&Math.floor(time/11)!==Math.floor((time-dt)/11))sound(pick(['Плеск волн','Ветер в листве','Сверчки','Вдалеке кричит чайка',x< -120?'Из окна доносится музыка':'Гул дороги за ДК']))
- if(!restored&&time-last>60){say("На стенке у медцентра вибрирует телефон","hint",5);last=time}
+ if(!restored&&time-last>60){say("Бля, а там же на ограждении чей-то телефон лежал.","hint",5);last=time}
  if(restored&&time-last>60&&found.size<4&&!seat&&open===''){
  say(['Фото на правых перилах лестницы','Осмотри угол пятиэтажки за лестницей','Посмотри на камнях слева от лестницы',event?'У нижней стойки перил в воде что-то красное':'Присядь на лестнице у воды'][names.findIndex((_,i)=>!found.has(i))],'hint',5);last=time}
  renderer.domElement.style.opacity=outro?Math.max(0,Math.min(1,(25-time+outro)/3)):1
  focus()
 }
-</script><script src="nab/story.js"></script><script>
+</script><script src="nab/assets.js"></script><script src="nab/story.js"></script><script src="nab/media.js"></script><script>
 function capturePreviews(){
  const poses=[[27,3,16,2,20],[-144,4,-144,5,-12],[-143,3,-141,1,6]]
  for(let [i,{preview}] of photos.entries()){
@@ -573,6 +605,6 @@ function capturePreviews(){
 function render(){renderer.render(scene,cam)}
 let prev=performance.now()
 function frame(now){if(active&&open===''){let dt=Math.min(.09,(now-prev)/1000);if(mode==='night')update(dt);else dreamTick(dt)}
- prev=now;if(active&&open==='')render();requestAnimationFrame(frame)}
+ mixLevel();prev=now;if(active&&open==='')render();requestAnimationFrame(frame)}
 capturePreviews();archive();update(.01);time=0;render();requestAnimationFrame(frame)
 </script></html>
