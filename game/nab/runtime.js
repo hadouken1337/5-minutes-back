@@ -439,6 +439,13 @@ function makeHair(){
  return new T.MeshPhongMaterial({map,specular:0x281e16,shininess:12})
 }
 const nagHair=makeHair()
+const nagPrint=texture((c,w,h)=>{
+ c.fillStyle='#b30f26';c.fillRect(0,0,w,h)
+ c.fillStyle='#edc46f';c.fillRect(0,6,w,2);c.fillRect(0,h-8,w,2)
+ c.font='italic bold 78px Georgia';c.textAlign='center'
+ c.fillText('Выпускник 2016',w/2,90,w-36)
+},768,132)
+const nagRibbon=new T.MeshLambertMaterial({map:nagPrint})
 function nagSculpt(v,a,b){
  sculpt(v,a,b)
  const [x,y]=v
@@ -446,10 +453,6 @@ function nagSculpt(v,a,b){
  const jaw=Math.max(0,Math.min(1,(-y-.04)/.081))
  v[0]=x*(.96-.13*jaw)+.003*jaw
  v[1]=y*1.04
- // Tuck the scalp under the hairline, including the back and temples.
- const scalp=T.MathUtils.smoothstep(y,.062*b-.022,.062*b+.022)
- v[0]*=1-.19*scalp;v[2]*=1-.2*scalp
- if(y>.09)v[1]-=(y-.09)*.37
  if(b>0){
  const cheek=Math.exp(-(((Math.abs(x)-.054)/.03)**2+((y+.032)/.029)**2))
  v[2]+=b*(.004*cheek+.006*jaw)
@@ -461,8 +464,8 @@ function head(g,role){
  const face=new T.Group();g.add(face);face.position.y=1.644
  form(nag?'nagSkull':'skull',skull,skin,face,nag?nagSculpt:sculpt,nag?64:40)
  for(const s of [-1,1]){
- oval(nag?0xb6837b:skin,(nag?.092:.098)*s,-.013,-.009,nag?.006:.017,.031,.018,face)
- oval(0x995f52,(nag?.097:.109)*s,-.013,-.005,nag?.0015:.006,.019,.011,face)
+ oval(nag?0xb6837b:skin,(nag?.094:.098)*s,-.013,-.009,nag?.008:.017,.031,.018,face)
+ oval(0x995f52,(nag?.098:.109)*s,-.013,-.005,nag?.0015:.006,.019,.011,face)
  if(!nag){
  oval(0xeee0ce,s*.04,.008,.088,.019,.006,.005,face)
  oval(0x352826,s*.04,.008,.093,.006,.006,.003,face)
@@ -472,15 +475,25 @@ function head(g,role){
  if(!nag)oval(0x854f49,0,-.065,.104,.029,.003,.003,face)
  if(!older){
  const hair=role==='java'?0x271c19:nag?nagHair:0x372720
- form(nag?'nagCap':'cap',[[0,.103,.112,-.009],[.034,.108,.117,-.007],[.073,.106,.113,-.008],[.104,.097,.104,-.009],[.129,.071,.081,-.008],[.147,.025,.038,-.012],[.15,.001,.001,-.012]],hair,face,(v,a,b)=>{
+ form(nag?'nagCap':'cap',nag?Array.from({length:34},(_,i)=>[i/33,1,1]):[[0,.103,.112,-.009],[.034,.108,.117,-.007],[.073,.106,.113,-.008],[.104,.097,.104,-.009],[.129,.071,.081,-.008],[.147,.025,.038,-.012],[.15,.001,.001,-.012]],hair,face,(v,a,b)=>{
  if(nag){
- const root=Math.max(0,1-v[1]/.11)
- const part=Math.exp(-(((a-.65)/.21)**2))
- v[0]=v[0]*.967+.009*(1-root)
- v[1]+=root*(.076*b-.012*Math.sin(2*a)-.014*part+.002*Math.sin(a*14))
- const lift=Math.max(0,b)*Math.sin(Math.max(0,v[1])/.16*PI)
- v[1]+=lift*(.017-.011*part+.003*Math.sin(a*11))
- v[2]+=lift*.011
+ // Sample the same skull profile as the face. Embed the first ring.
+ const t=v[1],part=Math.exp(-(((a-.67)/.19)**2))
+ const line=.073*b-.009*Math.sin(2*a)-.01*part+.0016*Math.sin(a*14)
+ const y=line+(.136-line)*t
+ let j=1
+ while(j<skull.length-1&&skull[j][0]<y)j++
+ const lo=skull[j-1],hi=skull[j],f=(y-lo[0])/(hi[0]-lo[0])
+ const at=k=>lo[k]+(hi[k]-lo[k])*f
+ v[0]=at(1)*Math.sin(a);v[1]=y;v[2]=at(3)+at(2)*b
+ nagSculpt(v,a,b)
+ const wave=Math.sin(t*PI),front=Math.max(0,b)
+ const pad=t===0?-.003:.005+wave*(.003+.001*Math.sin(17*a)+front*(.008-.006*part))
+ const taper=Math.min(1,(1-t)*12)
+ v[0]=(v[0]+pad*Math.sin(a))*taper+.006*t*t
+ v[2]=-.012+(v[2]+.012+pad*b)*taper
+ v[1]+=.011*t*t+.008*wave*front
+ v[4]=t
  return
  }
  v[1]+=(.069*b+.008*Math.sin(a*4)+.004*Math.sin(7*a))*Math.max(0,1-v[1]/.095)
@@ -532,14 +545,15 @@ function pupil(seated=false,role='student'){
  const tie=cloth('#1c2030')
  form('tie',[[1.116,0,0,.149],[1.147,.033,.008,.141],[1.38,.016,.009,.14],[1.425,.024,.011,.14]],tie,g)
  for(const s of [-1,1]){
- form('ribbon'+s,[[.922,.054,.005],[1.05,.053,.005],[1.2,.054,.005],[1.32,.054,.005],[1.405,.052,.005],[1.454,.05,.005]],cloth('#c71731'),g,(v)=>{
+ form((role==='nag'?'nagRibbon':'ribbon')+s,[[.922,.054,.005],[1.05,.053,.005],[1.2,.054,.005],[1.32,.054,.005],[1.405,.052,.005],[1.454,.05,.005]],role==='nag'&&s===1?nagRibbon:cloth('#c71731'),g,(v)=>{
  const t=(v[1]-.922)/.532
+ if(role==='nag'&&s===1){v[3]=1-t;v[4]=.5-v[0]/.11}
  v[0]+=.152-.304*t
  const radius=.192+.02*Math.sin(t*PI)
  v[2]+=s*(.012+(.129+.012*Math.sin(t*PI))*Math.sqrt(Math.max(.12,1-(v[0]/radius)**2)))
  })
  }
- box(cloth('#bf1328'),.173,.828,.115,.076,.222,.012,g).rotation.z=.12
+ g.userData.tail=box(cloth('#bf1328'),.173,.828,.115,.076,.222,.012,g);g.userData.tail.rotation.z=.12
  }
  return g
 }
@@ -1335,15 +1349,26 @@ function portrait(){
  for(let k=0;k<3;k++)out.data[d+k]=(1-ty)*((1-tx)*rgb[n+k]+tx*rgb[n+k+4])+ty*((1-tx)*rgb[m+k]+tx*rgb[m+k+4])
  out.data[d+3]=255
  }
+ // Remove lighting from the source photo while keeping local facial detail.
+ const pixels=out.data,lum=new Float32Array(w*h),sum=new Float64Array((w+1)*(h+1))
+ for(let y=0;y<h;y++){
+ let row=0
+ for(let x=0;x<w;x++){
+ const i=y*w+x,k=i*4
+ row+=lum[i]=pixels[k+3]?pixels[k]*.3+pixels[k+1]*.59+pixels[k+2]*.11:145
+ sum[(y+1)*(w+1)+x+1]=sum[y*(w+1)+x+1]+row
+ }}
+ const base=[182,131,123],at=(x,y)=>sum[y*(w+1)+x]
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+ const l=Math.max(0,x-29),r=Math.min(w,x+30),u=Math.max(0,y-24),d=Math.min(h,y+25)
+ const avg=(at(r,d)-at(l,d)-at(r,u)+at(l,u))/((r-l)*(d-u))
+ const i=y*w+x,k=i*4
+ const fade=1-T.MathUtils.smoothstep(Math.hypot((x-256)/164,(y-260)/203),.61,1)
+ const detail=(lum[i]-avg)*.88+Math.min(0,avg-144)*.27
+ for(let j=0;j<3;j++)pixels[k+j]=base[j]+fade*(detail+.13*(pixels[k+j]-lum[i]-base[j]+145))
+ pixels[k+3]=255
+ }
  c.putImageData(out,0,0)
- c.globalCompositeOperation='destination-in'
- c.save();c.translate(243,245);c.scale(.82,1.17)
- const grad=c.createRadialGradient(0,0,0,0,0,194)
- grad.addColorStop(0,'white');grad.addColorStop(.68,'white')
- grad.addColorStop(.85,'#ffffff84');grad.addColorStop(1,'#ffffff00')
- c.fillStyle=grad;c.fillRect(-256,-256,512,512);c.restore()
- c.globalCompositeOperation='destination-over'
- c.fillStyle='#b6837b';c.fillRect(0,0,w,h)
  },512,512)
  nagSkin.map=map;nagSkin.color.set(0xffffff);nagSkin.needsUpdate=true
  }
@@ -1493,7 +1518,14 @@ function restoreLakeside(graduate){
  return new T.MeshStandardMaterial({map,color:col,roughness:.94,bumpMap:map,bumpScale:.0018,side:T.DoubleSide})
  }
  const brown=0x47261c,side=midMat('seat',1,1,0x897278),old=midMat('oak',1,1,0xa09379)
- const cover=fabric(nabDetails.seat,2,2),mat=fabric(nabDetails.strip,5,2)
+ const cover=fabric(nabDetails.seat,2,2),mat=fabric(midyFiles.paper,1,1,0xb39472)
+ const weave=canvas2(512,512)
+ weave.fillStyle='#beaa90';weave.fillRect(0,0,512,512)
+ for(let i=0;i<512;i++){
+ weave.fillStyle=i%16===0?'#69574b':i%16===1?'#e1c4a0':'rgba(80,54,30,.085)'
+ weave.fillRect(i,0,1,512);if(i%3===0)weave.fillRect(0,i,512,1)
+ }
+ mat.map=new T.CanvasTexture(weave.canvas);mat.map.colorSpace=T.SRGBColorSpace
  const B=(...a)=>cube(set,...a),C=(...a)=>cushion(set,...a)
  C(0,.226,0,2.39,.33,.92,side)
  for(const s of [-1,1]){
@@ -1504,7 +1536,9 @@ function restoreLakeside(graduate){
  }
  for(let i=-1;i<=1;i++){
  const u=i*.705
- C(u,.44,.078,.707,.14,.784,mat)
+ const pad=C(u,.44,.078,.707,.14,.784,mat)
+ const {position,uv}=pad.geometry.attributes
+ for(let k=0;k<position.count;k++)uv.setXY(k,.5+(position.getX(k)-u)/.707,.5+(position.getZ(k)-.078)/.784)
  C(u,.751,-.317,.724,.792,.326,side)
  C(u,.787,-.219,.564,.671,.235,cover)
  for(const s of [-1,1])egg(set,u+.17*s,.794,-.101,.018,.018,.009,0x56493a)
@@ -1513,21 +1547,44 @@ function restoreLakeside(graduate){
  // Art and two canvas respirators suspended on the green door.
  B(-.29,1.56,-.52,1.13,.584,.036,0x261d18)
  sheet(set,-.29,1.56,-.499,1.1,.56,nabDetails.london)
- sheet(set,.625,1.565,-.473,.298,.396,retroPrint()).rotation.z=.055
+ const poster=sheet(set,.625,1.565,-.473,.298,.396,midyFiles.posters)
+ poster.rotation.z=.055
+ poster.material.map.repeat.set(.328,.977);poster.material.map.offset.set(.67,.01)
+ poster.material.color.setHex(0xdac6ae)
+ for(const x of [.518,.748])cube(set,x,1.75,-.47,.062,.025,.002,0xb4a584).rotation.z=x>.6?-.31:.2
+ const rubber=fabric(midyFiles.paper,3,2,0x928775)
+ const steel=new T.MeshStandardMaterial({color:0x73695b,metalness:.39,roughness:.48})
+ const glass=new T.MeshPhongMaterial({color:0x233434,specular:0x9ea797,shininess:27})
+ const enamel=fabric(midyFiles.paper,2,1,0x59604a)
  for(let i=0;i<2;i++){
  const u=1.45+i*.36,y=1.59-i*.094,m=group(set,u,y,-.379)
  m.rotation.z=i?.09:-.15
- for(let s of [-1,1]){
+ m.rotation.y=i?-.24:.12
+ egg(m,0,.02,0,.119,.162,.09,rubber)
+ egg(m,0,-.074,.039,.078,.099,.085,rubber)
+ egg(m,0,-.02,.089,.036,.068,.04,rubber)
+ for(const s of [-1,1]){
  rod(m,[0,.36,0],[s*.079,.093,0],.011,0x594432)
+ cube(m,s*.079,.123,.009,.038,.024,.044,steel)
+ const lens=group(m,s*.062,.031,.072);lens.rotation.y=.39*s
+ for(const [z,r,material] of [[0,.061,rubber],[.019,.054,steel],[.026,.049,0x302d28],[.03,.045,steel],[.033,.041,glass]]){
+ rod(lens,[0,0,z-.019],[0,0,z],r,material)
  }
- egg(m,0,0,0,.115,.163,.098,0x837864)
- for(let s of [-1,1]){
- rod(m,[s*.064,.032,.063],[s*.066,.035,.114],.052,0x433c33)
- rod(m,[s*.066,.035,.114],[s*.066,.035,.12],.042,0x1b201d)
+ egg(lens,-.013,.018,.034,.016,.003,.001,0x697972).rotation.z=.44
+ rod(m,[s*.085,-.013,.056],[s*.043,-.102,.095],.009,rubber)
  }
- rod(m,[0,-.089,.081],[0,-.173,.096],.046,0x2d3025)
- if(i)rod(m,[0,-.17,.09],[0,-.30,.09],.082,0x454933)
- else for(let j=0;j<29;j++)rod(m,[0,-.165-j*.014,.09],[0,-.18-j*.014,.09],j%2?.026:.033,0x31332c)
+ rod(m,[0,-.089,.091],[0,-.174,.096],.046,steel)
+ rod(m,[0,-.124,.107],[0,-.124,.15],.031,0x262721)
+ for(let j=0;j<4;j++)cube(m,0,-.141+j*.011,.151,.044,.004,.005,steel)
+ if(i){
+ rod(m,[0,-.17,.09],[0,-.30,.09],.082,enamel)
+ for(const v of [.17,.183,.254,.287,.3])rod(m,[0,-v,.09],[0,-v-.006,.09],.085,v===.3?steel:enamel)
+ rod(m,[0,-.305,.09],[0,-.32,.09],.026,0x22241f)
+ }else{
+ const hose=j=>[.047*sin(j*.147),-.165-j*.014,.094-.001*j]
+ for(let j=0;j<29;j++)rod(m,hose(j),hose(j+1),j%2?.026:.033,0x31332c)
+ rod(m,hose(29),hose(31),.033,steel)
+ }
  }
  const cabinet=group(set,1.627,0,.023)
  for(const s of [-1,1])cube(cabinet,s*.344,.372,0,.033,.739,.47,old)
@@ -1543,25 +1600,81 @@ function restoreLakeside(graduate){
  egg(cabinet,.038,.437,.006,.17,.053,.138,0x254334)
  egg(cabinet,.038,.36,.149,.143,.014,.078,0x141519)
  egg(cabinet,.038,.403,.145,.014,.017,.007,0xd39835)
+ const wine=new T.MeshPhongMaterial({color:0x810b2a,specular:0x855f5f,shininess:55})
  const bottle=group(cabinet,.102,.744,.046)
- for(const [y,Y,r,R] of [[.003,.036,.049,.057],[.036,.205,.057,.057],[.205,.288,.057,.021],[.288,.314,.021,.021]])rod(bottle,[0,y,0],[0,Y,0],r,0x6a081e,R)
+ for(const [y,Y,r,R] of [[.003,.036,.049,.057],[.036,.205,.057,.057],[.205,.288,.057,.021],[.288,.314,.021,.021]])rod(bottle,[0,y,0],[0,Y,0],r,wine,R)
  rod(bottle,[0,.314,0],[0,.334,0],.024,0xb08845)
  const label=new T.TextureLoader().load(nabDetails.label);label.colorSpace=T.SRGBColorSpace
  mesh(bottle,new T.CylinderGeometry(.058,.058,.132,32,1,true,-1.23,2.46),new T.MeshStandardMaterial({map:label}),0,.137,0)
  nagSeat=graduate;set.add(graduate)
- graduate.scale.setScalar(.94);graduate.position.set(.713,-.238,.012)
- graduate.userData.legs.forEach(leg=>{leg.children[0].rotation.x=-1.24;leg.children[1].position.set(0,-.135,.391)})
- graduate.userData.arms.forEach((a,i)=>{a.rotation.x=-1.05;a.rotation.z=(i?1:-1)*.12})
+ graduate.scale.setScalar(.94)
+ graduate.rotation.x=-.14
+ graduate.position.set(.713,-.249,.299)
+ const rig=graduate.userData
+ rig.tail.visible=false
+ rig.legs.forEach((leg,i)=>{
+ const sign=i?1:-1
+ leg.rotation.set(.14,sign*.15,0,'XYZ')
+ const [thigh,lower]=leg.children
+ thigh.rotation.x=-1.42
+ lower.position.set(0,-.062,.411)
+ lower.scale.y=1.145
+ lower.rotation.x=-.082
+ })
+ rig.arms.forEach((arm,i)=>{
+ arm.visible=false
+ const shirt=arm.children[0].material,skin=arm.children[1].material
+ const shoulder=[i?.918:.51,1.055,.115]
+ const elbow=i?[1.083,.772,.167]:[.428,.819,.218]
+ const wrist=i?[1.103,.747,.406]:[.557,.716,.413]
+ const palm=i?[1.106,.738,.471]:[.582,.706,.468]
+ rod(set,shoulder,elbow,.078,shirt,.062)
+ egg(set,...shoulder,.078,.073,.078,shirt)
+ egg(set,...elbow,.062,.066,.062,shirt)
+ rod(set,elbow,wrist,.062,shirt,.046)
+ rod(set,new T.Vector3(...wrist).lerp(new T.Vector3(...elbow),.16).toArray(),wrist,.051,shirt,.049)
+ const hand=group(set,...palm)
+ hand.rotation.set(i?.28:.12,i?0:.32,i?-.08:.13)
+ egg(hand,0,0,-.018,.042,.024,.062,skin)
+ for(let j=0;j<4;j++){
+ const x=(j-1.5)*.019,z=.078-.008*Math.abs(j-1.5)
+ rod(hand,[x,0,.012],[x,-.013,.051],.011,skin,.009)
+ rod(hand,[x,-.013,.051],[x,-.028,z],.009,skin,.008)
+ egg(hand,x,-.028,z,.008,.008,.008,skin)
+ }
+ const s=i?-1:1
+ rod(hand,[s*.025,0,-.029],[s*.055,-.018,.024],.016,skin,.012)
+ })
+ const face=rig.head.children[0]
+ face.geometry=face.geometry.clone()
+ const pos=face.geometry.attributes.position,rest=pos.array.slice()
+ rig.expression=(blink,talk)=>{
+ for(let j=0;j<pos.count;j++){
+ const x=Math.abs(rest[j*3]),y=rest[j*3+1]
+ if(rest[j*3+2]<.055)continue
+ const lid=Math.exp(-(((x-.04)/.029)**2+((y-.009)/.022)**2))
+ const jaw=Math.exp(-((x/.046)**2))*T.MathUtils.smoothstep(-y,.057,.082)
+ pos.setY(j,y-blink*lid*(y-.009)-talk*.012*jaw)
+ }
+ pos.needsUpdate=true
+ }
+ for(const x of [.56,.86])egg(set,x,.512,.289,.147,.004,.178,0x47372e)
  const fill=new T.PointLight(0xffcc98,1.75,3.8);fill.position.set(.17,2.13,1.13);set.add(fill)
 }
 function tickNag(){
- const dx=2.39-eye[0],dz=.47-eye[2],dist=Math.hypot(dx,dz)
+ const dx=2.31-eye[0],dz=.47-eye[2],dist=Math.hypot(dx,dz)
  nagNear=dist<2.1&&(dx*sin(yaw)-dz*cos(yaw))>.85*dist
  const head=nagSeat.userData.head
- head.rotation.y=T.MathUtils.clamp(Math.atan2(dz,dx),-.72,.72)
- head.rotation.x=.04+.022*sin(elapsed*1.7)-(nagLine===2||nagLine===6?.09*mouthLevel():0)
+ const talk=nagLine===2||nagLine===6?mouthLevel():0
+ const look=dist<2.35||nagLine>0
+ const turn=look?T.MathUtils.clamp(Math.atan2(-dz,dx),-.84,.84):-.36+.21*sin(elapsed*.62)
+ head.rotation.y+=(turn-head.rotation.y)*.09
+ head.rotation.x+=((look?-.14:.08)+.022*sin(elapsed*1.7)-.06*talk-head.rotation.x)*.09
+ head.rotation.z=.025*sin(elapsed*.93)
+ nagSeat.scale.y=.94+.003*sin(elapsed*2)
+ nagSeat.userData.expression(Math.max(0,1-Math.abs((elapsed+.37*sin(elapsed*.52))%4.17-2)/.115),talk)
  if(nagLine>=0&&elapsed>=nagNext){
- if(nagLine===4||nagLine===6){nagLine=-1;actor=-1;$('msg').textContent=''}
+ if((nagLine===4&&!nagEgg)||nagLine===6){nagLine=-1;actor=-1;$('msg').textContent=''}
  else{
  const i=nagLine++,key='nab'+(i+1),len=clips[key]?.duration||3.4
  speak(key);actor=i===3?-1:-2;note(nagText[i]);until=elapsed+len+.14;nagNext=until+.24
@@ -1576,18 +1689,4 @@ if(typeof location!=='undefined'&&location.hash==='#nab'){
  panel.innerHTML='<small>05　/　5 МИНУТ НАЗАД</small><h1>Набережная</h1>Нажми, чтобы начать<p>WASD — идти　 E — действие　 Tab — журнал　 Esc — пауза</p>'
  window.addEventListener('keydown',e=>{if(e.code==='Enter'&&panel.dataset.shore)panel.click()})
  })
-}
-// Painted vintage beach poster.
-function retroPrint(){
- const poster=document.createElement('canvas');poster.width=240;poster.height=320
- const c=poster.getContext('2d')
- c.fillStyle='#d5af95';c.fillRect(0,0,240,320)
- c.fillStyle='#ba6d54';c.beginPath();c.arc(110,145,98,0,Math.PI*2);c.fill()
- c.fillStyle='#4b7879';c.fillRect(0,225,240,95)
- c.fillStyle='#47252a';c.font='bold 26px Georgia';c.fillText('RIVIERA',16,33)
- const path=(color,points)=>{c.fillStyle=color;c.fill(new Path2D(points))}
- path('#362229','M120 89 Q74 46 132 46 Q166 48 162 89 L185 123 L116 134 Z')
- path('#edb18a','M125 71 Q155 54 151 92 L177 113 L199 188 L186 191 L157 138 L142 166 L161 204 L156 310 L136 310 L129 226 L98 311 L76 311 L96 204 L110 159 L100 121 L54 192 L42 183 L87 104 L124 94 Z')
- path('#881f39','M101 103 L112 101 L131 137 L150 98 L159 103 Q138 164 161 201 L133 222 L96 204 Q122 171 101 103')
- return poster
 }

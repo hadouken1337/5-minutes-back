@@ -435,6 +435,13 @@ function makeHair(){
  return new T.MeshPhongMaterial({map,specular:0x281e16,shininess:12})
 }
 const nagHair=makeHair()
+const nagPrint=texture((c,w,h)=>{
+ c.fillStyle='#b30f26';c.fillRect(0,0,w,h)
+ c.fillStyle='#edc46f';c.fillRect(0,6,w,2);c.fillRect(0,h-8,w,2)
+ c.font='italic bold 78px Georgia';c.textAlign='center'
+ c.fillText('Выпускник 2016',w/2,90,w-36)
+},768,132)
+const nagRibbon=new T.MeshLambertMaterial({map:nagPrint})
 function nagSculpt(v,a,b){
  sculpt(v,a,b)
  const [x,y]=v
@@ -442,10 +449,6 @@ function nagSculpt(v,a,b){
  const jaw=Math.max(0,Math.min(1,(-y-.04)/.081))
  v[0]=x*(.96-.13*jaw)+.003*jaw
  v[1]=y*1.04
- // Tuck the scalp under the hairline, including the back and temples.
- const scalp=T.MathUtils.smoothstep(y,.062*b-.022,.062*b+.022)
- v[0]*=1-.19*scalp;v[2]*=1-.2*scalp
- if(y>.09)v[1]-=(y-.09)*.37
  if(b>0){
  const cheek=Math.exp(-(((Math.abs(x)-.054)/.03)**2+((y+.032)/.029)**2))
  v[2]+=b*(.004*cheek+.006*jaw)
@@ -457,8 +460,8 @@ function head(g,role){
  const face=new T.Group();g.add(face);face.position.y=1.644
  form(nag?'nagSkull':'skull',skull,skin,face,nag?nagSculpt:sculpt,nag?64:40)
  for(const s of [-1,1]){
- oval(nag?0xb6837b:skin,(nag?.092:.098)*s,-.013,-.009,nag?.006:.017,.031,.018,face)
- oval(0x995f52,(nag?.097:.109)*s,-.013,-.005,nag?.0015:.006,.019,.011,face)
+ oval(nag?0xb6837b:skin,(nag?.094:.098)*s,-.013,-.009,nag?.008:.017,.031,.018,face)
+ oval(0x995f52,(nag?.098:.109)*s,-.013,-.005,nag?.0015:.006,.019,.011,face)
  if(!nag){
  oval(0xeee0ce,s*.04,.008,.088,.019,.006,.005,face)
  oval(0x352826,s*.04,.008,.093,.006,.006,.003,face)
@@ -468,15 +471,25 @@ function head(g,role){
  if(!nag)oval(0x854f49,0,-.065,.104,.029,.003,.003,face)
  if(!older){
  const hair=role==='java'?0x271c19:nag?nagHair:0x372720
- form(nag?'nagCap':'cap',[[0,.103,.112,-.009],[.034,.108,.117,-.007],[.073,.106,.113,-.008],[.104,.097,.104,-.009],[.129,.071,.081,-.008],[.147,.025,.038,-.012],[.15,.001,.001,-.012]],hair,face,(v,a,b)=>{
+ form(nag?'nagCap':'cap',nag?Array.from({length:34},(_,i)=>[i/33,1,1]):[[0,.103,.112,-.009],[.034,.108,.117,-.007],[.073,.106,.113,-.008],[.104,.097,.104,-.009],[.129,.071,.081,-.008],[.147,.025,.038,-.012],[.15,.001,.001,-.012]],hair,face,(v,a,b)=>{
  if(nag){
- const root=Math.max(0,1-v[1]/.11)
- const part=Math.exp(-(((a-.65)/.21)**2))
- v[0]=v[0]*.967+.009*(1-root)
- v[1]+=root*(.076*b-.012*Math.sin(2*a)-.014*part+.002*Math.sin(a*14))
- const lift=Math.max(0,b)*Math.sin(Math.max(0,v[1])/.16*PI)
- v[1]+=lift*(.017-.011*part+.003*Math.sin(a*11))
- v[2]+=lift*.011
+ // Sample the same skull profile as the face. Embed the first ring.
+ const t=v[1],part=Math.exp(-(((a-.67)/.19)**2))
+ const line=.073*b-.009*Math.sin(2*a)-.01*part+.0016*Math.sin(a*14)
+ const y=line+(.136-line)*t
+ let j=1
+ while(j<skull.length-1&&skull[j][0]<y)j++
+ const lo=skull[j-1],hi=skull[j],f=(y-lo[0])/(hi[0]-lo[0])
+ const at=k=>lo[k]+(hi[k]-lo[k])*f
+ v[0]=at(1)*Math.sin(a);v[1]=y;v[2]=at(3)+at(2)*b
+ nagSculpt(v,a,b)
+ const wave=Math.sin(t*PI),front=Math.max(0,b)
+ const pad=t===0?-.003:.005+wave*(.003+.001*Math.sin(17*a)+front*(.008-.006*part))
+ const taper=Math.min(1,(1-t)*12)
+ v[0]=(v[0]+pad*Math.sin(a))*taper+.006*t*t
+ v[2]=-.012+(v[2]+.012+pad*b)*taper
+ v[1]+=.011*t*t+.008*wave*front
+ v[4]=t
  return
  }
  v[1]+=(.069*b+.008*Math.sin(a*4)+.004*Math.sin(7*a))*Math.max(0,1-v[1]/.095)
@@ -528,14 +541,15 @@ function pupil(seated=false,role='student'){
  const tie=cloth('#1c2030')
  form('tie',[[1.116,0,0,.149],[1.147,.033,.008,.141],[1.38,.016,.009,.14],[1.425,.024,.011,.14]],tie,g)
  for(const s of [-1,1]){
- form('ribbon'+s,[[.922,.054,.005],[1.05,.053,.005],[1.2,.054,.005],[1.32,.054,.005],[1.405,.052,.005],[1.454,.05,.005]],cloth('#c71731'),g,(v)=>{
+ form((role==='nag'?'nagRibbon':'ribbon')+s,[[.922,.054,.005],[1.05,.053,.005],[1.2,.054,.005],[1.32,.054,.005],[1.405,.052,.005],[1.454,.05,.005]],role==='nag'&&s===1?nagRibbon:cloth('#c71731'),g,(v)=>{
  const t=(v[1]-.922)/.532
+ if(role==='nag'&&s===1){v[3]=1-t;v[4]=.5-v[0]/.11}
  v[0]+=.152-.304*t
  const radius=.192+.02*Math.sin(t*PI)
  v[2]+=s*(.012+(.129+.012*Math.sin(t*PI))*Math.sqrt(Math.max(.12,1-(v[0]/radius)**2)))
  })
  }
- box(cloth('#bf1328'),.173,.828,.115,.076,.222,.012,g).rotation.z=.12
+ g.userData.tail=box(cloth('#bf1328'),.173,.828,.115,.076,.222,.012,g);g.userData.tail.rotation.z=.12
  }
  return g
 }

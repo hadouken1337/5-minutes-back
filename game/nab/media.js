@@ -112,15 +112,26 @@ function portrait(){
  for(let k=0;k<3;k++)out.data[d+k]=(1-ty)*((1-tx)*rgb[n+k]+tx*rgb[n+k+4])+ty*((1-tx)*rgb[m+k]+tx*rgb[m+k+4])
  out.data[d+3]=255
  }
+ // Remove lighting from the source photo while keeping local facial detail.
+ const pixels=out.data,lum=new Float32Array(w*h),sum=new Float64Array((w+1)*(h+1))
+ for(let y=0;y<h;y++){
+ let row=0
+ for(let x=0;x<w;x++){
+ const i=y*w+x,k=i*4
+ row+=lum[i]=pixels[k+3]?pixels[k]*.3+pixels[k+1]*.59+pixels[k+2]*.11:145
+ sum[(y+1)*(w+1)+x+1]=sum[y*(w+1)+x+1]+row
+ }}
+ const base=[182,131,123],at=(x,y)=>sum[y*(w+1)+x]
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+ const l=Math.max(0,x-29),r=Math.min(w,x+30),u=Math.max(0,y-24),d=Math.min(h,y+25)
+ const avg=(at(r,d)-at(l,d)-at(r,u)+at(l,u))/((r-l)*(d-u))
+ const i=y*w+x,k=i*4
+ const fade=1-T.MathUtils.smoothstep(Math.hypot((x-256)/164,(y-260)/203),.61,1)
+ const detail=(lum[i]-avg)*.88+Math.min(0,avg-144)*.27
+ for(let j=0;j<3;j++)pixels[k+j]=base[j]+fade*(detail+.13*(pixels[k+j]-lum[i]-base[j]+145))
+ pixels[k+3]=255
+ }
  c.putImageData(out,0,0)
- c.globalCompositeOperation='destination-in'
- c.save();c.translate(243,245);c.scale(.82,1.17)
- const grad=c.createRadialGradient(0,0,0,0,0,194)
- grad.addColorStop(0,'white');grad.addColorStop(.68,'white')
- grad.addColorStop(.85,'#ffffff84');grad.addColorStop(1,'#ffffff00')
- c.fillStyle=grad;c.fillRect(-256,-256,512,512);c.restore()
- c.globalCompositeOperation='destination-over'
- c.fillStyle='#b6837b';c.fillRect(0,0,w,h)
  },512,512)
  nagSkin.map=map;nagSkin.color.set(0xffffff);nagSkin.needsUpdate=true
  }
