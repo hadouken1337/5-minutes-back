@@ -1,6 +1,6 @@
 'use strict'
-const done=new Set(),playing=new Set(),loops=new Map()
-let showTasks=true,previousList='',lastMode='night',speaking=null
+const playing=new Set(),loops=new Map()
+let lastMode='night',speaking=null
 function audioHit(name,volume=.48,voice=false,next){
  const a=new Audio(filesNab[name]);a.nabName=name
  if(voice){
@@ -29,7 +29,7 @@ function voiceCue(msg,id){
  if(k==='колокольчик')later(.7,()=>audioHit('школа',.26))
  if(k==='лента')audioHit('последний звонок',.35)
  if(k==='кальян')audioHit('шаги',.24)
- if(k==='выпусник')done.add('Выпускник в воде')
+
  return
  }
  const idx=gg.findIndex(s=>msg.startsWith(s))
@@ -55,10 +55,10 @@ function mixLevel(){
  if(lastMode!==mode){
  const hit={load:'глюк',wave:'волна',school:'переход',crowd:'звонок',applause:'аплодисменты',return:'успех'}[mode]
  if(hit)audioHit(hit,mode==='load'?.12:.49)
- if(mode==='load'){done.add('Телефон');audioHit('ошибка',.19)}
- if(mode==='school')done.add('Великий заплыв')
- if(mode==='crowd')done.add('Сдать ОГЭ')
- if(mode==='applause')done.add('Найти себя')
+ if(mode==='load'){audioHit('ошибка',.19)}
+
+
+
  lastMode=mode
  }
  if(mode==='night'){
@@ -71,7 +71,7 @@ function mixLevel(){
  levels.фонарь=.08*near(-145,-4,5)
  levels.окно=.16*near(-143,-8,14)
  if(track>=0)levels['колонка'+(track+1)]=.5*near(30,20,16)
- if(outro)levels.финал=.31*Math.max(0,Math.min(1,(26-time+outro)/5))
+ if(outro)levels.финал=.31*(exitTime===null?1:Math.max(0,1-(time-exitTime)/4))
  }else if(['school','exam'].includes(mode)){
  levels.подводой=.25;levels.пузыри=.13
  levels[mode==='exam'?'экзамен':'ад']=.17
@@ -79,41 +79,15 @@ function mixLevel(){
  levels.день=.22;levels[mode==='crowd'||mode==='applause'?'двойники':'ад']=.2
  }
  for(const [k,v] of Object.entries(levels))if(v>0&&running&&!loops.has(k)){
- const a=new Audio(filesNab[k]);a.loop=true;a.volume=0;loops.set(k,a)
+ const a=new Audio(filesNab[k]);a.loop=k!=="финал";a.volume=0;loops.set(k,a)
  }
  for(const [k,a] of loops){
- const v=running?Math.max(0,levels[k]||0):0
+ const v=running&&!(host.muted()&&/^(финал|окно|колонка|экзамен|ад|двойники)/.test(k))?Math.max(0,levels[k]||0):0
  if(v===0){if(!a.paused)a.pause();continue}
  a.volume=v*(speaking&&!speaking.paused?.48:1)
- if(a.paused)a.play().catch(()=>{})
+ if(a.paused&&!a.ended)a.play().catch(()=>{})
  }
- checklist()
-}
-const extras=['позвонить','прочитать объявление','сесть на забор у кальяна','JBL · переключить / выключить','присесть на ограждение','загадать желание','Бросить камень','взять маркер','открыть дверь','дорисовать крестик','обновить надпись','рисовать маркером','залезть на ограждение','попробовать зажечь','проверить глубину','посидеть на камнях','Курение','Помочить ноги','Пнуть банку','Журнал']
-for(let a of actions){
- const fn=a.fn
- a.fn=()=>{
- fn()
- if(a.label==='дорисовать крестик'&&!won||a.label==='обновить надпись'&&!drawn||a.label==='рисовать маркером')return
- done.add(a.label)
- if(seat==='wall'||seat==='rail')audioHit('перила',.3)
- }
-}
-function checklist(){
- const el=$('tasks')
- el.hidden=!active||!showTasks||open!==''
- if(el.hidden)return
- if(velocity.length()>.1)done.add('Пнуть банку')
- if(closingReady())done.add('Финал')
- const row=(text,ok=done.has(text))=>'<div class="'+(ok?'done':'')+'">'+(ok?'✓　':'○　')+text+'</div>'
- const night=mode==='night'
- let list='<b>05　/　'+(night?'НАБЕРЕЖНАЯ':'НАГЕЦ')+'</b>'+row('Телефон')
- if(!night)list+=row('Великий заплыв')+row('Туфля в раковине',!shoes[0].visible)+row('Туфля под потолком',!shoes[1].visible)+row('Сдать ОГЭ')+row('Двойники '+Math.min(3,talked.size)+'/3',talked.size>=3)+row('Разговор на камне',looked)+row('Найти себя')
- else{
- list+=row('Последний звонок',restored)+['Перила','Угол дома','Камни'].map((s,i)=>row('Фото · '+s,found.has(i))).join('')+row('Выпускник в воде')+row('Лента',found.has(3))+row('Финал')
- list+='<hr><b>ПРОГУЛКА　/　TAB</b>'+extras.map(s=>row(s==='JBL · переключить / выключить'?'Включить JBL':s,done.has(s))).join('')
- }
- if(list!==previousList){el.innerHTML=list;previousList=list}
+
 }
 // Level the eyes and blend the portrait into the opaque head albedo.
 function portrait(){
@@ -126,12 +100,12 @@ function portrait(){
  const ctx=source.getContext('2d')
  ctx.drawImage(im,0,0)
  const rgb=ctx.getImageData(0,0,im.width,im.height).data
- const out=c.createImageData(w,h),co=Math.cos(.177),si=Math.sin(.177)
+ const out=c.createImageData(w,h),co=Math.cos(.121),si=Math.sin(.121)
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
- const u=(i-256)/1.79,v=(j-238)/1.53
+ const u=(i-256)/1.34,v=(j-238)/1.03
  const x=co*u+si*v,y=co*v-si*u
- const X=496+9*Math.exp(-(((y-63)/42)**2))+x*(1.015-.12*Math.tanh(x/33))
- const Y=172+y
+ const X=222+5*Math.exp(-(((y-63)/42)**2))+x*(1.015-.12*Math.tanh(x/33))
+ const Y=252+y
  const ix=Math.floor(X),iy=Math.floor(Y),tx=X-ix,ty=Y-iy
  if(iy<0||iy>=im.height-1||ix<0||ix>=im.width-1)continue
  const n=4*(iy*im.width+ix),m=n+4*im.width,d=4*(j*w+i)
@@ -150,7 +124,7 @@ function portrait(){
  },512,512)
  nagSkin.map=map;nagSkin.color.set(0xffffff);nagSkin.needsUpdate=true
  }
- im.src=filesNab.нагец
+ im.src=nabDetails.portrait
  const ribbon=new Image()
  ribbon.onload=()=>{gold.material.map=texture((c,w,h)=>c.drawImage(ribbon,0,0,w,h),1024,144);gold.material.needsUpdate=true}
  ribbon.src=filesNab.лента

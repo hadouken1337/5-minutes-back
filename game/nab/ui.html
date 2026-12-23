@@ -1,0 +1,23 @@
+<style>
+:host{display:block;position:fixed;inset:0;z-index:15;margin:0;background:#050914;color:#fff;font:17px Arial;overflow:hidden;text-align:center}
+canvas,#shade,#gate,#modal{position:fixed;inset:0;width:100%;height:100%}
+#shade{background:radial-gradient(ellipse,transparent 42%,#06071582);pointer-events:none}
+#gate,#modal{display:grid;place-content:center;background:#060813a8;cursor:pointer;z-index:5}
+#modal{z-index:6;background:#050812ce} [hidden]{display:none!important}
+h1{font:normal 5vw Georgia;letter-spacing:.13em;margin:.45em}
+small{letter-spacing:.24em;color:#ffdb9f}
+p,#dot{position:fixed;left:50%;transform:translateX(-50%);text-shadow:0 2px 4px black;pointer-events:none}
+p{margin:0;background:#07101aa8;padding:6px 12px;border-radius:4px}p:empty{display:none}
+#dot{top:50%;background:white;width:4px;height:4px;border-radius:50%}
+#cue{top:55%}#sub{bottom:12%}#fx{bottom:5%;color:#dae2ee;font-size:15px}#hint{top:6%}
+.paper{background:#e2d4b8;color:#352d27;padding:26px;box-shadow:0 12px 50px #000;transform:rotate(-2deg);font:20px Georgia}
+.paper img{max-height:51vh;max-width:60vw}.phone{background:#12131c;border:5px solid #444;border-radius:28px;padding:48px 12px;width:300px}
+#goal{top:12%;color:#ffe7ab}#modal{max-height:100vh;overflow:auto}.phone video{max-width:100%;height:62vh}.phone{padding:18px 10px}.paper{max-width:76vw;line-height:1.55}.paper input{font:inherit;width:85%}#board{position:static;width:min(80vw,850px);height:auto;cursor:crosshair}#modal:has(#board){cursor:auto}#gate{z-index:8}
+.journal text,.handwriting{font-family:Caveat,"Comic Sans MS","Segoe Print",cursive}
+.handwriting{font-style:italic}.journal{width:min(97vw,156vh);height:auto;filter:drop-shadow(0 15px 25px #000)}
+#fade5{position:fixed;inset:0;background:#020609;opacity:0;pointer-events:none;z-index:4}
+#perf5{position:fixed;top:15px;left:15px;font:14px monospace}
+</style><div id="fade5"></div><span id="perf5"></span>
+<div id="shade"></div><div id="dot"></div><p id="cue"></p><p id="sub"></p><p id="fx"></p><p id="hint"></p><p id="goal"></p>
+<div id="gate"><small>5 МИНУТ НАЗАД　 /　 05</small><h1>Набережная</h1>Нажми, чтобы начать · Enter<br><br>WASD — идти　 E — действие　 Tab — журнал　 Esc — пауза</div>
+<div id="modal" hidden></div>

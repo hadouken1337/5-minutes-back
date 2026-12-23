@@ -12,7 +12,7 @@ function printPhoto(i,source){
 const goal=t=>$('goal').textContent=t
 function playClip(){
  panel('<div class="phone">Галерея　/　Май 2016<br><video playsinline></video><br><span id="status">E — пропустить</span></div>','video')
- movie=document.querySelector('video');movie.src=clipURL
+ movie=root.querySelector('video');movie.src=clipURL
  let frames=0
  movie.ontimeupdate=()=>{if(!photosURL.length&&frames<3&&movie.currentTime>[7,18,26][frames])printPhoto(frames++,movie)}
  movie.onended=enter
@@ -24,7 +24,7 @@ function enter(){
  movie.pause();movie.onended=movie.onerror=movie.ontimeupdate=null;movie=null;closePanel()
  say('Ахахаха, Нагец, бля...')
  if(restored)return
- hand.visible=feet.visible=guest.visible=false;clouds.forEach(o=>o.visible=false);friends.forEach(o=>o.visible=false);if(java)secret.visible=true;fire.intensity=0;pebble.visible=false;twig.visible=true
+ hand.visible=feet.visible=guest.visible=false;clouds.forEach(o=>o.visible=false);friends.forEach(o=>o.visible=false);if(java)secret.visible=true;fire.intensity=0;pebble.visible=false
  track=-1;mode='load';stage=0;held='';keys={};queue=[];seat='';wet=false
  for(let id of ['cue','fx','hint'])$(id).textContent=''
  goal('Недостаточно свободной памяти. Освобождаем воспоминания…')
@@ -213,7 +213,7 @@ function returnHome(){
 }
 function roam(dt,inside){
  let f=+!!keys.KeyW-+!!keys.KeyS,r=+!!keys.KeyD-+!!keys.KeyA
- let step=dt*((keys.ShiftLeft||keys.ShiftRight)?6:3.6)/Math.max(1,Math.hypot(f,r))
+ let step=dt*1.72/Math.max(1,Math.hypot(f,r))
  let X=x+step*(r*Math.cos(yaw)-f*Math.sin(yaw)),Z=z-step*(f*Math.cos(yaw)+r*Math.sin(yaw))
  if(inside){
  x=T.MathUtils.clamp(X,-7.4,7.4);z=T.MathUtils.clamp(Z,-12,12)
@@ -313,12 +313,10 @@ act(-41,2.85,0,'залезть на ограждение',()=>{x=-41;z=-.35;seat
 act(-141.9,2.06,-.6,'взять камень',()=>{held='stone';sound('Шорох гальки')})
 const lighter=box(0x17789e,-142.17,2.073,.48,.06,.062,.17,scene)
 act(-142.17,2.08,.48,'попробовать зажечь',()=>{sound('Щёлк… Щёлк… Вспыхнуло пламя');fire.position.copy(lighter.position);fire.position.y+=.16;fire.intensity=.7;later(1.7,()=>{say('О, рабочая ещё.');fire.intensity=0})})
-const twig=pole(0x765637,-144.72,1.97,1.33,-144.65,1.48,2.4,.025,scene)
-act(-144.68,1.8,2,'проверить глубину',()=>{sound('Ветка задевает дно');twig.visible=false;probe=time;later(2.6,()=>{say('А мы тут ещё нырять умудрялись…');twig.visible=true})})
 const bell=mesh(new T.CylinderGeometry(.062,.12,.17,12),0xd89a32,26,2.63,18.16,1,1,1,scene)
 box(0xbd1621,26,2.79,18.16,.22,.07,.09,scene)
 act(26,2.64,18.16,'позвонить',()=>{bellTime=time;sound('Звон колокольчика. Шум перемены в школьном коридоре',5)})
-let bellTime=-5,probe=-5
+let bellTime=-5
 const can=mesh(tube,0xbe493a,11,1.27,15,.07,.23,.07,scene),velocity=V()
 can.rotation.x=PI/2
 const ads=['ПРОКАТ ВЕЛОСИПЕДОВ','ДИСКОТЕКА ДЛЯ ШКОЛЬНИКОВ','ВЫПУСКНОЙ 2016','РЕМОНТ КОМПЬЮТЕРОВ','ТРЕБУЕТСЯ ПРОДАВЕЦ МОРОЖЕНОГО']
@@ -345,7 +343,7 @@ for(let X of [-21.8,-37,-59]){
  b.onpointermove=b.onpointerdown=e=>{
  if(!(e.buttons&1))return
  let X=e.offsetX*920/b.clientWidth,Y=e.offsetY*300/b.clientHeight
- if(e.type==='pointerdown'){done.add('рисовать маркером');ctx.beginPath();ctx.moveTo(X,Y);b.setPointerCapture(e.pointerId)}
+ if(e.type==='pointerdown'){ctx.beginPath();ctx.moveTo(X,Y);b.setPointerCapture(e.pointerId)}
  ctx.lineTo(X,Y);ctx.stroke()}
  document.exitPointerLock?.()
  })
@@ -366,7 +364,6 @@ const cig=new T.Group();hand.add(cig)
 pole(0xffefd5,-.023,.04,-.07,-.023,.044,-.19,.007,cig)
 const ember=oval('!#ff7030',-.023,.044,-.19,.008,.008,.008,cig)
 const fire=new T.PointLight(0xff8529,0,1.2);scene.add(fire)
-const branch=pole(0x876142,0,0,0,-.28,-1.62,-1.47,.017,hand)
 for(let s of [-1,1]){
  let g=new T.Group();feet.add(g);g.position.set(-144+s*.157,.47,5.08)
  pole(0x1a1b25,0,0,0,0,-.12,.34,.103,g);pole(skin,0,-.12,.34,0,-.54,.48,.069,g)
@@ -384,7 +381,7 @@ function extra(dt){
  pos.needsUpdate=true
  }
 
- let u=time-smoke,v=time-thrown,b=time-probe
+ let u=time-smoke,v=time-thrown
  markerLight.visible=!ink;phoneLight.visible=screen.visible&&!restored
  party.visible=true;after.visible=found.has(3)
  if(outro)track=-1
@@ -403,12 +400,10 @@ function extra(dt){
  if(seat==='wall'||seat==='party'||seat==='rail')cam.position.y=3.78
  if(seat==='stairs')cam.position.y=1.27
  if(seat==='rocks')cam.position.set(-141,2.56,4.5)
- hand.visible=!!held||u<4.4||v<.35||b<2.6
- palmCoin.visible=held==='coin';inHand.visible=held==='stone';cig.visible=u<4.4&&!held;branch.visible=b<2.6
+ hand.visible=!!held||u<4.4||v<.35
+ palmCoin.visible=held==='coin';inHand.visible=held==='stone';cig.visible=u<4.4&&!held
  let inhale=cig.visible?Math.sin(PI*Math.min(1,u/3.3))**2:0
  hand.position.set(.235-inhale*.18,-.21+inhale*.156+(v<.35?.19*Math.sin(v*9):0),-.48+.29*inhale-(v<.35?v:0))
- hand.rotation.x=b<2.6?Math.sin(b*1.21)*.51:0
- if(b<2.6&&Math.floor(b*3)!==Math.floor((b-dt)*3))ripple(-144,5.72)
  if(u<.55){ember.getWorldPosition(fire.position);fire.intensity=.24*(1+rand())}else if(u<.8)fire.intensity=0
  clouds.forEach((o,i)=>{let a=u-2.1-i*.085;o.visible=a>0&&a<2;o.position.set(-a*.17+.05*Math.sin(i),a*.19-.08,-.26-a*.46);o.scale.setScalar(.14+a*.38);o.material.opacity=.23-a*.11})
  feet.visible=seat==='stairs'

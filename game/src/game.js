@@ -1428,7 +1428,13 @@ function enterExplore(flat,pipes=false,mid=false){
   }
  }
 }
+let shoreActive=false,nagSeat=null,nagEgg=false,nagLine=-1,nagNext=0,nagNear=false
 panel.onclick=e=>{
+ if(mode==='start'&&(e.target.id==='nab'||e.target.id==='homeNab'||panel.dataset?.shore)){
+  const direct=e.target.id==='homeNab'
+  delete panel.dataset.shore
+  startShore(direct);return
+ }
  if(e.target.classList?.contains('locations'))return
  if(mode==='start'){
   if(e.target.id==='midy')enterExplore(false,false,true)
@@ -1469,7 +1475,13 @@ function finish(){
  setTimeout(()=>{if(rounds===2){
  watchStart=null;ctx?.suspend();enterExplore(false,false,true);overlay('start','<small>УРОВЕНЬ 4</small><h1>Хата Миды</h1>Нажми, чтобы войти');$('fade').style.opacity=0;return
  }
- if(rounds>=3){
+ if(rounds===3){
+ watchStart=null;ctx?.suspend()
+ panel.dataset.shore='1'
+ overlay('start','<small>УРОВЕНЬ 5</small><h1>Набережная</h1>Нажми, чтобы войти')
+ $('fade').style.opacity=0;return
+ }
+ if(rounds>=4){
  watchStart=null;ctx?.suspend()
  overlay('end','<small>5 МИНУТ НАЗАД</small><h1>Конец демо</h1><p>Сначала</p>')
  panel.style.background='#020606db';$('fade').style.opacity=0;return
@@ -1499,6 +1511,10 @@ window.onkeydown=e=>{
  keys.add(k)
  if(k==='Tab')view(true)
  if(k!=='KeyE')return
+ if(nagSeat){
+  if(nagNear&&!nagEgg&&nagLine<0){nagEgg=true;nagLine=4;nagNext=elapsed}
+  return
+ }
  if(focus===1&&!lamp){lamp=true;fx(1800,.13,.16);fx(890,.21,.08,.04,0,930);note('Свет загорелся. Стало виднее')}
  if(focus===2&&!(found&1)){fx(2400,.36,.078);view(false)}
  if(focus===3&&!(found&2)){found|=2;fx(610,.14,.12);fx(2200,.23,.05,.06);note('В колоде десять карт. Десятая — джокер')}
@@ -1517,6 +1533,7 @@ window.onkeydown=e=>{
 }
 let headYaw=0,conversation=-1,offer=0,say=0
 function frame(ms){
+ if(shoreActive){last=ms;requestAnimationFrame(frame);return}
  const dt=Math.min(.05,(ms-last)/1000);last=ms
  let w=Math.round(Math.min(innerWidth*(low?.78:1),low?1280:1920)),h=Math.round(w*innerHeight/innerWidth)
  if(c.width!==w||c.height!==h){renderer.setSize(w,h,false)}
@@ -1537,7 +1554,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
+ function free(x,z){if(nagSeat&&x>1.59&&z>-1.68&&z<1.78)return false;if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x
@@ -1568,7 +1585,7 @@ function frame(ms){
  if(exploration)exploration.tick(dt)
  else if(hq)hqTick(dt,look)
  if(!exploration?.pipes)soundFrame(dt,Math.hypot(eye[0]-ox,eye[2]-oz))
- if(returned&&!exploration)homeTick()
+ if(returned&&!exploration){homeTick();if(nagSeat)tickNag()}
  light+=(+lamp-light)*dt*8;done+=(+ready()-done)*dt*2
  }
  if(exploration){exploration.draw(w,h,look);requestAnimationFrame(frame);return}
@@ -1748,18 +1765,18 @@ const legends=[
  ['Раньше для счастья хватало','булочки с пивом...'],
  ['Кто из них получит пизды','от мамы за запах сигарет?']
 ]
-const albumBits=()=>page===3?midBook.bits:page===2?yardBook.bits:photos
+const albumBits=()=>page===4?shoreBook.bits:page===3?midBook.bits:page===2?yardBook.bits:photos
 const pipesLegends=[
  ['Пропал бомж, грязный как','хуй дони. Просьба найти,','но сначала дать пизды'],
  ['Удивительно, что за всё','время никто из них','не упал с гаража'],
  ['Настоящие патриоты были','только в кадетском классе']
 ]
 function printHQ(i){
- const lines=(page===3?midLegends:page===2?pipesLegends:legends)[i]
+ const lines=(page===4?shoreLegends:page===3?midLegends:page===2?pipesLegends:legends)[i]
  const compact=lines.length===3
  return `<rect x="3" y="5" width="211" height="196" fill="#27180e" opacity=".38"/>
  <rect width="211" height="196" fill="#eee7d6"/>
- <image href="${(page===3?midPics:page===2?yardPics:pics)[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid ${page>=2?'meet':'slice'}"/>
+ <image href="${(page===4?shorePics:page===3?midPics:page===2?yardPics:pics)[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid ${page>=2?'meet':'slice'}"/>
  <g class="handwriting" text-anchor="middle" font-size="${compact?12:13}" fill="#282523">
  ${lines.map((line,j)=>`<text x="105" y="${compact?159+14*j:165+17*j}">${line}</text>`).join('')}</g>`
 }
@@ -1767,17 +1784,17 @@ function albumView(){
  rustle()
  let html=book().replace('Tab — закрыть','← → — уровень　 ·　 Tab — закрыть')
  if(page){
- const has=page===3?midBook.ticket:page===2?yardBook.bottle:item,bits=albumBits()
+ const has=page===4?shoreBook.ribbon:page===3?midBook.ticket:page===2?yardBook.bottle:item,bits=albumBits()
  let a=html.indexOf('01 / ПОДВАЛ'),b=html.indexOf('<g clip-path="url(#cut)">',a)
  let footer=html.slice(b)
- html=html.slice(0,a)+(page===3?'04 / ХАТА МИДЫ':page===2?'03 / ТРУБЫ':'02 / ШТАБ')+'</text><text x="610" y="88">ПРЕДМЕТ</text></g>'
+ html=html.slice(0,a)+(page===4?'05 / НАБЕРЕЖНАЯ':page===3?'04 / ХАТА МИДЫ':page===2?'03 / ТРУБЫ':'02 / ШТАБ')+'</text><text x="610" y="88">ПРЕДМЕТ</text></g>'
  for(let i=0;i<4;i++){
  let x=[68,297,182,688][i],y=[129,110,336,132][i],w=i===3?245:211,h=i===3?283:196,ok=i===3?has:bits&(1<<i)
- let content=ok?(i<3?printHQ(i):'<image href="'+(page===3?midPics:page===2?yardPics:pics)[i]+'" width="245" height="283"/>'):
+ let content=ok?(i<3?printHQ(i):'<image href="'+(page===4?shorePics:page===3?midPics:page===2?yardPics:pics)[i]+'" width="245" height="283"/>'):
  '<rect width="'+w+'" height="'+h+'" fill="none" stroke="#735640" stroke-dasharray="6 4"/><text x="'+w/2+'" y="'+h/2+'" text-anchor="middle" font-size="26" fill="#806542">?</text>'
  html+='<g transform="translate('+x+' '+y+') rotate('+[-4,4,-2,3][i]+' 105 98)">'+content+'</g>'
  }
- html+='<text class="handwriting" x="810" y="470" font-size="26" text-anchor="middle">'+(has?(page===3?'<tspan font-size="17">Навечно Молодой. Forever young (c) Face.</tspan>':page===2?'Цена вопроса — свобода.':'Пакетик с глазом'):'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+(bits.toString(2).split('1').length-1)+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(has)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
+ html+='<text class="handwriting" x="810" y="470" font-size="26" text-anchor="middle">'+(has?(page===4?'<tspan font-size="18">Выпускник 2016</tspan>':page===3?'<tspan font-size="17">Навечно Молодой. Forever young (c) Face.</tspan>':page===2?'Цена вопроса — свобода.':'Пакетик с глазом'):'Предмет не найден')+'</text>'+footer.replace(/Фотографии: .\/1/,'Фотографии: '+(bits.toString(2).split('1').length-1)+'/3').replace(/Предметы: .\/1/,'Предметы: '+Number(has)+'/1').replace('E — рассмотреть фото　 ·　 ','').replace('← → — уровень','E / 1–3 — фото　 ·　 ← → — уровень')
  }
  overlay('album',html)
 }
@@ -1794,14 +1811,14 @@ function browse(step){
 function handle(k){
  if(mode==='album'){
  if(k==='Tab'){rustle();play();return true}
- if(['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){page=(page+(/Left|KeyA/.test(k)?-1:1)+4)%4;albumView();return true}
+ if(['ArrowRight','ArrowLeft','KeyA','KeyD'].includes(k)){const total=shoreActive||nagSeat?5:4;page=(page+(/Left|KeyA/.test(k)?-1:1)+total)%total;albumView();return true}
  if(page){if(k==='KeyE'&&albumBits()){inspect=2;browse(1);return true}let i=Number(k.slice(-1))-1;if(k.startsWith('Digit')&&i>=0&&i<3&&albumBits()&(1<<i))showPic(i,true);return true}
  }
  if(mode==='review'){if(k==='ArrowRight')browse(1);if(k==='ArrowLeft')browse(-1);if(k==='KeyE'||k==='Tab')albumView();return true}
  if(mode==='collect'){if(k==='KeyE'){if(page===3)midBook.bits|=1<<inspect;else if(page===2)yardBook.bits|=1<<inspect;else photos|=1<<inspect;rustle();play();note('Добавлено в журнал · '+(albumBits().toString(2).split('1').length-1)+'/3');act=''}return true}
  if(mode!=='play')return false
  if(ending>=0||washing>=0)return true
- if(k==='Tab'){page=exploration?.mid||rounds===3?3:exploration?.pipes?2:+hq;albumView();return true}
+ if(k==='Tab'){page=nagSeat?4:exploration?.mid||rounds===3?3:exploration?.pipes?2:+hq;albumView();return true}
  if(!hq||k!=='KeyE')return false
  let i=+act.slice(-1)
  if(act==='mark'){scrawl=true;for(let j=0;j<7;j++)fx(3800,.16,.043,.09*j)}

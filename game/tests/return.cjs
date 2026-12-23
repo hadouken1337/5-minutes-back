@@ -6,7 +6,7 @@ const canvas2=()=>new Proxy({canvas:{},createRadialGradient:()=>({addColorStop()
 const g=fs.readFileSync('src/game.js','utf8'),friends=fs.readFileSync('src/friends.js','utf8')
 const Image=class{},eye=[0,1.58,1],ctx={currentTime:0},clips={},notes=[],parts={}
 const $=s=>parts[s]??={},note=s=>notes.push(s),mouthLevel=()=>.4,friendsPose=()=>{}
-let actor=-1,elapsed=0,until,conversation=-1,say,focus=7,voiceUntil
+let midSeat,actor=-1,elapsed=0,until,conversation=-1,say,focus=7,voiceUntil
 const speak=k=>{voiceUntil=ctx.currentTime+3}
 eval(g.slice(g.indexOf('function group('),g.indexOf('function canvas2('))+friends.slice(0,friends.indexOf('function friend('))+fs.readFileSync('src/zema.js','utf8')+fs.readFileSync('src/return.js','utf8')+`
 rounds=2

@@ -88,14 +88,17 @@ def movies(inline):
         urls[key]=("data:"+mime+";base64,"+base64.b64encode((yard/name).read_bytes()).decode()
                    if inline else "../уровни/уровень 3 трубы/"+name)
     return apartment_media(inline)+"const winterMedia="+json.dumps(urls,ensure_ascii=False)+";\n"
+from nab.compile import compile_level, standalone
+nab_runtime = compile_level()
 js = "const winterClips={};\n"+"".join(audio_parts)+movies(True)+re.sub(pattern, lambda m: assets[m[1]], source)
-html = template.replace("@@SCRIPT@@", js)
+html = template.replace("@@SCRIPT@@", standalone(nab_runtime)+js)
 write("dist/dev.html", html)
 vendor = "/*" + read("vendor/LICENSE.txt") + "*/\n" + read("vendor/three.min.js")
 write("dist/Basement.html", html.replace("<script>", "<script>" + vendor + "\n</script><script>", 1))
 
 # Classic scripts work from file:// with no local web server or fetch.
-tags = '<script src="vendor/three.min.js"></script>\n<script>window.gameData={}</script>\n'
+tags = '<script src="nab/assets.js"></script><script src="nab/details.js"></script><script src="nab/runtime.js"></script>\n'
+tags += '<script src="vendor/three.min.js"></script>\n<script>window.gameData={}</script>\n'
 for i, (name, value) in enumerate(assets.items()):
     filename = "dist/" + name + ".js"
     write(filename, "gameData[" + json.dumps(name) + "]=" + json.dumps(value) + ";\n")
