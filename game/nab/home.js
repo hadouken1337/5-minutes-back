@@ -234,10 +234,3 @@ function tickNag(){
  $('help').textContent=''
  $('prompt').textContent=nagLine<0&&nagNear&&!nagEgg?'E — Ты настоящий Нагец?':''
 }
-if(typeof location!=='undefined'&&location.hash==='#nab'){
- window.addEventListener('load',()=>{
- panel.dataset.shore='1'
- panel.innerHTML='<small>05　/　5 МИНУТ НАЗАД</small><h1>Набережная</h1>Нажми, чтобы начать<p>WASD — идти　 E — действие　 Tab — журнал　 Esc — пауза</p>'
- window.addEventListener('keydown',e=>{if(e.code==='Enter'&&panel.dataset.shore)panel.click()})
- })
-}
