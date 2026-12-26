@@ -15,14 +15,16 @@ function score(cs){
 }
 class Holdem{
  constructor(){this.stacks=Array(7).fill(1000);this.hand=0}
- start(){
- this.hand++;this.dealer=(this.hand-1)%7;this.bb=10*2**Math.min(6,Math.floor((this.hand-1)/7))
+ start(players=[0,1,2,3,4,5,6]){
+ this.players=players.slice().sort((a,b)=>a-b)
+ const next=i=>this.players.find(j=>j>i)??this.players[0]
+ this.hand++;this.dealer=next(this.dealer??-1);this.bb=10*2**Math.min(6,Math.floor((this.hand-1)/7))
  this.loan=this.stacks[0]===0;this.stacks=this.stacks.map(x=>x||1000)
  this.deck=Array.from({length:52},(_,i)=>i)
  for(let i=51;i;i--){let j=Math.floor(Math.random()*(i+1));[this.deck[i],this.deck[j]]=[this.deck[j],this.deck[i]]}
- this.board=[];this.seats=this.stacks.map(()=>({hole:this.deck.splice(0,2),bet:0,total:0,out:false,acted:-1}))
+ this.board=[];this.seats=this.stacks.map((_,i)=>({hole:players.includes(i)?this.deck.splice(0,2):[],bet:0,total:0,out:!players.includes(i),acted:-1}))
  this.done=false;this.pot=0;this.high=this.raise=this.bb
- this.pay((this.dealer+1)%7,this.bb/2);this.turn=(this.dealer+2)%7;this.pay(this.turn,this.bb);this.advance()
+ this.small=next(this.dealer);this.big=next(this.small);this.pay(this.small,this.bb/2);this.turn=this.big;this.pay(this.turn,this.bb);this.advance()
  }
  pay(i,n){const p=this.seats[i],v=Math.min(n,this.stacks[i]);this.stacks[i]-=v;p.bet+=v;p.total+=v;this.pot+=v}
  active(){return this.seats.map((p,i)=>!p.out?i:-1).filter(i=>i>=0)}

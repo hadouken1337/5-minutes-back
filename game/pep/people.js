@@ -1,6 +1,6 @@
 const turn=0,names=['Миша','Пеп','Гусь','Дэк','Костян','Саня','Андрюха','Девушка']
 function originalHead(body){
- const h=group(body),mat=tex('face');mat.map.flipY=false
+ const h=group(body)
  // Preserve basement portrait coordinates, including its original ear and cheek profile.
  const c=canvas2(1024,512),img=new Image(),skin=tex(new T.CanvasTexture(c.canvas))
  img.onload=()=>{
@@ -11,7 +11,9 @@ function originalHead(body){
  let beard=T.MathUtils.smoothstep(v+.29*Math.abs(u-.48),.765,.91),hair=1-T.MathUtils.smoothstep(v,.4+.32*(1-T.MathUtils.smoothstep(side,-.56,.12)),.48+.32*(1-T.MathUtils.smoothstep(side,-.56,.12)))
  let d=(i+j*1024)*4,n=4*(clamp(Math.round(159*u),0,159)+160*clamp(Math.round(199*v),0,199))
  for(let k=0;k<3;k++){
- let base=[177,105,78][k]*(1-.45*beard)*(1-.69*hair)
+ const neck=T.MathUtils.smoothstep(y,1436,1474)
+ let base=[177,105,78][k]*(1-.45*beard*neck)*(1-.69*hair*neck)
+ mix*=neck
  if(e<1.1)base=[169,96,72][k]*(.79+.18*e)
  out.data[d+k]=(base*(1-mix)+raw[n+k]*mix*.94)*(1-.17*beard)+sin(i*41+j*73)*3
  }
@@ -23,90 +25,168 @@ function originalHead(body){
  let [x,y,z]=pointHead(1398+306*v,(u-.5)*pi*2)[0];return [x+2.142,y-1.704,z+1.88]})
  const pos=face.geometry.attributes.position,rest=pos.clone()
  h.userData.speak=v=>{
- for(let j=0;j<pos.count;j++){let y=rest.getY(j);if(y<-.048&&rest.getZ(j)>.035)pos.setY(j,y-v*.007*Math.exp(-(((y+.069)/.029)**2)))}
+ for(let j=0;j<pos.count;j++){let y=rest.getY(j);if(j>=19*161&&y<-.048&&rest.getZ(j)>.035)pos.setY(j,y-v*.007*Math.exp(-(((y+.069)/.029)**2)))}
  pos.needsUpdate=true}
  return h
 }
+// Keep the collar ring fixed to the torso while the jaw follows the head.
+// The neck uses the same surface, UVs and lighting as the portrait.
+function bindCollar9(h,portrait,pep){
+ const geo=portrait.children[0].geometry,pos=geo.attributes.position
+ const stride=pep?161:209,rows=pep?19:18
+ const base=V(),target=V(),inverse=new T.Quaternion(),local=V()
+ if(pep){
+  for(let i=0;i<stride;i++){
+   const a=(i/(stride-1)-.5)*2*pi
+   const x=.068*sin(a),z=.062*cos(a)-.013
+   const top=V().fromBufferAttribute(pos,rows*stride+i)
+   for(let j=0;j<rows;j++){
+    const t=j/rows,f=t*t*(3-2*t)
+    pos.setXYZ(j*stride+i,x*(1-f)+top.x*f,-.177*(1-t)+top.y*t,z*(1-f)+top.z*f)
+   }
+  }
+  geo.computeVertexNormals()
+ }
+ const original=pos.clone(),scale=portrait.scale.x,shift=portrait.position
+ pos.setUsage(T.DynamicDrawUsage)
+ const weight=Array.from({length:rows},(_,j)=>1-T.MathUtils.smoothstep(j,1,rows))
+ h.userData.flex=()=>{
+  inverse.copy(h.quaternion).invert()
+  for(let j=0;j<rows;j++)for(let k=j*stride;k<(j+1)*stride;k++){
+   base.fromBufferAttribute(original,k)
+   target.copy(base).multiplyScalar(scale).add(shift).applyQuaternion(inverse).sub(shift).divideScalar(scale)
+   local.copy(base).lerp(target,weight[j])
+   pos.setXYZ(k,local.x,local.y,local.z)
+  }
+  if(!pep){pos.clearUpdateRanges();pos.addUpdateRange(0,rows*stride*3)}
+  pos.needsUpdate=true
+ }
+}
+function bindImported9(body,h,face){
+ // Keep Kostyan's original portrait and deform only the upper collar of the imported mesh.
+ const pos=body.geometry.attributes.position,neck=[],v=V()
+ body.geometry.clearGroups()
+ let start=0,skin=false
+ for(let k=0;k<pos.count;k+=3){
+  const above=Math.min(pos.getY(k),pos.getY(k+1),pos.getY(k+2))>.548
+  if(above!==skin){if(k>start)body.geometry.addGroup(start,k-start,skin?1:0);skin=above;start=k}
+  for(let j=k;j<k+3;j++)if(pos.getY(j)>.581)neck.push([j,V().fromBufferAttribute(pos,j),T.MathUtils.smoothstep(pos.getY(j),.581,.642)])
+ }
+ body.geometry.addGroup(start,pos.count-start,skin?1:0)
+ body.material=[body.material,face]
+ h.userData.flex=()=>{
+  for(const [j,rest,f] of neck){
+   v.copy(rest).sub(h.position).applyQuaternion(h.quaternion).add(h.position).lerp(rest,1-f)
+   pos.setXYZ(j,v.x,v.y,v.z)
+  }
+  pos.needsUpdate=true
+ }
+}
+// Converted Retro04 meshes preserve local joint origins and the GLB hierarchy.
 function man(i){
- const g=group(stuff),body=group(g),name=names[i].toLowerCase(),shirt=tex('cotton',[0,0x572d1c,0x242329,0x212026,0x839caf,0x1e1e21,0xfffcf4][i]),pants=tex('cotton',[0,0x20428a,0x3e5981,0x232226,0x37363c,0x273047,0x1d1c20][i]),skin=plain(i===1?0xad6a50:0xc38d73)
- const width=[1,1.14,.94,.98,.93,1.22,1.12][i]
- const h=i===1?originalHead(body):portrait3(body,false,i===6?4:false,name)
- h.position.set(0,.747,.023)
- if(i===6)h.userData.fitNeck()
- if(i===4)h.scale.set(.98,1.12,1)
- if(i===5||i===6)h.scale.multiplyScalar(1.07)
- if(i!==6)rod(body,[0,.501,0],[0,.703,.022],.076,i===5?shirt:skin,.06)
- if(i===4||i===6){
- for(let s of [-1,1]){
- const frame=mesh(h,new T.TorusGeometry(.032,.0025,8,36),coal,.037*s,.001,.097);frame.scale.y=.74
- rod(h,[.069*s,.006,.097],[.081*s,-.001,-.017],.0023,coal)
+ const [style,atlas,parts]=cast9[i]
+ const fabric=tex(new T.TextureLoader().load(atlas));fabric.map.flipY=false;fabric.roughness=.91
+ const face=fabric.clone();face.roughness=.69;face.emissiveMap=fabric.map;face.emissive.setHex(0x887567);face.emissiveIntensity=.58
+ const nodes=parts.map(([name,pos,,attrs])=>{
+ const geo=new T.BufferGeometry()
+ for(const [k,val] of Object.entries(attrs)){
+ const data=typeof atob==='function'?Uint8Array.from(atob(val),c=>c.charCodeAt(0)):Buffer.from(val,'base64')
+ const f=new Float32Array(data.buffer,data.byteOffset,data.byteLength/4)
+ geo.setAttribute({POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv'}[k],new T.BufferAttribute(f,k==='TEXCOORD_0'?2:3))
  }
- rod(h,[-.008,.005,.098],[.008,.005,.098],.002,coal)
- }
- const chest=group(body);chest.scale.x=width
- tailor(chest,[[-.024,.185,.125],[.057,.195,.133],[.072,.189,.128],[.094,.194,.134],[.21,i===5?.163:.19,i===6?.153:.135],[.339,.194,.145],[.419,.216,.134],[.484,.211,.116],[.522,.157,.087],[.54,.07,.07]],shirt)
- egg(body,0,.005,0,.187,.109,.123,pants)
- if(i===1){
- let bear=tex('одежда пепа');bear.map.repeat.set(.48,.69);bear.map.offset.set(.26,.13)
- patch3(chest,bear,28,12,(u,v)=>{let a=(u-.5)*1.46;return [.201*sin(a),.083+.374*v,(.141+.011*sin(v*pi))*cos(a)]})
- }
- if(i===2){egg(body,0,.493,-.103,.179,.116,.117,shirt);for(let s of [-1,1])rod(body,[s*.04,.49,.103],[s*.055,.319,.149],.004,iron)}
- if(i===3)for(let k=0;k<38;k++){let a=k/37;egg(body,.18*(a-.5),.44+.08*(2*a-1)**2,.152-.069*(2*a-1)**2,.004,.006,.004,0xc3c4c7)}
- if(i===4){for(let s of [-1,1])box(body,s*.052,.497,.089,.073,.093,.017,shirt).rotation.z=s*.48;for(let j=0;j<5;j++)egg(body,0,.115+j*.077,.148,.005,.005,.005,white);rod(body,[0,.041,0],[0,.08,0],.18,coal).scale.z=.76}
- const phones=group(h)
+ const obj=name==='Root'?new T.Group():new T.Mesh(geo,name==='Head'?face:fabric)
+ obj.name=name;obj.position.fromArray(pos);return obj
+ })
+ parts.forEach(([, ,children],j)=>children.forEach(k=>nodes[j].add(nodes[k])))
+ const g=nodes[0],get=n=>g.getObjectByName(n),body=get('Chest'),h=get('Head')
+ stuff.add(g)
+ if(i!==4){
+  h.geometry=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([],3))
+  const portrait=i===1?originalHead(h):portrait3(h,false,i===6?4:false,names[i].toLowerCase())
+  portrait.scale.setScalar(i===5?1.06:i===2?1.015:1.04)
+  if(i===1)portrait.position.set(0,.077,.003)
+  else {
+   portrait.userData.fitNeck()
+   portrait.position.y-=h.position.y
+  }
+  const m=portrait.children[0].material
+  m.userData.portrait=true
+  m.emissiveMap=m.map;m.emissive.setHex(0x887567);m.emissiveIntensity=.76;m.roughness=.69
+  h.userData.speak=portrait.userData.speak
+  bindCollar9(h,portrait,i===1)
+ }else bindImported9(body,h,face)
+ const phones=group(h,0,.088,0),mobile=group(body,.126,.315,.38)
  for(let s of [-1,1])egg(phones,s*.098,-.018,0,.032,.057,.046,coal)
  mesh(phones,new T.TorusGeometry(.103,.012,8,32,pi),coal,0,.01,0).scale.y=1.34
- const limbs=[],mobile=group(body,.126,.315,.38)
  box(mobile,0,0,0,.081,.151,.012,coal);plane(mobile,0,0,-.007,.071,.138,glow(0xb4def7),pi)
- for(let s of [-1,1]){
- let arm=group(body,s*.204*width,.44,0),lower=group(arm,0,-.282,0),hand=group(lower,0,-.255,0)
- const short=[1,3,6].includes(i)
- egg(arm,0,0,0,.078,.073,.081,shirt)
- tailor(arm,[[-.294,.056,.057],[-.262,.062,.061],[-.166,.072,.072],[-.145,.077,.075],[-.043,.08,.08],[.017,.071,.073]],short?skin:shirt)
- if(short)rod(arm,[0,.005,0],[0,-.165,0],.084,shirt,.078)
- egg(lower,0,0,0,.059,.059,.059,short?skin:shirt)
- tailor(lower,[[-.26,.04,.04],[-.226,.042,.044],[-.211,.047,.046],[-.109,.061,.059],[-.022,.058,.057],[.022,.048,.045]],short?skin:shirt)
- egg(hand,0,-.029,0,.045,.066,.027,skin)
- for(let j=0;j<4;j++)egg(hand,(j-1.5)*.021,-.088,.009,.011,.036+.008*sin(j),.012,skin)
- egg(hand,-s*.039,-.042,.016,.014,.042,.015,skin).rotation.z=-s*.36
- let leg=group(body,s*.098,0,0),shin=group(leg,0,-.43,0)
- tailor(leg,[[-.45,.081,.08],[-.389,.087,.089],[-.33,.084,.085],[-.11,.1,.11],[.02,.089,.095]],pants)
- egg(shin,0,0,0,.083,.084,.084,pants)
- tailor(shin,[[-.424,.063,.071],[-.388,.076,.067],[-.364,.07,.069],[-.329,.077,.078],[-.13,.084,.085],[.01,.076,.082]],pants)
- egg(shin,0,-.451,.051,.069,.061,.145,[3,4].includes(i)?white:coal)
- limbs.push({arm,lower,leg,shin,hand,s})
+ if(i===4||i===6){
+ const glasses=group(h,0,i===6?-.015:0,i===6?.026:0)
+ for(let side of [-1,1]){
+ const ring=mesh(glasses,new T.TorusGeometry(.031,.0024,6,24),coal,.034*side,.083,.101)
+ ring.scale.y=.74
+ rod(glasses,[.064*side,.083,.101],[.085*side,.081,-.009],.002,coal)
  }
- g.userData={h,body,phones,mobile,limbs,i,pose:'sit'}
+ rod(glasses,[-.008,.083,.101],[.008,.083,.101],.002,coal)
+ }
+ const limbs=['R','L'].map((side,j)=>{
+ let part=n=>get(n+side),s=j?1:-1,arm=part('Arm'),lower=part('Elbow'),hand=part('Hand'),leg=part('Thigh'),shin=part('Shin'),foot=part('Foot')
+ egg(lower,0,0,0,.048,.045,.045,plain([0,0x542a22,0x30292b,0x201e21,0x84959f,0x323234,0xb6aea7][i]))
+ egg(shin,0,0,0,.069,.061,.071,0x262832)
+ const palm=plain(0xb67e62)
+ hand.material=palm
+ hand.geometry=hand.geometry.clone()
+ const palmVertices=hand.geometry.attributes.position
+ for(let v=0;v<palmVertices.count;v++)palmVertices.setY(v,palmVertices.getY(v)*.72)
+ egg(hand,0,-.017,0,.033,.038,.033,palm)
+ for(let q=-1;q<=2;q++)egg(hand,0,-.102+.005*Math.abs(q),.016*q-.008,.01,.03,.009,palm)
+ egg(hand,-s*.027,-.058,.031,.013,.034,.013,palm).rotation.x=-.48
+ return {s,arm,lower,hand,leg,shin,foot,y:leg.position.y}
+ })
+ dress9(i,body,limbs)
+ g.scale.x=[1,1.08,.96,1,.97,1.18,1.03][i]
+ g.userData={style,h,body,phones,mobile,limbs,i,pose:'sit',height:body.position.y,react:0}
  g.visible=false
  return g
 }
 const actors=names.slice(1,7).map((_,i)=>man(i+1)),host=actors[0]
 function place(g,x,z,a,pose='sit'){g.visible=true;g.position.set(x,0,z);g.rotation.y=a;g.userData.pose=pose}
 function animateMan(g,t,voice){
- const {h,body,phones,mobile,limbs,i,pose}=g.userData,up=pose==='up',play=pose==='play',talk=voice===i
- const typing=play&&t>freezeEnd,shoot=i===2&&phoneEnd>t
- body.position.y=(up?.942:.566)+.003*sin(t*2+i)
- phones.visible=play;mobile.visible=shoot
- let to=cam.position.clone().sub(g.position)
- let delta=Math.atan2(to.x,to.z)-g.rotation.y
- h.rotation.y=play&&!talk?.06*sin(t):clamp(Math.atan2(sin(delta),cos(delta)),-.78,.78)*(talk||to.length()<1.6?.9:.4)+.065*sin(t+i)
- h.rotation.x=(play?.093:up?0:.19)+.034*sin(t*1.35+i)+(talk?.041*sin(t*15):0)
- h.userData.speak(talk?Math.abs(sin(t*16))*.81:0)
- if(i===6)h.userData.fitNeck()
- for(let {arm,lower,leg,shin,s} of limbs){
- leg.rotation.set(up?0:-1.45,up?0:s*.113,0,'YXZ');shin.rotation.x=up?0:1.55
- arm.rotation.x=up?-.09:shoot&&s>0?-.95:play?-.56:-.32
- arm.rotation.z=s*.102
- lower.rotation.x=up?-.16:shoot&&s>0?-1.34:play?-1.22:-1.02
- lower.rotation.z=up?0:-s*.39
- if(typing){lower.rotation.x+=.029*sin(t*31+s);if(t<slamEnd)lower.rotation.x-=.55*Math.abs(sin((slamEnd-t)*7))}
+ const d=g.userData,{h,body,phones,mobile,limbs,i,pose}=d,play=pose==='play',talk=voice===i
+ const up=d.stand??(pose==='up'?1:0),stride=d.stride||0
+ const bob=.003*sin(t*2+i)+.013*Math.abs(stride)
+ const lift=(d.height-.604)*(1-up)
+ body.position.y=d.height-lift+bob
+ phones.visible=play;mobile.visible=i===2&&phoneEnd>t
+ const delta=Math.atan2(position.x-g.position.x,position.z-g.position.z)-g.rotation.y
+ h.rotation.y=play&&!talk?.025*sin(t):clamp(Math.atan2(sin(delta),cos(delta)),-.62,.62)*(talk?.83:.3)+.052*sin(t+i)
+ h.rotation.x=(play?.106:.067)+.023*sin(t*1.35+i)+(talk?.057*sin(t*15):0)
+ if(i===1&&up===1&&['bath','break'].includes(stage)&&!walkers9.has(g)){
+ const angle=Math.atan2(sin(delta),cos(delta))
+ g.rotation.y+=clamp(angle,-.055,.055)
+ h.rotation.y=clamp(angle,-.98,.98)
+ h.rotation.x=clamp(Math.atan2(g.position.y+body.position.y+h.position.y+.08-position.y,Math.hypot(position.x-g.position.x,position.z-g.position.z)),-.41,.4)
+ }
+ h.userData.flex()
+ h.userData.speak?.(talk?.76*Math.abs(sin(t*16)):0)
+ const r=clamp(d.react-t,0,1.45),wave=sin(r*pi/1.45)
+ for(const {arm,lower,hand,leg,shin,foot,s,y} of limbs){
+ leg.position.y=y-lift+bob
+ leg.rotation.set(-1.51*(1-up)+s*.51*stride,s*.125*(1-up),0,'YXZ')
+ shin.rotation.x=1.49*(1-up)+Math.max(0,-s*stride)*.45
+ foot.rotation.x=-leg.rotation.x-shin.rotation.x
+ arm.rotation.x=up*(-.09-.34*s*stride)+(1-up)*(play?-.48:-.26)+.036*sin(t*2+i+s)
+ arm.rotation.z=s*(.12*up-.22*(1-up));lower.rotation.x=up*(-.15)+(1-up)*(play?-1.35:-1.43)
+ lower.rotation.z=-s*(.27-.18*up);hand.rotation.x=.21
+ if(talk)lower.rotation.x-=.1*(1+sin(t*5+s))
+ if(play)lower.rotation.x+=.029*sin(t*31+s)-(t<slamEnd?.55*Math.abs(sin((slamEnd-t)*7)):0)
+ if(mobile.visible&&s>0)arm.rotation.x=-.95
+ if(!r){d.win=false;d.slam=false}
+ if(r&&d.win){arm.rotation.x-=2.02*wave;arm.rotation.z+=s*.42*wave;lower.rotation.x+=.6*wave}
+ else if(r&&s<0)arm.rotation.x-=(d.slam?.73:.45)*wave
  }
 }
 place(host,4.43,4.55,0,'play')
-const monster=group(host.userData.body);monster.visible=false
-egg(monster,0,.21,.06,.353,.34,.245,0xbc8068)
-box(monster,0,.21,.29,.357,.513,.034,tex('cotton',0x783c28))
-mesh(monster,new T.TorusGeometry(.129,.021,12,30,4.5),iron,.33,.278,.34)
+
 const fist=group(cam,.16,-.19,-.37)
 rod(fist,[0,-.16,.24],[0,0,0],.054,0xc18a6b,.04)
 egg(fist,0,0,0,.056,.046,.069,0xc18a6b)

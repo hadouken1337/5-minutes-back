@@ -7,8 +7,29 @@ h1{font:4.7vw Georgia;letter-spacing:.08em;margin:.45em}small{color:#eac082;font
 #dot{top:50%;font:bold 20px/0 Arial}#hint,#sub,#top{background:#100d0bc7;border-radius:4px;padding:.42em .8em;max-width:85vw;width:max-content;white-space:pre-line}#hint{top:56%;font-size:15px}#sub{bottom:13%}#top{top:5%;color:#ffdc94}#shut{background:#060302;transition:opacity .28s;opacity:0}
 #desk{bottom:0;width:100%;padding:16px;background:linear-gradient(transparent,#0b0a09ef 25%);pointer-events:auto;font:15px Arial}#desk input{accent-color:#e8bc78;width:19vw}body.table #sub{bottom:29%}
 .book{width:min(980px,95vw);padding:3vh 4%;color:#392418;background:linear-gradient(90deg,#ac8258,#e6cf99 7%,#dac08d 46%,#977046 50%,#d1b783 54%,#e0c995 94%,#ac8258);border:10px solid #492b1e;box-shadow:0 20px 85px #000;transform:rotate(-1deg);font:italic 20px Georgia}.book button{color:#fff}.row{display:flex;justify-content:center;align-items:center;gap:2%}.photo{background:#f7ecd5;color:#2d221d;padding:12px;box-shadow:1px 5px 13px #12090590;max-width:65vw;font:italic 18px Georgia}.photo img{display:block;max-height:63vh;max-width:60vw;margin:auto auto 12px}.book .photo{width:29%;font-size:14px;cursor:pointer}.book img{height:19vh;width:100%;object-fit:cover}.pc{background:#17202a;color:#c3d6e0;padding:4vh;width:min(750px,92vw);text-align:left;border-top:4px solid #7dabbf}.pc p{border-bottom:1px solid #ffffff24;padding:.4em}.cards{font:bold 26px Georgia;color:#251713;background:#fff2d6;padding:6px;border-radius:4px;text-shadow:none}#err{position:fixed;top:0;background:#581718}
+
+#desk{transform:none;left:0;padding:9px 10px 12px;background:linear-gradient(transparent,#071510ec 38%);font:600 clamp(12px,1.3vw,17px) 'Segoe UI',sans-serif}
+#desk p{margin:4px auto 9px;color:#ffdfa4}
+#desk button,.hands button{border:1px solid #bf9874;border-radius:8px;font-weight:650;min-width:7vw;padding:.76em 1em;background:linear-gradient(#84382e,#541c1d);box-shadow:0 3px 10px #0007}
+#desk button:hover,.hands button:hover{background:#a54c30}
+#desk input{width:13vw}
+#desk .badge{position:fixed;transform:translate(-50%,-50%);padding:4px 11px;background:linear-gradient(130deg,#20282bfa,#091213eb);border:1px solid #978360;border-radius:8px;box-shadow:0 5px 13px #0008;min-width:9vw;pointer-events:none}
+.badge b{display:block;color:#a6eabb}.badge em{position:absolute;top:100%;left:50%;transform:translateX(-50%);color:#ffc270;background:#121514e8;border-radius:5px;padding:1px 5px;white-space:nowrap}
+#desk .active{border-color:#ffcd75;box-shadow:0 0 15px #f4ac5990}.folded{opacity:.52}
+.p0{left:33%;top:72%}.p6{left:13%;top:61%}.p5{left:9%;top:33%}.p4{left:34%;top:13%}.p3{left:61%;top:13%}.p2{left:88%;top:33%}.p1{left:86%;top:61%}
+.hands{border:1px solid #977b53;padding:3vh 4vw;background:#102921f7;border-radius:16px;text-align:left;width:min(92vw,490px);font:clamp(13px,2.4vh,20px) Georgia}.hands p{margin:1.55vh 0}.hands b{float:right;color:#efc888}
+#err{background:#101716da;font:14px 'Segoe UI';padding:7px;top:10px;left:10px}#err:empty{display:none}
+@media(max-height:600px){#desk button{padding:7px;margin:2px}.p0{top:68%}.cards{font-size:17px}body.table #sub{bottom:18%;font-size:13px}}
+
+#arenaHud:not([hidden]){position:fixed;bottom:1.6vh;left:2vw;right:2vw;display:flex;align-items:end;pointer-events:none;color:#fce5b5}
+#arenaHud canvas,#arenaHud>div{border:3px ridge #98805a;box-shadow:0 6px 25px #000b;border-radius:8px;background:linear-gradient(#1b302f,#0a1217)}
+#arenaHud canvas{width:min(20vh,18vw);height:auto}
+#arenaHud>div{position:absolute;left:50%;transform:translateX(-50%);padding:9px 24px}
+#arenaHud meter{display:block;width:100%;height:17px}
+.skills{display:flex;gap:7px}.skills b{display:grid;place-items:center;position:relative;font-size:4vh;width:8vh;height:8vh;border:2px solid #977749;background:radial-gradient(#925023,#251b13)}
+.skills b:last-child{background:radial-gradient(#38769b,#092437)}.skills i{font:11px Arial;position:absolute;top:0;left:0;padding:2px;background:#091116}
 </style><body><div id="veil"></div><div id="dot"></div><div id="top"></div><div id="hint"></div><div id="sub"></div><div id="desk"></div><div id="screen">Загрузка квартиры…</div><div id="shut"></div><div id="err"></div>
 <script>onerror=(m,f,l)=>document.getElementById('err').textContent=m+' · '+l</script>
 <script src="../vendor/three.min.js"></script><script src="media.js"></script>
 <script>for(const k of ['дота','телевизор'])if(assets[k].endsWith('.js'))document.write('<script src="'+assets[k]+'"><\/script>')</script>
-<script src="faces.js"></script><script src="poker.js"></script><script src="base.js"></script><script src="world.js"></script><script src="people.js"></script><script src="lines.js"></script><script src="events.js"></script><script src="story.js"></script><script src="play.js"></script></body></html>
+<script src="faces.js"></script><script src="poker.js"></script><script src="surfaces.js"></script><script src="base.js"></script><script src="world.js"></script><script src="cast.js"></script><script src="outfits.js"></script><script src="people.js"></script><script src="lines.js"></script><script src="events.js"></script><script src="story.js"></script><script src="set.js"></script><script src="details.js"></script><script src="motion.js"></script><script src="retro.js"></script><script src="yard.js"></script><script src="play.js"></script></body></html>

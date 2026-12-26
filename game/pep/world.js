@@ -12,8 +12,8 @@ solid(fixtures,.485,.44,.76,.82)
 for(let i=0;i<3;i++){let x=1.285+i*.68
  box(fixtures,x,.459,.418,.669,.91,.693,i?oak:white)
  box(fixtures,x,.915,.416,.68,.05,.721,i?birch:coal)
- if(i)box(fixtures,x,1.913,.26,.671,.787,.435,oak)
- for(let y of i?[.78,1.65]:[.78])box(fixtures,x,y,y>1?.49:.78,.23,.02,.023,iron)
+ if(i===1)box(fixtures,x,1.913,.26,.671,.787,.435,oak)
+ for(let y of i===1?[.78,1.65]:[.78])box(fixtures,x,y,y>1?.49:.78,.23,.02,.023,iron)
 }
 solid(fixtures,1.96,.417,2.1,.72)
 box(fixtures,1.285,.422,.77,.555,.471,.05,coal)
@@ -24,8 +24,8 @@ for(let i=0;i<4;i++)bottle(stuff,1.69+i*.107,.949,.18,i%2?0x427b4c:0x9e4b23)
 egg(stuff,2.05,1.09,.49,.113,.156,.122,white);egg(stuff,2.05,1.23,.49,.088,.023,.091,coal)
 rod(stuff,[1.12,.969,.59],[1.12,1.019,.59],.162,coal);box(stuff,1.36,1.01,.59,.35,.04,.05,coal)
 const dawn=glow(0x26334c),curtain=group(stuff)
-box(room,.06,1.5,2.75,.026,1.87,4.7,dawn)
-for(let i=0;i<62;i++){let z=.39+i*.077;box(curtain,.105+.032*cos(i*2),1.31,z,.066,2.52,.092,cloth).rotation.y=.62*sin(i*2)}
+
+for(let i=0;i<62;i++){let z=.24+i*.077+(i>=31?.36:0);box(curtain,-.06+.032*cos(i*2),1.31,z,.066,2.52,.092,cloth).rotation.y=.62*sin(i*2)}
 const sofa=tex('seat',0x624642,4,3)
 box(stuff,.534,.28,3.664,.79,.43,2.28,sofa);box(stuff,.239,.694,3.664,.24,.752,2.29,sofa)
 for(let z of [2.57,4.76])box(stuff,.55,.49,z,.85,.58,.16,sofa)
@@ -39,10 +39,10 @@ function video(p,x,y,z,w,h,k){
  return plane(p,x,y,z,w,h,new T.MeshBasicMaterial({map}),pi)
 }
 const tv=video(tvStand,0,1.025,-.054,1.57,.886,'телевизор')
-const closet=group(stuff,4.81,0,3.745)
-box(closet,0,1.32,0,.595,2.64,1.324,oak);solid(stuff,4.81,3.745,.604,1.35)
+const closet=group(stuff,4.87,0,3.59)
+box(closet,0,1.32,0,.47,2.64,1.04,oak);solid(stuff,4.87,3.59,.48,1.06)
 const wardrobe=[]
-for(let s of [-1,1])wardrobe.push(plane(closet,-.302,1.318,s*.324,.617,2.519,mirrorMat,-pi/2))
+wardrobe.push(plane(closet,-.24,1.318,0,1.012,2.519,mirrorMat,-pi/2))
 const pc=group(stuff,4.43,0,5.28)
 box(pc,0,.754,0,1.345,.065,.601,oak);box(pc,0,.794,0,1.27,.012,.555,coal)
 for(let s of [-1,1])box(pc,s*.616,.38,0,.068,.76,.583,oak)
@@ -53,7 +53,7 @@ const monitor=video(pc,0,1.153,.115,.706,.397,'дота')
 box(pc,.065,.82,-.117,.433,.041,.163,coal)
 for(let i=0;i<14;i++)for(let j=0;j<5;j++)box(pc,.26-i*.03,.845,-.18+j*.03,.026,.008,.024,0x464448)
 egg(pc,-.29,.832,-.146,.041,.031,.067,coal)
-for(let i=0;i<3;i++)box(stuff,3.44+i*.207,1.835,5.53,.21,.94,.018,[0x285e4a,white,0x9d2629][i])
+for(let i=0;i<3;i++)box(stuff,3.44+i*.207,1.835,5.53,.21,.94,.018,[0x9d2629,white,0x285e4a][i])
 function chair(p,x,z,a,office=false){
  let g=group(p,x,0,z);g.rotation.y=a
  const m=office?coal:dark
@@ -77,34 +77,29 @@ const felt=tex(painted((c,w,h)=>{
  for(let i=0;i<5;i++)c.strokeRect(204,352+i*70,101,64)
 },512,1024))
 flat(table,0,.794,0,1.056,2.01,felt)
-for(let i=0;i<7;i++){
- let a=i*2*pi/7
- for(let j=0;j<3;j++){let x=.4*cos(a)+.045*(j-1),z=.818*sin(a);rod(table,[x,.796,z],[x,.824+.021*j,z],.021,[0xc14039,0x3455ac,0xe4d9b6,0x171920,0x379265,0xb38735][(j+i)%6])}
-}
 bottle(table,.456,.801,-.623);bottle(table,-.39,.801,.672,0x366633)
 const props=group(table)
+const cardPlane9=new T.PlaneGeometry(.103,.144)
 function card(p,x,y,z,a,c=-1){
  let key='card'+c
  if(!cache.has(key))cache.set(key,tex(painted((b,w,h)=>{
- b.fillStyle=c<0?'#802d28':'#f8f2de';b.fillRect(0,0,w,h);b.strokeStyle='#d2ac61';b.lineWidth=5;b.strokeRect(6,6,w-12,h-12)
- b.fillStyle=c<0?'#ebd999':[1,2].includes(suit(c))?'#aa251b':'#231817';b.font='bold 42px Georgia';b.textAlign='center';b.fillText(c<0?'✥':symbol(c),w/2,72)
- },118,164)))
- const o=flat(p,x,y,z,.097,.14,cache.get(key));o.rotateZ(a);return o
+ paintCard9(b,c,w,h)
+ },240,336)))
+ const o=mesh(p,cardPlane9,cache.get(key),x,y,z);o.rotation.x=-pi/2;o.rotateZ(a);return o
 }
-card(table,.39,.803,.676,.1);card(table,.34,.805,.709,-.21)
 const snaps=[plane(fridgeDoor,.303,1.431,.05,.198,.142,tex('photo1')),flat(pc,.082,.809,-.203,.157,.177,tex('photo2')),flat(table,.505,.797,.48,.171,.16,tex('photo3'))]
 const joker=flat(stuff,2.733,.023,3.29,.155,.205,label('JOKER','#fff1cb','#9a2416',99));joker.rotation.z=.31;joker.visible=snaps[2].visible=false
+const hallMid9=20.54
 const weird=group(room);weird.visible=false
-slab(weird,5.73,20.54,1.14,30,floorM)
-for(let x of [5.16,6.3])wall(weird,x,20.54,.1,30,blue)
-box(weird,5.73,1.065,35.42,1.14,2.13,.091,birch)
+slab(weird,5.975,hallMid9,1.63,30,floorM)
+for(let x of [5.16,6.79])wall(weird,x,hallMid9,.1,30,blue)
+box(weird,5.975,1.065,35.42,1.63,2.13,.091,birch)
 for(let i=0;i<7;i++)box(weird,5.73,2.65,7+i*4,.31,.069,.4,glow(0xffbb81))
-const demon=plane(fixtures,4.145,1.635,.167,.336,.41,tex('демон'));demon.visible=false
+const demon=group(fixtures,4.06,0,1.84);demon.visible=false
 const arena=group(scene);arena.visible=false
 slab(arena,0,0,11,14,floorM)
 for(let x of [-5.5,5.5])wall(arena,x,0,.12,14,blue)
 wall(arena,0,7,11,.12);for(let x of [-3.3,3.3])wall(arena,x,-7,4.5,.1,paper)
-box(arena,0,.56,0,1.26,1.12,1.32,white);bucket(arena,0,1.12,0).scale.setScalar(4)
-light(arena,0,3,1,0xff6533,12,10,false)
+const relic=bucket(arena,0,1.23,0);relic.scale.setScalar(2.86)
+light(arena,0,2.37,1,0xff6533,12,10,false)
 const officeSeat=V(3.55,1.27,4.55)
-

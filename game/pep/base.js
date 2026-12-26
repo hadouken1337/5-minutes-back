@@ -29,43 +29,49 @@ const blocks=[]
 function solid(p,x,z,w,d){blocks.push({p,x,z,w,d});shadow(p,x,z,w*1.6,d*1.5)}
 function slab(p,x,z,w,d,m){box(p,x,-.055,z,w,.11,d,m);box(p,x,2.77,z,w,.12,d,ceiling)}
 function wall(p,x,z,w,d,m=paper){box(p,x,1.35,z,w,2.7,d,m);box(p,x,.05,z,w+.023,.1,d+.023,dark)}
-slab(room,3.15,2.8,6.3,5.6,floorM);slab(outside,4.4,-1.45,5.4,2.9,tile);box(room,4.07,.004,1.01,2,.008,2,tile)
-wall(room,0,2.8,.1,5.6);wall(room,2.6,0,5.2,.1);wall(room,3.04,1,.1,2.1,porcelain);wall(room,4.08,2.05,2.15,.1,porcelain)
+slab(room,3.22,2.8,7.14,5.6,floorM);slab(outside,6.18,-1.45,4.9,2.9,tile);box(room,4.07,.004,1.01,2,.008,2,tile)
+for(const [z,d] of [[.16,.32],[2.79,.62],[5.43,.34]])wall(room,-.35,z,.1,d)
+for(const z of [1.4,4.18]){
+ box(room,-.35,.4,z,.1,.8,2.16,paper)
+ box(room,-.35,2.55,z,.1,.34,2.16,paper)
+ box(room,-.35,.05,z,.123,.1,2.16,dark)
+}
+wall(room,2.42,0,5.56,.1);wall(room,3.04,1,.1,2.1,porcelain);wall(room,4.08,2.05,2.15,.1,porcelain)
 wall(room,5.14,.55,.1,1.1,blue);wall(room,5.14,2,.1,.2,blue)
-wall(room,6.3,2.8,.1,5.6,blue);wall(room,5.16,4.32,.1,2.56,blue);wall(room,4.64,3.04,1.1,.1,blue);wall(room,2.6,5.6,5.2,.1)
+wall(room,6.79,2.8,.1,5.6,blue);wall(room,5.16,4.32,.1,2.56,blue);wall(room,4.64,3.04,1.1,.1,blue);wall(room,2.42,5.6,5.56,.1)
 box(room,1.52,2.53,2.05,3.04,.36,.15,paper)
-wall(outside,3.45,0,3.55,.11);wall(outside,6.66,0,.87,.11);wall(outside,4.4,-2.9,5.4,.1);wall(outside,7.1,-1.45,.1,2.9);wall(outside,1.7,-1.45,.1,2.9)
-for(let z of [-2.83,-.068])box(outside,4.4,.33,z,5.32,.66,.03,0x366457)
-box(outside,7.03,.33,-1.45,.04,.66,2.86,0x366457)
-for(let x of [3.9,5.73])for(let z of [-2.8,-.095])if(x!==5.73||z!==-.095){box(outside,x,1.05,z,1.03,2.1,.09,x===3.9?dark:coal);egg(outside,x+.36,1,z+(z<-1?.09:-.09),.047,.05,.05,iron)}
-for(let i=0;i<4;i++){box(outside,2.05+i*.29,.09*i,-1.5,.3,.18,2,0x837c70)}
-box(outside,7,1.45,-1.45,.13,1.14,1.16,0x709aa9)
-for(let i=0;i<6;i++)box(outside,6.92,1.22+Math.floor(i/3)*.36,-1.78+i%3*.33,.04,.16,.22,0x343632)
-rod(outside,[6.94,1.9,-1.43],[6.94,2.7,-1.43],.017,coal)
+wall(outside,4.48,0,1.5,.11);wall(outside,7.43,0,2.4,.11);wall(outside,6.18,-2.9,4.9,.1);wall(outside,8.63,-1.45,.1,2.9)
+box(outside,6.18,.52,-2.83,4.9,1.04,.04,0x366457);for(let x of [4.48,7.43])box(outside,x,.52,-.068,x<5?1.5:2.4,1.04,.04,0x366457)
+box(outside,8.56,.52,-1.45,.04,1.04,2.86,0x366457)
+for(let x of [7.54,5.73])for(let z of [-2.8,-.095])if(x!==5.73||z!==-.095){box(outside,x,1.05,z,1.03,2.1,.12,x===7.54?dark:coal);egg(outside,x+.36,1,z+(z<-1?.09:-.09),.047,.05,.05,iron)}
+
+box(outside,8.5,1.45,-1.45,.13,1.14,1.16,0x709aa9)
+for(let i=0;i<6;i++)box(outside,8.42,1.22+Math.floor(i/3)*.36,-1.78+i%3*.33,.04,.16,.22,0x343632)
+rod(outside,[8.44,1.9,-1.43],[8.44,2.7,-1.43],.017,coal)
 function door(x,z,a,m,w){
  let frame=group(room,x,0,z);frame.rotation.y=a
  for(let s of [-1,1])box(frame,w*s/2,1.08,0,.068,2.16,.155,dark)
- box(frame,0,2.41,0,w+.08,.6,.15,blue)
+ box(frame,0,2.41,0,w+.08,.6,.11,a?blue:paper)
  let leaf=group(frame,-w/2)
  box(leaf,w/2,1.06,0,w,2.12,.064,m)
  for(let s of [-1,1]){for(let y of [.5,1.55])box(leaf,w/2,y,s*.038,w-.19,.76,.018,m);rod(leaf,[w-.115,1,0],[w-.115,1,s*.11],.024,iron);box(leaf,w-.17,1,s*.108,.17,.035,.038,iron)}
  return leaf
 }
-const entry=door(5.73,0,0,dark,1),bathDoor=door(5.14,1.5,pi/2,birch,.8),bedDoor=door(5.73,5.57,0,birch,1)
+const entry=door(5.73,0,0,dark,1),bathDoor=door(5.14,1.5,pi/2,birch,.8),bedDoor=door(5.96,5.57,0,birch,1.51)
 box(outside,5.11,1.36,-.105,.077,.124,.048,white);egg(entry,.5,1.55,.06,.02,.02,.02,iron)
 flat(stuff,5.7,.015,.52,.9,.51,tex('rug'))
 const mirrorMat=new T.MeshPhongMaterial({color:0x95877d,specular:0xffffff})
-box(room,6.21,1.47,2.61,.083,1.48,.65,dark);box(room,6.16,1.47,2.61,.04,1.4,.58,mirrorMat)
+box(room,6.7,1.47,2.61,.083,1.48,.65,dark);box(room,6.65,1.47,2.61,.04,1.4,.58,mirrorMat)
 for(let i=0;i<4;i++)egg(stuff,6.05,.08,3.2+i*.18,.155,.082,.08,i<2?coal:0x514735)
 const lights=[]
 function light(p,x,y,z,col,power,range,bulb=true){let o=new T.PointLight(col,power,range,1.65);o.position.set(x,y,z);p.add(o);o.userData.power=power;lights.push(o)
  if(bulb){rod(p,[x,2.7,z],[x,y,z],.009,coal);o.userData.bulb=egg(p,x,y,z,.105,.079,.105,glow(col))}
  return o}
 const sky=new T.HemisphereLight(0xfff5e5,0xb7a499,.83);scene.add(sky)
-const tableLamp=light(room,1.46,2.18,3.67,0xffdb94,5,4.7),cookLight=light(room,1.57,2.48,1,0xffecd4,4.8,4),hallLight=light(room,5.73,2.53,1.34,0xffe6bc,2.75,3.25),washLight=light(room,4,2.47,1,0xfff5de,3.6,3),porch=light(outside,5.1,2.45,-1.54,0xffdfb5,4,4.5),pcLight=light(stuff,4.49,1.44,4.97,0xaacaff,1,2,false)
+const tableLamp=light(room,1.46,2.18,3.67,0xffdb94,5,4.7),cookLight=light(room,1.57,2.48,1,0xffecd4,4.8,4),hallLight=light(room,5.73,2.53,1.34,0xffe6bc,2.75,3.25),washLight=light(room,4,2.47,1,0xfff5de,3.6,3),porch=light(outside,5.69,2.39,-.42,0xffdfb5,4,4.5),pcLight=light(stuff,4.49,1.44,4.97,0xaacaff,1,2,false)
 mesh(room,new T.CylinderGeometry(.085,.29,.17,36,1,true),new T.MeshStandardMaterial({color:0x9b6b32,side:T.DoubleSide}),1.46,2.28,3.67)
-const switches=[[3.96,2.12,tableLamp],[2.958,1.78,cookLight],[5.225,1.01,washLight],[6.19,.25,hallLight]]
-for(let [x,z] of switches)box(room,x,1.26,z,.077,.111,.075,white)
+const switches=[[3.96,2.104,tableLamp,0],[2.986,1.78,cookLight,-pi/2],[5.194,.94,washLight,pi/2],[6.396,.059,hallLight,0]]
+
 box(room,4.08,1.14,.064,1.95,2.23,.03,porcelain)
 box(fixtures,3.47,.31,1,.69,.61,1.78,0x367b76);box(fixtures,3.47,.627,1,.77,.081,1.84,white);box(fixtures,3.47,.67,1,.651,.014,1.68,0xaaa79c)
 solid(fixtures,3.47,1,.77,1.84)

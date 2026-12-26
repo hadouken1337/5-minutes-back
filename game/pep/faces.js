@@ -64,7 +64,8 @@ function portrait3(parent,big,zema=false,who=''){
  const low=canvas2(360,512)
  low.filter='blur(19px)';low.drawImage(tmp.canvas,0,0)
  const blur=low.getImageData(0,0,360,512).data
- const tint=[0,1,2].map(i=>(blur[4*(96+316*360)+i]+blur[4*(264+316*360)+i])*.565)
+ const sample=[0,1,2].map(i=>(blur[4*(96+316*360)+i]+blur[4*(264+316*360)+i])*.50)
+ const tint=[186,131,105].map((v,i)=>v*.72+.28*sample[i])
  for(let row=0;row<512;row++)for(let col=0;col<1024;col++){
  const a=(col/1023-.5)*Math.PI*2,y=119-row*241/511
  const [x,,z,ear,ridge,pit,radius]=shape(y,a)
@@ -84,7 +85,7 @@ function portrait3(parent,big,zema=false,who=''){
  const base=tint[i]*tone
  const detail=sharp-1.13*blur[j+i]
  const feature=1-.92*fade((Math.abs(x)-30)/24)*fade((10-y)/32)
- const pigment=.68*feature*(1.13*blur[j+i]-tint[i])
+ const pigment=.68*feature*(blur[j+i]-sample[i])
  let value=base+(detail+pigment)*photoWeight
  if(!Number.isFinite(value))value=base
  atlas.data[dst+i]=value*(1-(andy?.52:.79)*hair)+grain*(1+hair*2)
@@ -95,12 +96,12 @@ function portrait3(parent,big,zema=false,who=''){
  }
  image.src=assets[who==='дэк'?'class':andy?'andrew':who+' лицо']
  const mat=new T.MeshStandardMaterial({map:tex,roughness:.91,side:T.DoubleSide})
- // Andrew's jaw, nape and neck share vertices, normals and the portrait atlas.
+ // Each jaw, nape and neck share vertices, normals and the portrait atlas.
  // The lower contour follows the jaw rather than cutting horizontally through the chin.
- const neckRows=andy?18:0,segments=208
+ const neckRows=18,segments=208
  const face=patch3(head,mat,segments,112+neckRows,(u,v,row)=>{
  const a=(u-.5)*Math.PI*2
- if(!andy)return shape(v*241-122,a).slice(0,3).map(n=>n*.001)
+
  const jawLine=-61-54*fade((cos(a)+.98)/1.98)
  const y=jawLine+(119-jawLine)*Math.max(0,row-neckRows)/112
  const [x,,z]=shape(y,a)
@@ -113,7 +114,7 @@ function portrait3(parent,big,zema=false,who=''){
  const jaw=clamp((lip+2-y)/6)*clamp((z-12)/54)*Math.exp(-sqr(x/32))
  open.setY(i,(y-jaw*(y<lip-15?5:8))*.001)
  }
- if(andy){
+ {
  // Relative jaw motion leaves the collar anchored even while speaking.
  face.geometry.morphTargetsRelative=true
  for(let i=0;i<rest.count;i++){
@@ -121,7 +122,7 @@ function portrait3(parent,big,zema=false,who=''){
  open.setXYZ(i,0,(open.getY(i)-rest.getY(i))*weight,0)
  }
  const stride=segments+1,base=new T.Vector3(),inv=new T.Quaternion()
- const pivot=new T.Vector3(0,-.076,-.023),anchor=new T.Vector3(0,.691,.024)
+ const pivot=new T.Vector3(0,-.076,-.023),anchor=new T.Vector3(0,.576,.002)
  const ring=Array.from({length:stride},(_,i)=>{
  const a=(i/segments-.5)*2*Math.PI
  const k=neckRows*stride+i
@@ -133,7 +134,7 @@ function portrait3(parent,big,zema=false,who=''){
  inv.copy(head.quaternion).invert()
  for(let i=0;i<stride;i++){
  const {s,c,x,y,z}=ring[i]
- base.set(.085*s,.545,.089*c).sub(head.position).applyQuaternion(inv).divideScalar(head.scale.x)
+ base.set(.085*s,.509,.089*c).sub(head.position).applyQuaternion(inv).divideScalar(head.scale.x)
  for(let row=0;row<neckRows;row++){
  const t=1-row/neckRows,q=1-t
  // Cubic profile turns under the jaw, then widens back into the shoulders.
@@ -209,7 +210,7 @@ function pep(x,y,z){
  let mass=Math.max(0,Math.min(1,(1.5-y)/.16))*Math.min(1,y/.66)
  x*=1+.101*mass;z*=1+.164*mass
  if(y>1.45){let scale=Math.min(1,(y-1.45)*18);x*=1+.067*scale;z*=1+.05*scale}
- 
+
  if(y>1.45){
  let tilt=Math.min(1,(y-1.45)*23),h=y-1.57
  y-=.13*z*tilt;z+=.13*h*tilt
