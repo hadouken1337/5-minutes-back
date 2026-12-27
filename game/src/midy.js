@@ -90,7 +90,8 @@ function midLanding(){
  const leg=group(visitor,.112*s,.782,0);legs.push(leg)
  rod(leg,[0,0,0],[0,-.726,0],.102,0x161b23,.071)
  egg(leg,0,-.73,.038,.086,.055,.14,black)}
- const target=new T.WebGLRenderTarget(640,640),screen=new T.Scene(),flat=new T.Camera()
+ let drawLanding
+ const target=new T.WebGLRenderTarget(1024,1024),screen=new T.Scene(),flat=new T.Camera()
  const uniforms={tex:{value:target.texture},aspect:{value:1},hit:{value:0}}
  const shader=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,
  vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=vec4(p,1.,1.);}',
@@ -114,7 +115,7 @@ function midLanding(){
  arms[1].rotation.x=.32*sin(advance*7)
  legs[0].rotation.x=.47*sin(advance*9);legs[1].rotation.x=-legs[0].rotation.x
  uniforms.hit.value=t>2.42?1:0;uniforms.aspect.value=aspect
- r.setRenderTarget(target);r.clear();r.render(landing,camera);r.setRenderTarget(null);r.render(screen,flat)
+ r.setRenderTarget(target);r.clear();drawLanding??=clearScene(T,r,landing,"landing");if(drawLanding)drawLanding(camera);else r.render(landing,camera);r.setRenderTarget(null);r.render(screen,flat)
  },dispose(){target.dispose();shader.dispose()}}
 }
 
@@ -180,7 +181,9 @@ function andrew(parent,x,y,z){
  for(let j=0;j<4;j++){
  const h=.026-j*.018
  rod(palm,[-s*.015,h,.061],[-s*.052,h,.09],.011,skin,.009)
- rod(palm,[-s*.052,h,.09],[-s*.077,h,.073],.009,skin,.007)}
+ rod(palm,[-s*.052,h,.09],[-s*.077,h,.073],.009,skin,.007)
+ egg(palm,-s*.052,h,.09,.0098,.0096,.009,skin)
+ egg(palm,-s*.077,h,.073,.007,.007,.007,skin)}
  rod(palm,[-s*.039,.011,.026],[-s*.065,.04,.062],.015,skin,.011)
  return {arm,fore,palm}
  })
@@ -235,10 +238,29 @@ function buildMidy(){
  function light(x,y,z,color,power,range){let l=new T.PointLight(color,power,range);l.position.set(x,y,z);scene.add(l);return l}
  const sun=light(2.2,2,.56,0xffbb78,6,7),monitor=light(3.64,1.22,1.25,0x90b9ff,.51,2)
  light(5.61,2.38,5.63,0xffbe7b,2.1,3.3);light(6.6,2.38,8.7,0xe7f4ff,5,5)
- const wall=midMat('paper',4,3),hall=midMat('paper',3,2,0xeebe89)
+ const wall=midMat('paper',6,4),hall=midMat('paper',5,4,0xeebe89)
+ // Repeat an embossed, offset damask motif independently of the wall aspect.
+ const emboss=canvas2(512,512)
+ emboss.fillStyle='#787878';emboss.fillRect(0,0,512,512)
+ for(let row=-1;row<=4;row++)for(let col=-1;col<=4;col++){
+  const x=col*128+(row&1)*64,y=row*128
+  for(let s of [-1,1]){
+   emboss.strokeStyle='#525252';emboss.lineWidth=3;emboss.beginPath()
+   emboss.moveTo(x,y-48);emboss.bezierCurveTo(x+s*3,y-14,x+s*58,y-4,x,y+48);emboss.stroke()
+   for(let j=0;j<3;j++){
+    emboss.fillStyle='#aaa';emboss.beginPath()
+    emboss.ellipse(x+s*(13+j*6),y-6+j*11,4,12,s*.57,0,pi*2);emboss.fill()
+   }
+  }
+ }
+ for(const m of [wall,hall]){
+  const relief=new T.CanvasTexture(emboss.canvas)
+  relief.wrapS=relief.wrapT=T.RepeatWrapping;relief.repeat.copy(m.map.repeat)
+  m.bumpMap=relief;m.bumpScale=.004
+ }
  // Stable wood grain and staggered end joints in world coordinates, including thresholds.
  const grain=fabricMap('data:image/jpeg;base64,@@walnut.jpg@@')
- const boards=new T.MeshStandardMaterial({map:grain,color:0xffe6c6,roughness:.65,vertexColors:true})
+ const boards=new T.MeshStandardMaterial({map:grain,color:0xffe6c6,bumpMap:grain,bumpScale:.002,roughness:.43,vertexColors:true})
  function room(x,z,w,d){
  const pos=[],uv=[],rgb=[]
  for(let i=0;i<Math.ceil(w/.192);i++){
@@ -260,7 +282,17 @@ function buildMidy(){
  box(x,y,z+s*d/2,w,.108,.068,y>1?white:oak);box(x+s*w/2,y,z,.068,.108,d,y>1?white:oak)}
  }
  room(2.4,2.9,4.8,5.8);room(5.725,5.5,1.85,3);room(6.65,8.8,3.7,3.6)
- function partition(x,z,w,d,m=wall,y=1.35,h=2.7){wallMeshes.push(box(x,y,z,w,h,d,m))}
+ function partition(x,z,w,d,m=wall,y=1.35,h=2.7){
+  const panel=box(x,y,z,w,h,d,m)
+  if(m===wall||m===hall){
+   const uv=panel.geometry.attributes.uv,n=panel.geometry.attributes.normal
+   for(let i=0;i<uv.count;i++){
+    const span=n.getX(i)?d:w
+    uv.setXY(i,uv.getX(i)*span*1.35/m.map.repeat.x,uv.getY(i)*h*1.35/m.map.repeat.y)
+   }
+  }
+  wallMeshes.push(panel)
+ }
  partition(0,2.9,.09,5.8);partition(2.4,5.8,4.8,.09)
  partition(4.8,2.08,.09,4.16);partition(4.8,7.96,.09,5.28);partition(4.8,4.74,.09,1.16,wall,2.44,.52)
  partition(5.725,4,1.85,.09,hall);partition(6.65,5.5,.09,3,hall)
@@ -271,9 +303,21 @@ function buildMidy(){
  const sky=canvas2(768,640),grad=sky.createLinearGradient(0,0,0,640)
  grad.addColorStop(0,'#7285ab');grad.addColorStop(.59,'#b4b1b8');grad.addColorStop(1,'#686d85')
  sky.fillStyle=grad;sky.fillRect(0,0,768,640)
+ // Blue-hour roofline with projecting cornices, recessed windows and mullions.
+ for(let i=0;i<4;i++){
+  const y=[296,324,275,315][i]
+  sky.fillStyle=['#525d76','#6b7384','#58647c','#434e67'][i];sky.fillRect(i*192,y,193,640-y)
+  sky.fillStyle='#41495d';sky.fillRect(i*192,y,193,6);sky.fillRect(i*192+34,y-18,24,18)
+  for(let j=0;j<4;j++)for(let k=0;k<5;k++){
+   let x=i*192+10+j*46,b=y+18+k*64
+   sky.fillStyle='#30384c';sky.fillRect(x-2,b-2,30,39)
+   sky.fillStyle=(j*31+k*13+i*19)%7<2?'#f6bd7e':'#758199'
+   sky.fillRect(x,b,15,34);sky.fillRect(x+17,b,8,34)
+  }
+ }
  for(let i=0;i<48;i++){
  const u=i%12*68,y=345+Math.floor(i/12)*74+sin(i%12)*18
- sky.fillStyle=i%5?'#737f9880':'#ffce94';sky.fillRect(u,y,16,24)}
+ sky.fillStyle="#a6b0bd12";sky.fillRect(u,y,62,2)}
  outside.push(sheet(win,0,1.63,-.076,2.21,1.6,sky.canvas))
  for(const [y,h] of [[.455,.91],[2.52,.38]])cube(win,0,y,0,w,h,.14,wall)
  for(let side of [-1,1])cube(win,side*(w+2.1)/4,1.62,0,(w-2.1)/2,1.42,.14,wall)
@@ -327,7 +371,7 @@ function buildMidy(){
  mirror.position.set(.754,1.27,4.789);mirror.rotation.y=pi/2
  const reflection=sheet(scene,.758,1.27,4.789,.79,2.1,midyFiles['фото для поиска 3']);reflection.rotation.y=pi/2;reflection.material.color.set(0xcfc6bb)
  // Mirror the eye around the wardrobe plane, using an off-axis frustum.
- const rt=new T.WebGLRenderTarget(240,576),mirrorCam=new T.PerspectiveCamera()
+ const rt=new T.WebGLRenderTarget(480,1152),mirrorCam=new T.PerspectiveCamera()
  mirror.material.map=rt.texture;mirror.material.color.set(0xb9b7ac)
  let prevMirror=-1
  function reflect(r){
@@ -343,7 +387,12 @@ function buildMidy(){
  mirror.visible=true;reflection.visible=t>puffTime+2.55&&t<puffTime+3.46
  }
 
- for(let j=0;j<3;j++)box(1.28,.19+.26*j,5.164,.81,.24,.062,oak)
+ for(let j=0;j<3;j++){
+  const y=.19+.26*j
+  box(1.28,y,5.164,.81,.24,.062,oak)
+  for(let s of [-1,1])rod(scene,[1.28+s*.069,y,5.14],[1.28+s*.069,y,5.094],.009,brass)
+  rod(scene,[1.211,y,5.094],[1.349,y,5.094],.011,brass)
+ }
  blocks.push([.63,2.35,.74,1.43])
  const sofa=group(scene,.66,0,2.35);sofa.rotation.y=pi/2
  const fabric=suiting(0xa25d45,poplin,rib,.38)
@@ -400,6 +449,10 @@ function buildMidy(){
  rod(scene,[4.14,.405,3.76],[4.14,2.7,3.76],.019,cream)
  // Coat hooks and a framed landscape beside the entrance.
  for(let i=0;i<2;i++){
+ for(const s of [-1,1]){
+  box(4.909,1.51+i*.508+s*.191,5.75,.012,.008,.509,brass)
+  box(4.909,1.51+i*.508,5.75+s*.252,.012,.39,.008,brass)
+ }
  box(4.883,1.51+i*.508,5.75,.044,.431,.556,oak)
  sheet(scene,4.91,1.51+i*.508,5.75,.494,.371,outside[0].material.map.image).rotation.y=pi/2}
  const bin=group(scene,3.96,0,3.066)

@@ -12,9 +12,18 @@ function patch3(p,m,n,h,point){
  return mesh(p,geo,m,0,0,0)
 }
 function tailor(p,rows,m){
- return patch3(p,m,32,rows.length-1,(u,v,i)=>{
+ // Add intermediate loops and diagonal tension folds, leaving joint rings fixed.
+ const fine=[rows[0]]
+ for(let k=1;k<rows.length;k++){
+  const a=rows[k-1],b=rows[k],steps=Math.min(6,Math.ceil(Math.abs(b[0]-a[0])/.028)||1)
+  for(let j=1;j<=steps;j++)fine.push(Array.from({length:5},(_,i)=>(a[i]||0)*(1-j/steps)+(b[i]||0)*j/steps))
+ }
+ rows=fine
+ return patch3(p,m,44,rows.length-1,(u,v,i)=>{
  const [y,w,d,z=0,x=0]=rows[i],a=6.2831853*u
- const len=rows[rows.length-1][0]-rows[0][0],bend=.0011*sin(7*a+v*13)*sin(3.14*v)+.0008*sin(4*a+v*22)
+ const len=rows[rows.length-1][0]-rows[0][0],tension=Math.min(1,Math.abs(len)*5,w*14,d*16)*sin(Math.PI*v)
+ const fold=sin(5*a+39*v+2*cos(a*3+v*8))
+ const bend=tension*(.0028*sin(7*a+v*13)+.0023*fold-.0024*Math.max(0,fold)**6+.0013*cos(12*a-v*17))
  return [x+(w+bend)*sin(a),y,z+(d+bend)*cos(a),u*(len>.6?2:1),(y-rows[0][0])*2]
  })
 }
@@ -29,10 +38,16 @@ function portrait3(parent,big,zema=false,who=''){
  function shape(y,a){
  let k=1
  while(k<levels.length-1&&y>levels[k][0])k++
- const l=levels[k-1],r=levels[k],f=(y-l[0])/(r[0]-l[0]),mix=i=>l[i]+(r[i]-l[i])*f
+ const l=levels[k-1],r=levels[k],f=(y-l[0])/(r[0]-l[0]),mix=i=>{
+  // Cubic interpolation avoids visible rings on closely shaven scalps.
+  const a=levels[Math.max(0,k-2)],b=levels[Math.min(k+1,levels.length-1)]
+  const u=(r[i]-a[i])*(r[0]-l[0])/(r[0]-a[0]),v=(b[i]-l[i])*(r[0]-l[0])/(b[0]-l[0])
+  return l[i]+f*(u+f*(3*(r[i]-l[i])-2*u-v+f*(u+v-2*(r[i]-l[i]))))
+ }
  const c=cos(a),x=mix(1)*sin(a)*(big?1.025:1),g=(dx,dy,w,h)=>Math.exp(-sqr((Math.abs(x)-dx)/w)-sqr((y-dy)/h))
  let z=mix(3)+mix(2)*c
  if(c>0)z+=clamp(c*3)*(14*g(0,-31,12,10)+13*g(0,-17,9,25)+6*g(13,-36,6,6)-8*g(31,0,19,10)+4*g(31,-1,10,5)+5*g(30,14,22,9)+7*g(43,-30,22,21)+3*g(0,-61,27,4)+4*g(0,-69,23,5)-3*g(0,-78,21,5)+6*g(0,-94,22,13))
+ if(c>.25)z+=clamp((c-.25)*2)*(1.55*g(30,3.8,14,2.4)-1.2*g(30,7,17,2)+1.4*g(30,-5,15,3)-1.9*g(9,-37,4,2.8)+1.2*g(6,-59,6,3)-1.1*g(0,-64,21,1.8))
  const v=(y+21)/29,u=(z+9+v*5)/(15+2*v),radius=Math.hypot(u,v)
  const ear=Math.exp(-sqr((radius-.8)/.16)),ridge=Math.exp(-sqr((u+.22)/.23)-sqr(v/.58)),pit=Math.exp(-sqr((u-.17)/.36)-sqr(v/.49))
  const lift=6*ear+3*ridge-2*pit+4*clamp(1-radius*radius)
@@ -44,13 +59,13 @@ function portrait3(parent,big,zema=false,who=''){
  if(andy)return -14+70*clamp((c-.22)*2.3)-52*clamp(-c*1.5)+3*sin(7*a)+2*cos(12*a)
  return -13+82*clamp((c-.24)*2.12)-58*clamp(-c*1.35)+4*sin(5*a)+2*cos(9*a)+(big?5:-12+9*sin(a*3+.4))*clamp(c*2)+11*Math.exp(-sqr((Math.abs(a)-1.61)/.25))}
  const skin=canvas2(1024,512),tex=new T.CanvasTexture(skin.canvas)
- tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+ tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
  skin.fillStyle='#956856';skin.fillRect(0,0,1024,512)
  const image=new Image()
  image.onload=()=>{
  const tmp=canvas2(360,512),[cx,cy,w,h]=big?[267,354,155,234]:[1383,450,141,209]
  if(who==='гусь'||who==='костян'||who==='саня'){
- const [mx,my,span,angle]=who==='гусь'?[109,83,38,0]:who==='костян'?[181,149,45,.14]:[78,99,14,0]
+ const [mx,my,span,angle]=who==='гусь'?[109,83,38,0]:who==='костян'?[181,149,45,.14]:[79.1,101.7,13,0]
  tmp.translate(180,255);tmp.scale(151/span,151/span);tmp.rotate(-angle);tmp.drawImage(image,-mx,-my,220,220*image.height/image.width);tmp.resetTransform()
  }else if(andy){
  // Register the midpoint and slope of the pupils independently of the portrait crop.
@@ -72,22 +87,35 @@ function portrait3(parent,big,zema=false,who=''){
  // The class portrait is slightly turned. Register the nose independently
  // of the pupils and feather inside the photographed jaw, excluding the window.
  const offset=andy?2*fade(-y/55):zema?-3:big?3*Math.exp(-sqr((y+35)/20)):-3-10*Math.exp(-sqr((y+34)/17))
- const sx=Math.round(179+offset+Math.max(-157,Math.min(157,x*(zema?2.2:big?2.36:2.43)))),sy=Math.round(255-2.13*y)
+ const px=179+offset+Math.max(-157,Math.min(157,x*(zema?2.2:big?2.36:2.43))),py=Math.max(3,Math.min(507,255-2.13*y))
+ const sx=Math.floor(px),sy=Math.floor(py),fx=px-sx,fy=py-sy
  const j=4*(sx+360*sy),dst=4*(col+1024*row)
  const limit=(andy?147:zema?149:big?153:139)-Math.max(0,-y-33)*.99
  const edge=clamp((limit-Math.abs(sx-180))/53)
- const photoWeight=(andy?fade((58-y)/21)*fade((y+110)/29):1)*edge*edge*(3-2*edge)*fade((1.34-Math.abs(a))/.75)*fade((y+115)/30)*fade((89-y)/28)
+ const photoWeight=(andy?fade((58-y)/21)*fade((y+110)/29):1)*edge*edge*(3-2*edge)*fade((1.34-Math.abs(a))/.75)*fade((y+115)/30)*fade((62-y)/24)
  const grain=4*sin(col*36.82+row*24.124)*cos(col*row*.136)
  const hair=clamp((y-line(a)+5+grain*.5)/11)*clamp((radius-.76)*4)
  const tone=(1+.13*ear+.1*ridge-.47*pit-.16*clamp((1-radius)*6))*(.74+.26*clamp((y+118)/68))*(.83+.17*cos(a))
  for(let i=0;i<3;i++){
- const val=src[j+i],sharp=val*1.13+.42*(val-.25*(src[j+i-12]+src[j+i+12]+src[j+i-4320]+src[j+i+4320]))
+ const q=j+i,val=(src[q]*(1-fx)+src[q+4]*fx)*(1-fy)+(src[q+1440]*(1-fx)+src[q+1444]*fx)*fy
+ const sharp=val*1.13+.32*(val-.25*(src[q-12]+src[q+12]+src[q-4320]+src[q+4320]))
  const base=tint[i]*tone
  const detail=sharp-1.13*blur[j+i]
  const feature=1-.92*fade((Math.abs(x)-30)/24)*fade((10-y)/32)
  const pigment=.68*feature*(blur[j+i]-sample[i])
  let value=base+(detail+pigment)*photoWeight
  if(!Number.isFinite(value))value=base
+ // Restore the lash line and corneal catchlight inside the original eye sockets.
+ if(who!=="саня"&&Math.abs(a)<.89&&Math.abs(y)<9){
+  const u=(Math.abs(x)-30)/13,v=(y-.55*u)/4.3,opening=1-u*u
+  if(opening>0){
+   const iris=fade((5.6-Math.hypot(u*13,y))/1.8)
+   const spot=fade((1.45-Math.hypot(u*13+Math.sign(x)*1.6,y-1.42))/1.15)
+   const glint=(1-iris)*[193,174,157][i]+iris*([53,38,33][i]+spot*159)
+   value+=(glint-value)*fade((opening-Math.abs(v))*3.8)*.62
+   value*=1-.32*fade((.42-Math.abs(v-opening))/.36)*fade(opening*3)
+  }
+ }
  atlas.data[dst+i]=value*(1-(andy?.52:.79)*hair)+grain*(1+hair*2)
  }
  atlas.data[dst+3]=255
@@ -232,7 +260,7 @@ function pointHead(y,a){
   z+= (9*g(0,1556,12,34)+10*g(0,1539,15,12)+8*g(14,1535,8,7)
     -9*g(33,1578,19,12)+5*g(33,1577,12,6)+6*g(32,1595,25,8)
     +6*g(52,1544,32,28)+5*g(0,1515,24,4)+4*g(0,1507,20,4)-3*g(0,1494,21,6)
-    +4*g(0,1476,30,12)-2*g(32,1511,7,11))*Math.min(1,cos(a)*3)
+    +4*g(0,1476,30,12)-2*g(32,1511,7,11)+1.4*g(29,1570,14,3)-1.35*g(9,1537,4,3)-.9*g(0,1509,20,2))*Math.min(1,cos(a)*3)
  }
  let throat=Math.max(0,Math.min(1,(1510-y)/56))
  z-=throat*(front-48)*Math.max(0,cos(a))*(1-Math.max(0,cos(a))**4)*.79

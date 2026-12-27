@@ -33,13 +33,16 @@ const water=landscape(new T.PlaneGeometry(1500,1500),`
  if(wp.z< -30.)discard;vec2 p=wp.xz*vec2(2.6,14.);
  float a=noise(p+vec2(t*.3,t*1.6))-.5,b=noise(p*.42-t*.73)-.5;
  float wave=a*.55+b*.65;
- vec3 r=normalize(vec3(d.x+wave*.09,-d.y+wave*.24,d.z));
+ float detail=(noise(wp.xz*vec2(8.,39.)+vec2(t*.66,t*2.7))-.5)*(1.-smoothstep(4.,24.,distance(cameraPosition,wp)));
+ vec3 r=normalize(vec3(d.x+wave*.09,-d.y+wave*.24+detail*.043,d.z));
  vec3 col=mix(vec3(.035,.081,.127),sky(r),.24+.49*pow(1.+d.y,4.))+wave*.052;
+ float glint=pow(max(0.,dot(r,normalize(vec3(.22,.23,1.)))),360.);
+ col+=vec3(.34,.43,.65)*glint*(1.-day);
  col+=vec3(.9,.76,.53)*smoothstep(.94,1.,sin(r.x*115.))*(1.-smoothstep(.0,.018,abs(r.y)))*.46;
  col+=vec3(.85,.51,.21)*exp(-abs(wp.x+144.+wave*3.)*.92)*exp(-abs(wp.z-6.)*.11)*max(0.,wave);
 `);water.rotation.x=-PI/2
 // Reuse geometry and batch static scenery by material.
-const cube=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(1,0),tube=new T.CylinderGeometry(1,1,1,8),plane=new T.PlaneGeometry()
+const cube=new T.BoxGeometry(),ball=new T.IcosahedronGeometry(1,0),tube=new T.CylinderGeometry(1,1,1,12),plane=new T.PlaneGeometry()
 const mats=new Map(),batches=new Map()
 function mat(c){if(c.isMaterial)return c
  if(!mats.has(c))mats.set(c,typeof c==='string'&&c[0]==='!'?new T.MeshBasicMaterial({color:c.slice(1)}):new T.MeshLambertMaterial({color:c}))
@@ -63,6 +66,14 @@ function texture(draw,w=512,h=512){
 function surface(base,rx=1,ry=1,kind=''){
  let map=texture((c,w,h)=>{
  c.fillStyle=base;c.fillRect(0,0,w,h)
+ if(kind==='asphalt'){
+  for(let i=0;i<32;i++){
+   c.strokeStyle=i%3?'#24243765':'#c6bbbb40';c.lineWidth=i%3?1.6:1
+   c.beginPath()
+   for(let j=0;j<=15;j++)c.lineTo((i*93)%512+j*4,((i*133)%512)+5*Math.sin(i+j*.64)+j*1.6)
+   c.stroke()
+  }
+ }
  if(kind==='brick'||kind==='tile'){
  let a=kind==='brick'?32:64,b=a/2
  for(let j=0;j<h/b;j++)for(let i=-1;i<w/a;i++){c.fillStyle=pick(['#0002','#0001','#fff1','#fff2']);c.fillRect(i*a+j%2*b,j*b,a-1,b-1)}
@@ -75,7 +86,7 @@ function surface(base,rx=1,ry=1,kind=''){
  for(let i=0;i<28;i++){c.fillStyle='#1412210a';c.beginPath();c.arc(rand()*w,rand()*h,rand()*60,0,PI*2);c.fill()}
  });map.repeat.set(rx,ry);return new T.MeshLambertMaterial({map})
 }
-const asphalt=surface('#69666b',8,7),dirt=surface('#736455',6,4),grass=surface('#465332',6,4),cement=surface('#c6c1af',2,1),plaster=surface('#e4d7ba',5,4),wood=surface('#926b50',1,1,'wood'),brick=surface('#c3a786',7,4,'brick'),tile=surface('#9a9391',1,2,'tile'),iron=0x5d6370
+const asphalt=surface('#69666b',8,7,"asphalt"),dirt=surface('#736455',6,4),grass=surface('#465332',6,4),cement=surface('#c6c1af',2,1),plaster=surface('#e4d7ba',5,4),wood=surface('#926b50',1,1,'wood'),brick=surface('#c3a786',7,4,'brick'),tile=surface('#9a9391',1,2,'tile'),iron=0x5d6370
 function sign(words,x,y,z,w,h,ink,bg,angle=0,hand=false){
  const map=texture((c,W,H)=>{c.fillStyle=bg;c.fillRect(0,0,W,H);c.fillStyle=ink;c.font=hand?'italic bold 59px cursive':'bold 74px Arial';c.textAlign='center'
  words.split('|').forEach((line,i)=>{if(hand)[...line].forEach((v,j)=>{c.save();c.translate(W/2+(j-(line.length-1)/2)*Math.min(36,880/line.length),90+i*105+range(-5,5));c.rotate(range(-.1,.1));c.fillText(v,0,0);c.restore()})
@@ -89,6 +100,8 @@ function glow(x,y,z,color,size,opacity){
 }
 function lamp(x,z,warm){
  let c=warm?0xffb358:0xc2dcff
+ pole(iron,x,2,z,x,2.65,z,.128);pole(iron,x,2.61,z,x,2.72,z,.153)
+ box(iron,x,2.08,z,.4,.15,.4)
  pole(iron,x,2,z,x,7,z,.066);pole(iron,x,7,z,x,7.3,z+1,.04)
  box('!#ffefd2',x,7.24,z+1,.42,.13,.67);glow(x,7.2,z+1,c,5,.72)
  let l=new T.PointLight(c,warm?63:36,19,2);l.position.set(x,6.8,z+1);scene.add(l)
@@ -110,6 +123,8 @@ function rail(x,z,n,along=false,inside=false){
  at(n/2,2.02,n,.25,cement)
  for(let i=0;i<=n;i+=3){
  box(cement,x+(along?0:i),2.27,z+(along?i:0),.38,.68,.38)
+ box(iron,x+(along?0:i),2.625,z+(along?i:0),.418,.043,.418)
+ for(let s of [-1,1])box(iron,x+(along?0:i)+s*.121,2.656,z+(along?i:0),.042,.022,.042)
  if(i===n)break
  for(let y of [2.54,2.86])at(i+1.5,y,3,.04,iron)
  for(let u of [.05,.64,2.36,2.95])box(iron,x+(along?0:i+u),2.62,z+(along?i+u:0),.034,.51,.034)
@@ -395,6 +410,8 @@ function form(id,rows,material,parent,shape,n=20){
  return mesh(tailoring.get(id),material,0,0,0,1,1,1,parent)
 }
 const nagSkin=new T.MeshLambertMaterial({color:0xb6837b})
+// media.js installs the portrait asynchronously on this exact material.
+nagSkin.userData.liveMap=true
 const skull=[
  [-.127,.003,.006,.052],[-.12,.038,.045,.045],[-.102,.064,.071,.021],[-.077,.081,.087,.006],
  [-.058,.09,.097,0],[-.045,.093,.1,0],[-.032,.096,.102,0],[-.02,.098,.104,-.001],
@@ -454,23 +471,61 @@ function nagSculpt(v,a,b){
  v[2]+=b*(.004*cheek+.006*jaw)
  }
 }
+// UV coordinates follow sculpt(). Paint only the frontal area, leaving the
+// perimeter at the neck colour. No external portrait or reference atlas.
+function skinStudy(older){
+ const map=texture((c,w,h)=>{
+  c.fillStyle=older?'#d4a08b':'#c78e73';c.fillRect(0,0,w,h)
+  function dab(x,y,a,b,color,amount){
+   c.fillStyle=color;c.globalAlpha=amount/14
+   for(let j=1;j<=20;j++){
+    c.beginPath();c.ellipse(w*(.5+x*4.25),h*(.5-y*3.65),a*j/20,b*j/20,0,0,2*PI);c.fill()
+   }
+  }
+  for(const s of [-1,1]){
+   dab(s*.056,-.028,79,53,'#b24536',.4)
+   dab(s*.04,.009,71,31,'#461f1e',.68)
+   dab(s*.042,.03,66,21,'#ffe0ae',.42)
+   dab(s*.016,-.024,14,39,'#703b2d',.5)
+   dab(s*.012,-.037,14,7,'#562d28',.82)
+   dab(s*.053,-.008,43,9,'#774335',older?.44:.21)
+   if(older)for(let j=0;j<3;j++)dab(s*.064,.006-j*.004,25,2,'#73342a',.51)
+  }
+  dab(0,-.066,79,22,'#893a37',.55);dab(0,-.092,54,24,'#ffe6c4',.31)
+  dab(0,-.021,22,47,'#ffe1c1',.39)
+  if(older)for(let j=0;j<3;j++)dab(0,.044+.009*j,100,3,'#90534c',.48)
+  c.globalAlpha=1
+ })
+ return new T.MeshPhongMaterial({map,specular:0x261813,shininess:27})
+}
+const classSkin=skinStudy(false),teacherSkin=skinStudy(true)
 function head(g,role){
  const nag=role==='nag',older=role==='teacher'
  const skin=nag?nagSkin:older?0xd4a08b:0xc78e73
  const face=new T.Group();g.add(face);face.position.y=1.644
- form(nag?'nagSkull':'skull',skull,skin,face,nag?nagSculpt:sculpt,nag?64:40)
+ form(nag?'nagSkull':'skull',skull,nag?skin:older?teacherSkin:classSkin,face,nag?nagSculpt:sculpt,64)
  for(const s of [-1,1]){
  oval(nag?0xb6837b:skin,(nag?.094:.098)*s,-.013,-.009,nag?.008:.017,.031,.018,face)
  oval(0x995f52,(nag?.098:.109)*s,-.013,-.005,nag?.0015:.006,.019,.011,face)
  if(!nag){
  oval(0xeee0ce,s*.04,.008,.088,.019,.006,.005,face)
  oval(0x352826,s*.04,.008,.093,.006,.006,.003,face)
- oval(0x443329,s*.043,.026,.097,.024,.004,.004,face).rotation.z=-s*.12
+ oval(0x181420,s*.04,.008,.096,.0035,.004,.0015,face)
+ oval(0xfff8eb,s*.04-.002,.011,.097,.0016,.0015,.001,face)
+ oval(0x734031,s*.01,-.037,.123,.004,.002,.003,face)
+ oval(0x443329,s*.043,.026,.095,.023,.003,.004,face).rotation.z=-s*.12
+ oval(skin,s*.04,.015,.09,.019,.004,.005,face).rotation.y=s*.37
+ oval(skin,s*.04,.001,.089,.017,.003,.004,face).rotation.y=s*.37
  }
  }
- if(!nag)oval(0x854f49,0,-.065,.104,.029,.003,.003,face)
+ if(!nag){
+  oval(0x854f49,0,-.065,.104,.029,.003,.003,face)
+  oval(0xaf6b60,0,-.07,.103,.024,.004,.004,face)
+  oval(0x653d35,0,-.067,.106,.022,.001,.0015,face)
+ }
  if(!older){
- const hair=role==='java'?0x271c19:nag?nagHair:0x372720
+ const hair=nag?nagHair:nagHair.clone()
+ if(!nag)hair.color.setHex(role==='java'?0x776b79:0x967f70)
  form(nag?'nagCap':'cap',nag?Array.from({length:34},(_,i)=>[i/33,1,1]):[[0,.103,.112,-.009],[.034,.108,.117,-.007],[.073,.106,.113,-.008],[.104,.097,.104,-.009],[.129,.071,.081,-.008],[.147,.025,.038,-.012],[.15,.001,.001,-.012]],hair,face,(v,a,b)=>{
  if(nag){
  // Sample the same skull profile as the face. Embed the first ring.
@@ -521,7 +576,11 @@ function pupil(seated=false,role='student'){
  arm.position.set(.216*s,1.399,0);arm.rotation.z=.078*s
  form('sleeve',[[-.49,.045,.044,.063],[-.443,.049,.048,.052],[-.427,.059,.059,.048],[-.405,.055,.054,.04],[-.38,.061,.061,.037],[-.32,.063,.063,.017],[-.273,.055,.059,.012],[-.256,.064,.065,.009],[-.226,.06,.062,.007],[-.114,.073,.073],[0,.077,.081],[.033,.061,.063],[.054,.031,.034],[.057,0,0]],shirt,arm,folds,14)
  oval(skin,0,-.525,.064,.03,.056,.043,arm)
- for(let j=0;j<4;j++)oval(skin,-.007*s,-.576,.035+.018*j,.011,.036-.005*Math.abs(j-2),.011,arm)
+ for(let j=0;j<4;j++){
+  const z=.035+.018*j,h=.024-.003*Math.abs(j-2)
+  oval(skin,-.007*s,-.564,z,.011,h,.01,arm)
+  oval(skin,-.014*s,-.56-1.6*h,z,.01,.016,.009,arm).rotation.z=-.42*s
+ }
  oval(skin,-s*.022,-.533,.099,.015,.037,.016,arm).rotation.x=-.44
  if(seated)arm.rotation.x=-.76
  leg.position.set(.096*s,.928,0)
@@ -664,10 +723,11 @@ function height(X,Z){
  if(X>=29&&X<=31.5&&Z>16.2)return 2-.16*Math.floor((18-Z)/.36)
  return 1.2
 }
+function runFactor(){return keys.ShiftLeft||keys.ShiftRight?1.25:1}
 function move(dt){
  const dx=Number(!!keys.KeyD)-Number(!!keys.KeyA),dz=Number(!!keys.KeyS)-Number(!!keys.KeyW)
  if(!dx&&!dz)return
- const speed=dt*1.72/Math.hypot(dx,dz)
+ const speed=dt*1.72*runFactor()/Math.hypot(dx,dz)
  let X=x+speed*(dx*Math.cos(yaw)+dz*Math.sin(yaw)),Z=z+speed*(dz*Math.cos(yaw)-dx*Math.sin(yaw))
  if(height(X,z)!=null&&Math.abs(height(X,z)-height(x,z))<.32)x=X
  if(height(x,Z)!=null&&Math.abs(height(x,Z)-height(x,z))<.32)z=Z
@@ -717,7 +777,7 @@ window.onkeydown=e=>{
  if(!active&&e.code==='Enter'&&open!=='draw'){startLevel();return}
  if(freeLook&&e.code==='Escape'&&open!=='draw'){freeLook=false;document.onpointerlockchange();return}
  if(!active&&open!=='draw')return
- if(active&&open===''&&['KeyW','KeyA','KeyS','KeyD'].includes(e.code)){
+ if(active&&open===''&&['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(e.code)){
  keys[e.code]=true
  return
  }
@@ -809,7 +869,11 @@ function capturePreviews(){
  }
  cam.position.y=0
 }
-function render(){renderer.render(scene,cam)}
+let hdShore
+function render(){
+ if(typeof clearScene==='function')hdShore??=clearScene(T,renderer,scene,'nab')
+ if(hdShore)hdShore(cam);else renderer.render(scene,cam)
+}
 let prev=performance.now()
 function frame(now){if(disposed)return;if(active&&open===''){let dt=Math.min(.09,(now-prev)/1000);if(exitTime!==null)exitTick(dt);else if(mode==='night')update(dt);else dreamTick(dt)}
  if(disposed)return

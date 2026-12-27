@@ -51,7 +51,9 @@ function buildTruby(){
  })
  // Continue snow beyond all playable edges. Keep the same texel density.
  ground.repeat.set(7,3)
- mesh(scene,new T.PlaneGeometry(224,288),new T.MeshBasicMaterial({map:ground,color:0x8292ae}),3,0,-6).rotation.x=-Math.PI/2
+ mesh(scene,new T.PlaneGeometry(224,288),new T.MeshPhongMaterial({map:ground,color:0x97a8c6,
+  emissive:0x596887,emissiveMap:ground,emissiveIntensity:.75,
+  bumpMap:ground,bumpScale:.0018,specular:0x443c32,shininess:27}),3,0,-6).rotation.x=-Math.PI/2
  function weather(kind){
  return canvas(768,768,a=>{
  const img=a.createImageData(768,768)
@@ -252,13 +254,18 @@ function buildTruby(){
  for(let z=-49;z<34;z+=3){
  B(0x696257,-.32,.206,z,1.53,.412,.29)
  for(let x of [-.65,.01]){
- const pipe=mesh(scene,new T.CylinderGeometry(.208,.208,3,20),rusty,x,.62,z+1.5);pipe.rotation.x=Math.PI/2
+ const pipe=mesh(scene,new T.CylinderGeometry(.208,.208,3,32),rusty,x,.62,z+1.5);pipe.rotation.x=Math.PI/2
  const sleeve=r()<.29
  if(sleeve){
  add(pole,0x89969a,x,.62,z+1.4,.221,2.4,.221,Math.PI/2)
  for(let k=0;k<12;k++)add(pole,0x56595a,x,.62,z+.2+k*.21,.224,.015,.224,Math.PI/2)
  }
  add(pole,0x392c22,x,.62,z,.229,.075,.229,Math.PI/2)
+ for(let s of [-1,1])add(pole,0x725441,x,.62,z+s*.038,.246,.018,.246,Math.PI/2)
+ for(let j=0;j<8;j++){
+  const a=j*Math.PI/4
+  add(pole,0x403633,x+.227*Math.cos(a),.62+.227*Math.sin(a),z,.012,.123,.012,Math.PI/2)
+ }
  }
  }
  rect(-.32,-7,1.14,84)
@@ -267,6 +274,10 @@ function buildTruby(){
  for(let z=-40;z<=20;z+=15){
  P(0x605648,-1.7,3.8,z,.105,7.6);rect(-1.7,z,.24,.24)
  B(0x352e27,-1.7,7.23,z,1.48,.085,.09)
+ for(let y of [.45,.74,2.1,2.54])P(0x443f3e,-1.7,y,z,.119,.039)
+ B(0x534e49,-1.7,2.32,z+.123,.238,.48,.112)
+ B(0x807d72,-1.7,2.32,z+.186,.21,.441,.024)
+ for(let s of [-1,1])B(0x372f26,-1.7+.079*s,2.49,z+.206,.018,.018,.02)
  for(let d of [-.58,0,.58]){
  P(0x262524,-1.7+d,7.34,z,.054,.21)
  for(let k=0;k<16;k++){

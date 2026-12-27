@@ -119,16 +119,17 @@ function free(x,z){
  return !blocks.some(b=>(b.p.visible||b.p===fixtures)&&Math.abs(b.x-x)<b.w/2+.143&&Math.abs(b.z-z)<b.d/2+.144)
 }
 function walk(dt){
- let u=+keys.has('KeyW')-keys.has('KeyS'),v=+keys.has('KeyD')-keys.has('KeyA'),d=(mode==='fight'?3.26:1.76)*dt/Math.max(1,Math.hypot(u,v))
+ const stride=keys.has('ShiftLeft')||keys.has('ShiftRight')?1.25:1
+ let u=+keys.has('KeyW')-keys.has('KeyS'),v=+keys.has('KeyD')-keys.has('KeyA'),d=(mode==='fight'?3.26:1.76)*stride*dt/Math.max(1,Math.hypot(u,v))
  let X=position.x+d*(v*cos(yaw)-u*sin(yaw)),Z=position.z-d*(u*cos(yaw)+v*sin(yaw))
  if(free(X,position.z))position.x=X
  if(free(position.x,Z))position.z=Z
  if(['entry','bell','return'].includes(stage))position.y=eyeHeight9-.16*clamp(Math.ceil((3.73-position.x)/.28),0,9)
- if(u||v){if(time>=step){sound('шаги',.127,'walk');step=time+.51}}else stop('walk')
+ if(u||v){if(time>=step){sound('шаги',.127,'walk');step=time+.51/stride}}else stop('walk')
 }
 const cupboard=group(fixtures,2.3,1.913,.49);box(cupboard,.31,0,0,.638,.781,.04,wood9);box(cupboard,.48,-.25,.04,.205,.026,.034,iron)
 function interact(){
- if(modal){if(modal==='photo')screen9.querySelector('button').click();else if(modal==='pc'||modal==='book')closePanel();return}
+ if(modal){if(modal==='pc')closePanel();return}
  if(locked&&mode==='walk'&&actions()?.label?.endsWith('ванную')){actions().fn();return}
  if(locked&&!(mode==='walk'&&joker.visible&&actions()?.label==='поднять карту'))return
  if(mode==='cook'){holdE=true;crack();return}
@@ -140,12 +141,13 @@ window.onkeydown=e=>{
  if(k==='F8'&&!e.repeat){e.preventDefault();retro9=!retro9;render();$('err').textContent=retro9?'Retro04':'Исходный свет';clearTimeout(window.tag9);window.tag9=setTimeout(()=>$('err').textContent='',1350);return}
  if(k==='Tab')e.preventDefault()
  if(e.repeat)return
+ if(!paused&&(modal==='photo'||modal==='book')){journalKey9(k);return}
  if(k==='Escape'&&modal==='offer')return
  if(k==='Escape'){if(modal&&!paused&&!['match','offer'].includes(modal))closePanel();else paused?resume():pause();return}
  if(paused)return
  if(mode==='menu'){if(k==='Enter')start();return}
  if(k==='KeyE'){if(mode==='poker'&&!modal)leaveTable();else interact();return}
- if(k==='Tab'&&mode==='walk'&&!locked&&stage!=='bye'){if(modal==='book')closePanel();else if(!modal)journal();return}
+ if(k==='Tab'&&mode==='walk'&&!locked&&stage!=='bye'){if(!modal)journal();return}
  if(modal)return
  if(k==='KeyC'&&(mode==='poker'||seat||mode==='endseat'||mode==='walk'&&!locked&&!carried))smoke()
  if(k==='KeyF')$('err').textContent=''
@@ -211,6 +213,7 @@ function update(dt){
  if(drag){let u=clamp(1-(jobs[0]?.[0]-time)/3.5,0,1);u=Number.isFinite(u)?u:1;position.z=4.55-2*Math.min(1,u*2);position.x=3.55+2.09*Math.max(0,u*2-1);spare.position.set(position.x,0,position.z)}
  hovered=actions()
  if(locked&&!hovered?.label?.endsWith('ванную')&&hovered?.label!=='поднять карту')hovered=null
+ hint.classList.toggle('pickup',!!hovered?.label.startsWith('поднять '))
  hint.textContent=hovered?'E — '+hovered.label+(seat==='sofa'?'　X — вздремнуть':''):''
  top9.textContent=stage==='trip'&&time<flandersUntil9?'похоже на дом фландерса...':locked?'':({bell:'Позвони Пепу',bath:'Пеп ждёт в ванной',trip:far?'Поговори с Пепом':talked?'Дойди до конца коридора':'Что с квартирой?',guests:'Открой дверь',poker:'Садись за стол',break:'Пеп зовёт в ванную',resume:'Вернись за стол',after:found.has(4)?'Пеп ждёт за компьютером':'Что-то упало на пол у стола',late:found.size===4?'Можно проводить пацанов у дивана':'Найди фотографии · Tab',toSofa:'Пеп идёт к дивану',sofa:'Сядь рядом с Пепом на диван',home:'Пора домой',return:'За дверью тихо…'}[stage]||'')
  }
@@ -240,7 +243,7 @@ function render(){
  steam.forEach((s,i)=>{s.visible=smoking;if(smoking){let f=(time*.49+i/9)%1;s.position.set(.061+.028*sin(6*f+time),fist.position.y+.024+.27*f,-.414-.1*f);s.material.opacity=.154*(1-f)}})
  effects9();animateStakes9();draw9()
 }
-const mirrorView=new T.PerspectiveCamera(), reflection=new T.WebGLRenderTarget(288,448,{depthBuffer:true,stencilBuffer:false})
+const mirrorView=new T.PerspectiveCamera(), reflection=new T.WebGLRenderTarget(512,800,{depthBuffer:true,stencilBuffer:false})
 const mirrorCoat=new T.MeshBasicMaterial({map:reflection.texture,color:0xd9d6d1})
 // Off-axis projection through the mirror frame. Near clipping at the glass
 // excludes geometry between the reflected eye and the back of the cabinet.
@@ -271,13 +274,14 @@ function mirrors(){
  stuff.visible=prev;fist.visible=hand
 }
 finish9()
+if(gfx9)clearScene(T,renderer,scene,"pep")
 function frame(ms){
  const dt=Math.max(0,Math.min(.06,(ms-last)/1000));last=ms
  if(!paused&&mode!=='menu'&&mode!=='done'&&!modal){update(dt);render()}
  requestAnimationFrame(frame)
 }
 move(3.99,3.16,1.56,1.23,-.17);tv.visible=false
-screen9.innerHTML='<section><small>5 МИНУТ НАЗАД　 /　09</small><h1>Хата Пепа</h1><p>2023 — 2026</p><p>WASD — идти　 E — действие　 Tab — журнал　 Esc — пауза　 F8 — графика</p></section>'
+screen9.innerHTML='<section><small>5 МИНУТ НАЗАД　 /　09</small><h1>Хата Пепа</h1><p>2023 — 2026</p><p>WASD — идти　 Shift — бег　 E — действие　 Tab — журнал　 Esc — пауза　 F8 — графика</p></section>'
 button('Начать вечер　 ↵',start,screen9.firstChild)
 render();requestAnimationFrame(frame)
 window.addEventListener('pagehide',stopAll)

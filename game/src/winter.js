@@ -65,6 +65,11 @@ function winterYard(scene,groundFree,canvas,r){
  for(let z of [-10,5,20]){
   rod(scene,[-1.7,4.9,z],[.95,5.34,z],.042,0x333139)
   cube(scene,1,5.34,z,.87,.146,.39,0x383435)
+  for(const s of [-1,1]){
+   rod(scene,[.56,5.25,z+s*.16],[1.44,5.25,z+s*.16],.015,0x413c37)
+   cube(scene,1+s*.411,5.251,z,.037,.081,.345,0x57524b)
+  }
+  for(let i=0;i<5;i++)rod(scene,[.66+i*.17,5.212,z-.165],[.66+i*.17,5.212,z+.165],.008,0x353330)
   cube(scene,1,5.25,z,.72,.066,.31,lit(0xffdea1))
   const light=new T.PointLight(0xff942e,28,12);light.position.set(1,5.01,z);scene.add(light)
   const aura=mist(scene,1,5.12,z,4,3,0xff9637,.64)

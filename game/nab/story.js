@@ -82,7 +82,9 @@ for(let i=0;i<16;i++){
  floorCtx.fillRect(0,i*32,512,2)
  floorCtx.fillRect((i%3)*169,i*32,2,32)
 }
-room(laminate,0,-.12,0,16,.22,29);room(0xddd4bd,0,4.08,0,16,.18,29)
+// Varnished planks with a narrow, diffused window reflection.
+const polished=new T.MeshPhongMaterial({map:laminate.map,bumpMap:laminate.map,bumpScale:.0018,specular:0x706453,shininess:27})
+room(polished,0,-.12,0,16,.22,29);room(0xddd4bd,0,4.08,0,16,.18,29)
 for(let s of [-1,1]){
  room(paint,s*8,2,0,.2,4,29);room(paint,0,2,s*14,16,4,.2)
  room(0x716976,s*7.87,.08,0,.08,.16,28)
@@ -94,6 +96,13 @@ for(let Z of [1,5.5,10]){
  for(let j of [-1,0,1])room(frameWood,7.77,2.15,Z+j*1.6,.14,2.68,.11)
  for(let y of [.86,2.87,3.44])room(frameWood,7.77,y,Z,.14,.12,3.28)
  room(frameWood,7.61,.82,Z,.63,.1,3.56)
+ room(iron,7.62,.39,Z,.12,.08,3.29)
+ for(let j=-10;j<=10;j++){
+  room(frameWood,7.54,.409,Z+j*.14,.16,.579,.108)
+  room(0x9b947f,7.449,.409,Z+j*.14,.024,.48,.046)
+ }
+ const bounce=new T.PointLight(0x8ccfff,12,8)
+ bounce.position.set(6.7,2.34,Z);school.add(bounce)
  for(let j=-5;j<=5;j++)room(0x42494e,7.64,2.15,Z+j*.29,.034,2.55,.034)
  for(let y of [1.32,2.64])room(iron,7.63,y,Z,.045,.045,3.26)
  for(let j=0;j<20;j++)room(0x907c63,7.695,range(1,3.4),Z+pick([-1.6,0,1.6]),.01,range(.02,.12),.043)
@@ -135,10 +144,12 @@ const teacher=new T.Group();school.add(teacher);teacher.position.set(1,0,11.3);t
  mesh(new T.CylinderGeometry(.208,.316,.69,14),cloth("#363043"),0,.52,0,1,1,.73,g)
  oval(coat,0,1,.07,.326,.39,.244,g).rotation.x=.25
  const face=head(g,"teacher");face.position.set(0,1.414,.2);face.scale.set(1.78,1.57,1.69);face.rotation.x=.095
- oval(0xe4e0d9,0,1.49,.12,.246,.217,.207,g)
+ const silver=new T.MeshPhongMaterial({map:nagHair.map,color:0xfff8ea,emissive:0x99928a,specular:0x514b44,shininess:16})
+ oval(silver,0,1.49,.12,.246,.217,.207,g)
  for(let i=0;i<44;i++){
  let a=i*2.4,t=Math.acos(1-(i+.5)/44*1.32)
- oval(0xfaf5e9,.22*Math.sin(t)*Math.cos(a),1.51+.185*Math.cos(t),.11+.18*Math.sin(t)*Math.sin(a),.068,.064,.066,g)
+ const lock=oval(silver,.217*Math.sin(t)*Math.cos(a),1.497+.178*Math.cos(t),.11+.176*Math.sin(t)*Math.sin(a),.05,.082,.046,g)
+ lock.rotation.z=.55*Math.sin(a);lock.rotation.y=a
  }
  for(let s of [-1,1]){
  pole(0x524a42,s*.022,1.42,.39,0,1.43,.39,.005,g)
@@ -148,6 +159,8 @@ const teacher=new T.Group();school.add(teacher);teacher.position.set(1,0,11.3);t
  pole(coat,s*.235,1.21,.08,s*.32,.94,.13,.087,g)
  pole(coat,s*.32,.94,.13,s*.23,.89,.41,.068,g)
  oval(c,s*.23,.89,.41,.058,.056,.075,g)
+ for(let j=0;j<4;j++)oval(c,s*.23,.85+.022*j,.465,.05,.013,.028,g)
+ oval(c,s*.19,.919,.441,.017,.024,.044,g)
  oval(0x211c24,s*.116,.093,.05,.095,.086,.165,g)
  }
 
@@ -213,7 +226,7 @@ function returnHome(){
 }
 function roam(dt,inside){
  let f=+!!keys.KeyW-+!!keys.KeyS,r=+!!keys.KeyD-+!!keys.KeyA
- let step=dt*1.72/Math.max(1,Math.hypot(f,r))
+ let step=dt*1.72*runFactor()/Math.max(1,Math.hypot(f,r))
  let X=x+step*(r*Math.cos(yaw)-f*Math.sin(yaw)),Z=z-step*(f*Math.cos(yaw)+r*Math.sin(yaw))
  if(inside){
  x=T.MathUtils.clamp(X,-7.4,7.4);z=T.MathUtils.clamp(Z,-12,12)

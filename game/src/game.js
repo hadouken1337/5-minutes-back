@@ -158,8 +158,15 @@ void main(){
  rgb+=bright*(rgb*vec3(.69,.46,.21)+C*vec3(.16,.109,.072));if(m==210)rgb=vec3(.97,.628,.319)*(.7+.24*abs(N.y));
  float glow=length(cross(normalize(eye-vec3(-.53,2.82,-.25)),V));
  rgb+=vec3(.24,.128,.045)*exp(-23.*glow)*step(.0,dot(eye-vec3(-.53,2.82,-.25),V))*step(p.x,1.9);
- rgb*=1.-.29*smoothstep(.12,.58,1.-dot(V,-look));
- outColor=vec4(rgb+.017*(hash(gl_FragCoord.xy+floor(t*19.))-.5),1.);return;
+ // Polished tiles pick up the window and the tungsten pendant.
+ if(m==201){
+  vec3 refl=reflect(-V,N);
+  float spec=pow(max(0.,dot(refl,normalize(vec3(-.53,2.82,-.25)-p))),32.);
+  rgb+=vec3(.17,.103,.042)*spec*(.5+stain);
+  rgb+=vec3(.023,.045,.086)*pow(max(0.,dot(refl,normalize(vec3(.4,2.,-2.8)-p))),14.);
+ }
+ rgb*=1.-.14*smoothstep(.12,.58,1.-dot(V,-look));
+ outColor=vec4((mix(vec3(dot(rgb,vec3(.2126,.7152,.0722))),rgb,.97)-.5)*1.025+.5,1.);return;
  }
  if(m==79){
  if(light>.001)discard;
@@ -554,12 +561,18 @@ void main(){
  
  float value=dot(rgb,vec3(.3,.59,.11));
  rgb+=vec3(-.004,.003,.012)*(1.-smoothstep(.035,.31,value))*light;
- rgb*=1.-.24*smoothstep(.14,.514,1.-dot(ray,look));
+ rgb*=1.-.14*smoothstep(.14,.514,1.-dot(ray,look));
  if(m!=4&&m!=9&&(m<12||m>15)){
  rgb+=light*vec3(.023,.011,.002)*smoothstep(.16,.47,value);
  rgb*=mix(vec3(1.),vec3(.932,.987,1.04),light*(1.-smoothstep(.04,.31,value)));
  }
- rgb+=(hash(gl_FragCoord.xy+floor(t*18.))-.5)*.015;
+ if(m==6||m==5){
+  vec2 detailUV=m==6?p.xz:vec2(p.x+p.z,p.y);
+  float pores=noise(detailUV*143.)-.5;
+  float seams=noise(detailUV*vec2(12.,51.))-.5;
+  rgb*=1.+.13*pores+.068*seams;
+ }
+ rgb=(mix(vec3(dot(rgb,vec3(.2126,.7152,.0722))),rgb,.97)-.5)*1.025+.5;
  outColor=vec4(rgb,1.);
 }`
 const verts=[],sin=Math.sin,cos=Math.cos
@@ -574,8 +587,8 @@ function box(x,y,z,w,h,d,color,k=0){
  for(let face of ['4576','1023','0264','5137','6732','0154'])quad(...[...face].map(i=>pts[i]),color,k)
 }
 function ball(x,y,z,w,h,d,color,k=0){
- function point(i,j){let a=i*Math.PI/7,b=j*Math.PI/7;return [x+w*sin(a)*cos(b),y+h*cos(a),z+d*sin(a)*sin(b)]}
- for(let i=0;i<7;i++)for(let j=0;j<14;j++)quad(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),color,k)
+ function point(i,j){let a=i*Math.PI/12,b=j*Math.PI/12;return [x+w*sin(a)*cos(b),y+h*cos(a),z+d*sin(a)*sin(b)]}
+ for(let i=0;i<12;i++)for(let j=0;j<24;j++)quad(point(i,j),point(i,j+1),point(i+1,j+1),point(i+1,j),color,k)
 }
 // Walls, corridor and entry
 const wall=(x,z,w,d)=>box(x,1.35,z,w,2.7,d,'ffffff',5)
@@ -736,6 +749,19 @@ box(0,2.678,-.1,.108,.041,.108,'746355')
 for(let y of [2.209,2.224,2.239])box(0,y,-.1,.081,.008,.081,'937962')
 box(0,2.26,-.1,.073,.12,.073,'372920')
 ball(0,2.145,-.1,.078,.092,.078,'b6b29f',1)
+// Ceiling rose, recessed socket and folded cable clips.
+for(let j=0;j<8;j++){
+ const a=j*Math.PI/4
+ box(.058*cos(a),2.666,-.1+.058*sin(a),.018,.016,.018,'554438')
+}
+for(let s of [-1,1]){
+ for(let i=0;i<5;i++){
+  const x=s*(.38+i*.56)
+  box(x,2.675,-.1,.025,.05,.058,'5e5853')
+  box(x,2.643,-.1,.017,.016,.028,'84694b')
+ }
+ wire(t=>[s*t*2.99,2.665-.024*sin(t*16),-.1],.008,'231f1e',24)
+}
 const frameBegin=verts.length/12
 // Recessed photograph and stepped walnut frame
 box(-1.14,1.48,-2.974,.405,.58,.047,'392719')
@@ -941,7 +967,7 @@ function pointHead(y,a){
   z+= (9*g(0,1556,12,34)+10*g(0,1539,15,12)+8*g(14,1535,8,7)
     -9*g(33,1578,19,12)+5*g(33,1577,12,6)+6*g(32,1595,25,8)
     +6*g(52,1544,32,28)+5*g(0,1515,24,4)+4*g(0,1507,20,4)-3*g(0,1494,21,6)
-    +4*g(0,1476,30,12)-2*g(32,1511,7,11))*Math.min(1,cos(a)*3)
+    +4*g(0,1476,30,12)-2*g(32,1511,7,11)+1.4*g(29,1570,14,3)-1.35*g(9,1537,4,3)-.9*g(0,1509,20,2))*Math.min(1,cos(a)*3)
  }
  let throat=Math.max(0,Math.min(1,(1510-y)/56))
  z-=throat*(front-48)*Math.max(0,cos(a))*(1-Math.max(0,cos(a))**4)*.79
@@ -1065,6 +1091,14 @@ wall(2.025,-2.83,.25,1.14);wall(2.025,.88,.25,3.04);wall(2.025,-1.45,.25,1.62,2.
 wall(3.4,-3.5,2.5,.2);wall(3.4,1.50,2.5,.2,1.5,3,203)
 wall(4.75,-2.49,.2,1.82);wall(4.75,.41,.2,1.98,1.5,3,203);wall(4.75,-1.08,.2,1,2.59,.82)
 for(let [x,z,w,d] of [[-.375,-2.68,4.55,.04],[1.88,.88,.04,3.04],[2.17,.38,.04,2.04],[3.4,-3.38,2.5,.04],[4.63,.41,.04,1.98],[3.4,1.38,2.5,.04],[-.37,2.38,4.54,.04]]) B(x,.043,z,w,.086,d,'716976')
+// Radiator with recessed fins, supply valve and mounting rails.
+for(let y of [.23,.637])pipe([-.29,y,-2.564],[1.16,y,-2.564],.029,'896d58')
+for(let i=0;i<14;i++){
+ const x=-.215+i*.092
+ B(x,.437,-2.57,.066,.49,.108,'b4a994')
+ B(x,.438,-2.507,.043,.423,.022,'dbd0b6')
+}
+knob(1.133,.65,-2.53,.042,'804b37')
 // Double casement, vent and ledge
 B(.375,1.74,-3.006,1.37,1.8,.026,'939ca7',206)
 for(let x of [-.26,.526,1.01])for(let [w,z] of [[.084,-2.945],[.049,-2.904]])B(x,1.744,z,w,1.78,.057)
@@ -1083,6 +1117,10 @@ for(let j=0;j<4;j++){
  B(-1.873,1.087,z,1.55,2.174,.062,partition)
  B(-1.102,1.09,z,.091,2.18,.134,partition)
  B(-1.102,.045,z,.118,.09,.16,'52515c')
+ for(let y of [.32,1.87]){
+  B(-1.048,y,z,.022,.1,.152,'867d75',205)
+  for(let s of [-1,1])knob(-1.034,y,z+s*.048,.011)
+ }
 }
 B(-1.102,2.193,-.85,.069,.042,3.45,iron,205)
 for(let x of [-2.57,-1.94]){
@@ -1175,7 +1213,7 @@ params.ghost={value:picture('data:image/webp;base64,@@ghost.webp@@')}
 params.faceMap={value:picture('data:image/png;base64,@@face.png@@')}
 params.portrait={value:picture(photo)}
 params.surfaces={value:picture(surfaceURL)}
-params.surfaces.value.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
+for(const tex of [params.surfaces,params.details,params.faceMap,params.portrait])tex.value.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
 const data=new THREE.InterleavedBuffer(new Float32Array(verts),12)
 const material=new THREE.RawShaderMaterial({vertexShader,fragmentShader,uniforms:params,glslVersion:THREE.GLSL3,side:THREE.DoubleSide})
 function batch(scene,start,count){
@@ -1407,9 +1445,10 @@ function enterExplore(flat,pipes=false,mid=false){
  $('msg').textContent=$('prompt').textContent=''
  const area=mid?buildMidy():pipes?buildTruby():flat?buildApartment():buildZarya()
  const cam=new T.PerspectiveCamera(69,1,.04,pipes?110:48)
+ const drawHD=pipes&&clearScene(T,renderer,area.scene,mid?'midy':'truby')
  let on=false,level=0
  exploration={
-  mid,pipes,pause:area.pause,resume:area.resume,locked:area.locked,ownAmbience:flat||pipes,title:mid?'Хата Миды':pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
+  id:mid?"midy":pipes?"truby":flat?"flat47":"zarya",mid,pipes,pause:area.pause,resume:area.resume,locked:area.locked,ownAmbience:flat||pipes,title:mid?'Хата Миды':pipes?'Трубы':flat?'47 квартира':'Заря',free:area.free,
   key(k){
    if(flat&&k==='KeyM'){area.toggleAmbience();return true}
    if(pipes){if(k==='KeyE')area.use();return k==='KeyE'||k==='KeyL'}
@@ -1419,17 +1458,21 @@ function enterExplore(flat,pipes=false,mid=false){
   },
   tick(dt){
    level+=(+on-level)*dt*5
-   $('help').textContent=pipes?(elapsed<4?(mid?'Хата Миды':'Трубы')+' · WASD — идти · мышь — смотреть':''):'L — '+(on?'выключить':'включить')+' свет'
+   $('help').textContent=pipes?(elapsed<4?(mid?'Хата Миды':'Трубы')+' · WASD — идти · Shift — бег · мышь — смотреть':''):'L — '+(on?'выключить':'включить')+' свет'
    area.tick(dt,level,on)
   },
   draw(w,h,look){
    cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.fromArray(eye)
-   cam.lookAt(...eye.map((n,i)=>n+look[i]));area.reflect?.(renderer);renderer.clear();renderer.render(area.scene,cam);area.drawPickup?.(renderer,cam.aspect)
+   cam.lookAt(...eye.map((n,i)=>n+look[i]));area.reflect?.(renderer);renderer.clear();if(drawHD)drawHD(cam);else renderer.render(area.scene,cam);area.drawPickup?.(renderer,cam.aspect)
   }
  }
 }
 let shoreActive=false,nagSeat=null,nagEgg=false,nagLine=-1,nagNext=0,nagNear=false
 panel.onclick=e=>{
+ if(mode==='start'&&e.target.id==='pep'){
+  location.assign(e.target.dataset.url)
+  return
+ }
  if(mode==='start'&&(e.target.id==='nab'||e.target.id==='homeNab'||panel.dataset?.shore)){
   const direct=e.target.id==='homeNab'
   delete panel.dataset.shore
@@ -1535,7 +1578,9 @@ let headYaw=0,conversation=-1,offer=0,say=0
 function frame(ms){
  if(shoreActive){last=ms;requestAnimationFrame(frame);return}
  const dt=Math.min(.05,(ms-last)/1000);last=ms
- let w=Math.round(Math.min(innerWidth*(low?.78:1),low?1280:1920)),h=Math.round(w*innerHeight/innerWidth)
+ const id=exploration?.id??(hq?"shtab":returned?["","homeHQ","homePipes","homeMidy","homeNab"][rounds]:"start")
+ const native=!low&&retro04Clear(id),ratio=window.devicePixelRatio||1
+ let w=native?Math.round(innerWidth*ratio):Math.round(Math.min(innerWidth*(low?.78:1),low?1280:1920)),h=native?Math.round(innerHeight*ratio):Math.round(w*innerHeight/innerWidth)
  if(c.width!==w||c.height!==h){renderer.setSize(w,h,false)}
  if(['collect','review','album','photo','replay','pause'].includes(mode)){requestAnimationFrame(frame);return}
  let a=sin(yaw),b=cos(yaw),s=sin(pitch),q=cos(pitch),look=[a*q,s,-b*q]
@@ -1553,7 +1598,7 @@ function frame(ms){
  headYaw+=(targetYaw-headYaw)*(1-Math.exp(-dt*3.6))
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
- let speed=(ending>=0||washing>=0?0:dt)*1.72/Math.max(1,Math.hypot(f,r))
+ let speed=(ending>=0||washing>=0?0:dt)*1.72*(down('ShiftLeft','ShiftRight')?1.25:1)/Math.max(1,Math.hypot(f,r))
  function free(x,z){if(nagSeat&&x>1.59&&z>-1.68&&z<1.78)return false;if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
@@ -1572,7 +1617,7 @@ function frame(ms){
  if(projection>0&&projection<1.6&&Math.hypot(...hand.map((d,i)=>d-look[i]*projection))<.2)focus=4
  }
  $('prompt').textContent=['','E — поправить лампочку','E — поднять фотографию','E — взять колоду',ready()?'E — поговорить с Пепом':'…'][focus]
- $('help').textContent=hq?(elapsed<5?'WASD — идти · E — взаимодействовать · Tab — журнал':''):elapsed<5?'Tab — журнал · WASD — идти · мышь — смотреть · E — взаимодействовать · M — музыка':''
+ $('help').textContent=hq?(elapsed<5?'WASD — идти · Shift — бег · E — взаимодействовать · Tab — журнал':''):elapsed<5?'Tab — журнал · WASD — идти · Shift — бег · мышь — смотреть · E — взаимодействовать · M — музыка':''
  if(elapsed>until)$('msg').textContent=''
  if(!hq&&conversation>=0){
  const u=elapsed-conversation
@@ -1897,8 +1942,10 @@ function hqTick(dt,look){
  }
 }
 let itemSmoke=false,laughed=false
+let hdHQ
 function drawExtra(w,h,look){
- lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye);lens.lookAt(...eye.map((n,i)=>n+look[i]));renderer.render(room2,lens)
+ hdHQ??=clearScene(T,renderer,room2,"shtab")
+ lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye);lens.lookAt(...eye.map((n,i)=>n+look[i]));if(hdHQ)hdHQ(lens);else renderer.render(room2,lens)
  if(washing<0&&ending<0)return
  let wash=washing>=0,t=elapsed-(wash?washing:ending),u=wash?Math.min(1,t/1.26,(2.65-t)/.55):Math.max(0,Math.min(1,(t-.65)/1.32,(4.12-t)/1.14))
  lens.position.set(0,0,0);lens.rotation.set(0,0,0)

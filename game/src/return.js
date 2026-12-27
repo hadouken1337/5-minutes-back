@@ -60,6 +60,10 @@ function furnish(){
  for(let i=0;i<3;i++){
  const plank=cube(home,1.14,.443,-2.86+.145*i,3.54,.052,.14,wood)
  plank.rotation.y=i%2*Math.PI
+ for(const x of [-.5,1.08,2.77]){
+  rod(home,[x,.469,-2.86+.145*i],[x,.472,-2.86+.145*i],.013,0x453531)
+  cube(home,x,.472,-2.86+.145*i,.015,.001,.002,0x170e0a)
+ }
  }
  for(const x of [-.5,1.08,2.77]){
  cube(home,x,.39,-2.715,.103,.071,.436,wood)
@@ -162,7 +166,9 @@ function backHome(){
  }
  if(rounds===3&&!midSeat)midRestore()
 }
+let hdHome
 function drawHome(w,h,look){
+ hdHome??=clearScene(T,renderer,home,["","homeHQ","homePipes","homeMidy","homeNab"][rounds])
  lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye)
- lens.lookAt(...eye.map((n,i)=>n+look[i]));renderer.render(home,lens)
+ lens.lookAt(...eye.map((n,i)=>n+look[i]));if(hdHome)hdHome(lens);else renderer.render(home,lens)
 }

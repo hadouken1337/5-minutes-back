@@ -13,7 +13,7 @@ function originalHead(body){
  for(let k=0;k<3;k++){
  const neck=T.MathUtils.smoothstep(y,1436,1474)
  let base=[177,105,78][k]*(1-.45*beard*neck)*(1-.69*hair*neck)
- mix*=neck
+ if(k===0)mix*=neck
  if(e<1.1)base=[169,96,72][k]*(.79+.18*e)
  out.data[d+k]=(base*(1-mix)+raw[n+k]*mix*.94)*(1-.17*beard)+sin(i*41+j*73)*3
  }
@@ -138,7 +138,12 @@ function man(i){
  const palmVertices=hand.geometry.attributes.position
  for(let v=0;v<palmVertices.count;v++)palmVertices.setY(v,palmVertices.getY(v)*.72)
  egg(hand,0,-.017,0,.033,.038,.033,palm)
- for(let q=-1;q<=2;q++)egg(hand,0,-.102+.005*Math.abs(q),.016*q-.008,.01,.03,.009,palm)
+ for(let q=-1;q<=2;q++){
+  const z=.016*q-.008,y=-.095+.005*Math.abs(q)
+  egg(hand,0,y+.006,z,.0095,.024,.009,palm)
+  egg(hand,-s*.005,y-.02,z,.0087,.016,.0084,palm).rotation.z=-s*.32
+  egg(hand,s*.003,y-.025,z,.002,.006,.005,0xc49079)
+ }
  egg(hand,-s*.027,-.058,.031,.013,.034,.013,palm).rotation.x=-.48
  return {s,arm,lower,hand,leg,shin,foot,y:leg.position.y}
  })

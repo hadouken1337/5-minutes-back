@@ -11,8 +11,28 @@ def write(name, data):
     (root / name).write_bytes(data.encode("utf-8"))
 
 (root / "dist").mkdir(exist_ok=True)
+# Local file:// MP4s taint WebGL textures in Chrome. Classic scripts can
+# supply identical bytes as same-origin Blobs without a local HTTP server.
+def local_screens():
+    paths = json.loads(read("pep/media.js").split("=", 1)[1].strip().rstrip(";"))
+    folder = root / "pep/local-video"
+    folder.mkdir(exist_ok=True)
+    for key, name in (("дота", "monitor"), ("телевизор", "tv")):
+        src = root / "pep" / paths[key]
+        target = folder / (name + ".js")
+        if target.exists() and target.stat().st_mtime_ns >= max(src.stat().st_mtime_ns, Path(__file__).stat().st_mtime_ns):
+            continue
+        temp = target.with_suffix(".tmp")
+        with src.open("rb") as video, temp.open("w", encoding="ascii") as out:
+            out.write("{const parts=[];function add(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);parts.push(a)}\n")
+            while chunk := video.read(768 * 1024):
+                out.write('add("' + base64.b64encode(chunk).decode("ascii") + '");\n')
+            out.write('assets[' + json.dumps(key) + ']=URL.createObjectURL(new Blob(parts,{type:"video/mp4"}))}\n')
+        temp.replace(target)
+
+local_screens()
 template = read("src/template.html")
-source = read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
+source = read("pep/clear.js")+"\n"+read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
 midy = root.parent/'уровни'/'уровень 4 хата миды'
 source += '\nconst midEnvelope='+read('src/mouth.json')+';'
 source += '\n'+read('src/midy.js')+'\n'+read('src/desktop.js')
@@ -91,7 +111,7 @@ def movies(inline):
 from nab.compile import compile_level, standalone
 nab_runtime = compile_level()
 js = "const winterClips={};\n"+"".join(audio_parts)+movies(True)+re.sub(pattern, lambda m: assets[m[1]], source)
-html = template.replace("@@SCRIPT@@", standalone(nab_runtime)+js)
+html = template.replace('data-url="pep/index.html"', 'data-url="../pep/index.html"').replace("@@SCRIPT@@", standalone(nab_runtime)+js)
 write("dist/dev.html", html)
 vendor = "/*" + read("vendor/LICENSE.txt") + "*/\n" + read("vendor/three.min.js")
 write("dist/Basement.html", html.replace("<script>", "<script>" + vendor + "\n</script><script>", 1))

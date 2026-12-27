@@ -6,7 +6,21 @@ h1{font:4.7vw Georgia;letter-spacing:.08em;margin:.45em}small{color:#eac082;font
 #dot,#hint,#sub,#top,#desk{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;text-shadow:0 2px 6px black}
 #dot{top:50%;font:bold 20px/0 Arial}#hint,#sub,#top{background:#100d0bc7;border-radius:4px;padding:.42em .8em;max-width:85vw;width:max-content;white-space:pre-line}#hint{top:56%;font-size:15px}#sub{bottom:13%}#top{top:5%;color:#ffdc94}#shut{background:#060302;transition:opacity .28s;opacity:0}
 #desk{bottom:0;width:100%;padding:16px;background:linear-gradient(transparent,#0b0a09ef 25%);pointer-events:auto;font:15px Arial}#desk input{accent-color:#e8bc78;width:19vw}body.table #sub{bottom:29%}
-.book{width:min(980px,95vw);padding:3vh 4%;color:#392418;background:linear-gradient(90deg,#ac8258,#e6cf99 7%,#dac08d 46%,#977046 50%,#d1b783 54%,#e0c995 94%,#ac8258);border:10px solid #492b1e;box-shadow:0 20px 85px #000;transform:rotate(-1deg);font:italic 20px Georgia}.book button{color:#fff}.row{display:flex;justify-content:center;align-items:center;gap:2%}.photo{background:#f7ecd5;color:#2d221d;padding:12px;box-shadow:1px 5px 13px #12090590;max-width:65vw;font:italic 18px Georgia}.photo img{display:block;max-height:63vh;max-width:60vw;margin:auto auto 12px}.book .photo{width:29%;font-size:14px;cursor:pointer}.book img{height:19vh;width:100%;object-fit:cover}.pc{background:#17202a;color:#c3d6e0;padding:4vh;width:min(750px,92vw);text-align:left;border-top:4px solid #7dabbf}.pc p{border-bottom:1px solid #ffffff24;padding:.4em}.cards{font:bold 26px Georgia;color:#251713;background:#fff2d6;padding:6px;border-radius:4px;text-shadow:none}#err{position:fixed;top:0;background:#581718}
+.journal text,.handwriting{font-family:Caveat,"Comic Sans MS","Segoe Print",cursive}
+.handwriting{font-style:italic}
+.journal{width:min(97vw,156vh);height:auto;filter:drop-shadow(0 15px 25px #000)}.print{width:min(92vw,74vh);height:auto}
+
+#screen:has(.journal,.inspection){background:#020606db;backdrop-filter:none;color:#e3dfd2}
+.journal :is([data-entry],[data-page],[data-close]){cursor:pointer}
+.journal :is([data-page],[data-close]):hover{fill:#ffce86;text-decoration:underline}
+.journal [data-entry]:hover{filter:brightness(1.09)}
+.inspection .print{display:block;width:min(88vw,80vh);transform:rotate(-2deg);margin:auto}
+.inspection button{display:block;margin:3vh auto 0;background:none;border:none;color:#c5ab7d;font:13px monospace;letter-spacing:3px}
+.inspection button:hover{color:white}
+body:has(#screen .journal,#screen .inspection) :is(#dot,#top,#sub,#hint){visibility:hidden}
+#sub.journal-note{bottom:9%;background:none;color:#e3dfd2;padding:0}
+#hint.pickup{top:55%;background:none;font:17px Arial;color:#e3dfd2;padding:0}
+.pc{background:#17202a;color:#c3d6e0;padding:4vh;width:min(750px,92vw);text-align:left;border-top:4px solid #7dabbf}.pc p{border-bottom:1px solid #ffffff24;padding:.4em}.cards{font:bold 26px Georgia;color:#251713;background:#fff2d6;padding:6px;border-radius:4px;text-shadow:none}#err{position:fixed;top:0;background:#581718}
 
 #desk{transform:none;left:0;padding:9px 10px 12px;background:linear-gradient(transparent,#071510ec 38%);font:600 clamp(12px,1.3vw,17px) 'Segoe UI',sans-serif}
 #desk p{margin:4px auto 9px;color:#ffdfa4}
@@ -31,5 +45,10 @@ h1{font:4.7vw Georgia;letter-spacing:.08em;margin:.45em}small{color:#eac082;font
 </style><body><div id="veil"></div><div id="dot"></div><div id="top"></div><div id="hint"></div><div id="sub"></div><div id="desk"></div><div id="screen">Загрузка квартиры…</div><div id="shut"></div><div id="err"></div>
 <script>onerror=(m,f,l)=>document.getElementById('err').textContent=m+' · '+l</script>
 <script src="../vendor/three.min.js"></script><script src="media.js"></script>
-<script>for(const k of ['дота','телевизор'])if(assets[k].endsWith('.js'))document.write('<script src="'+assets[k]+'"><\/script>')</script>
-<script src="faces.js"></script><script src="poker.js"></script><script src="surfaces.js"></script><script src="base.js"></script><script src="world.js"></script><script src="cast.js"></script><script src="outfits.js"></script><script src="people.js"></script><script src="lines.js"></script><script src="events.js"></script><script src="story.js"></script><script src="set.js"></script><script src="details.js"></script><script src="motion.js"></script><script src="retro.js"></script><script src="yard.js"></script><script src="play.js"></script></body></html>
+<script>
+for(const [key,file] of [['дота','monitor'],['телевизор','tv']]){
+ const script=assets[key].endsWith('.js')?assets[key]:location.protocol==='file:'?'local-video/'+file+'.js':null
+ if(script)document.write('<script src="'+script+'"><\/script>')
+}
+</script>
+<script src="faces.js"></script><script src="poker.js"></script><script src="surfaces.js"></script><script src="clear.js"></script><script src="base.js"></script><script src="world.js"></script><script src="cast.js"></script><script src="outfits.js"></script><script src="people.js"></script><script src="lines.js"></script><script src="events.js"></script><script src="story.js"></script><script src="set.js"></script><script src="details.js"></script><script src="motion.js"></script><script src="retro.js"></script><script src="yard.js"></script><script src="play.js"></script></body></html>

@@ -3,7 +3,7 @@ const T=THREE,$=id=>document.getElementById(id),sin=Math.sin,cos=Math.cos,pi=Mat
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(69,1,.022,64),renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const canvas=renderer.domElement
 document.body.prepend(canvas);scene.add(cam);scene.background=new T.Color(0x101525)
-function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.3,1700/innerWidth));renderer.setSize(innerWidth,innerHeight)}
+function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setPixelRatio(window.devicePixelRatio||1);renderer.setSize(innerWidth,innerHeight)}
 onresize=resize;resize()
 function group(p,x=0,y=0,z=0){let a=new T.Group();p.add(a);a.position.set(x,y,z);return a}
 const room=group(scene),stuff=group(room),fixtures=group(room),outside=group(scene),cache=new Map(),plain=c=>{if(c?.isMaterial)return c;if(!cache.has(c))cache.set(c,new T.MeshStandardMaterial({color:c,roughness:.8}));return cache.get(c)}
@@ -14,7 +14,7 @@ function egg(p,x,y,z,w,h,d,m){let a=mesh(p,sphere,m,x,y,z);a.scale.set(w,h,d);re
 function rod(p,a,b,r,m,R=r){let u=V(...a),v=V(...b),o=mesh(p,new T.CylinderGeometry(R,r,u.distanceTo(v),18),m,...u.clone().lerp(v,.5).toArray());o.quaternion.setFromUnitVectors(V(0,1,0),v.sub(u).normalize());return o}
 function canvas2(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')}
 function painted(draw,w=512,h=512){let c=canvas2(w,h);draw(c,w,h);return new T.CanvasTexture(c.canvas)}
-function tex(key,color=0xffffff,x=1,y=1){let map=typeof key==='string'?new T.TextureLoader().load(assets[key]):key;map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.repeat.set(x,y);map.anisotropy=4;return new T.MeshStandardMaterial({map,color,roughness:.88,side:T.DoubleSide})}
+function tex(key,color=0xffffff,x=1,y=1){let map=typeof key==='string'?new T.TextureLoader().load(assets[key]):key;map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.repeat.set(x,y);map.anisotropy=8;return new T.MeshStandardMaterial({map,color,roughness:.88,side:T.DoubleSide})}
 function plane(p,x,y,z,w,h,m,a=0){let o=mesh(p,new T.PlaneGeometry(w,h),m,x,y,z);o.rotation.y=a;return o}
 function flat(p,x,y,z,w,d,m){let o=plane(p,x,y,z,w,d,m);o.rotation.x=-pi/2;return o}
 function label(t,bg='#e6d9ba',fg='#312321',size=56){return tex(painted(c=>{c.fillStyle=bg;c.fillRect(0,0,512,128);c.fillStyle=fg;c.font='bold '+size+'px Arial';c.textAlign='center';c.fillText(t,256,84,480)},512,128))}

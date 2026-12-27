@@ -42,7 +42,7 @@ function startShore(directReturn=false){
  return journalMarkup()
  },
  foley:shoreFoley,muted:()=>muted,mute(){muted=!muted},fps(){stats=!stats},quality(){low=!low},
- pixelRatio:()=>Math.min(low?.78:1,(low?1280:1920)/innerWidth),
+ pixelRatio:()=>low?Math.min(.78,1280/innerWidth):(window.devicePixelRatio||1),
  perf(now){if(!stats)return '';if(++n&&now-then>=700){fps='FPS '+Math.round(n*1000/(now-then));n=0;then=now}return fps},
  finish(graduate){
  for(const [obj,k,fn] of saved)obj[k]=fn

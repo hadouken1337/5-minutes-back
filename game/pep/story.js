@@ -7,7 +7,7 @@ let position=V(5.67,eyeHeight9,-1.47),standing=position.clone()
 function move(x,z,y=eyeHeight9,a=yaw,b=-.11){position.set(x,y,z);yaw=a;pitch=b;sync()}
 function sync(){cam.position.copy(position);cam.rotation.set(pitch,yaw,0,'YXZ');cam.updateMatrixWorld()}
 function after(delay,fn){jobs.push([time+delay,fn])}
-function note(t,d=2.3){sub.textContent=t;until=time+d}
+function note(t,d=2.3){sub.classList.toggle('journal-note',t.startsWith('Добавлено в журнал'));sub.textContent=t;until=time+d}
 function stop(channel){
  let a=sounds.get(channel)
  if(a){a.onended=a.onerror=null;a.pause();sounds.delete(channel)}
@@ -144,16 +144,131 @@ function resume(){
 function reset(){stopAll();location.reload()}
 function show(html,id){modal=id;keys.clear();screen9.innerHTML=html;document.exitPointerLock?.()}
 function closePanel(){modal='';screen9.innerHTML='';if(mode!=='poker')lock()}
-function journal(){
- show('<section class="book"><small style="color:#643820">09　/　2023 — 2026</small><h2>Хата Пепа</h2><div class="row"></div><p>Фотографии　'+[1,2,3].filter(i=>found.has(i)).length+' / 3</p><p>'+(found.has(4)?captions[4]:'Предмет ещё не найден')+'</p></section>','book')
- let page=screen9.firstChild
- for(let i=1;i<=3;i++){let d=document.createElement('div');d.className='photo';d.style.transform='rotate('+(i*3-6)+'deg)';d.innerHTML=found.has(i)?'<img src="'+assets['photo'+i]+'">'+captions[i]:'?';if(found.has(i))d.onclick=()=>collect(i,true);page.querySelector('.row').append(d)}
- button('Подвал · 01',()=>{show('<div class="book"><h2>Подвал</h2><p>'+ (found.has(4)?'Осталось девять карт.':'Десять карт. Десятая — джокер.')+'</p></div>','book');button('Хата Пепа',journal,screen9.firstChild)},page)
- button('Закрыть · Tab',closePanel,page)
+// Same paper, binding and playing cards as the tutorial album.
+function journalCard9(){
+ return `<rect x="6" y="9" width="167" height="237" rx="10" fill="#442814" opacity=".4"/>
+ <rect width="167" height="237" rx="10" fill="#c7b89b" stroke="#4b392f" stroke-width="2"/>
+ <rect x="8" y="8" width="151" height="221" rx="5" fill="none" stroke="#954536"/>
+ <text x="84" y="38" font-weight="bold" font-size="20" letter-spacing="3" text-anchor="middle">JOKER</text>
+ <g stroke="#372922" stroke-width="3"><path d="M48 128L23 71L68 95L85 57L102 95L145 71L120 128Z" fill="#a0362b"/>
+ <path d="M48 128Q83 207 120 128Q84 113 48 128Z" fill="#dfbe84"/>
+ <path d="M64 133l11 6M105 133l-11 6M72 149Q84 159 97 149" fill="none"/>
+ <circle cx="23" cy="71" r="6"/><circle cx="85" cy="57" r="6"/><circle cx="145" cy="71" r="6"/></g>
+ <text x="84" y="210" font-size="19" text-anchor="middle" fill="#943426">МИША</text>`
+}
+function journalPrint9(i){
+ const lines=captions[i].match(/.{1,24}(?:\s|$)/g)
+ return `<rect x="3" y="5" width="211" height="196" fill="#27180e" opacity=".38"/>
+ <rect width="211" height="196" fill="#eee7d6"/>
+ <image href="${assets['photo'+i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid meet"/>
+ <g class="handwriting" text-anchor="middle" font-size="12" fill="#282523">
+ ${lines.map((line,j)=>`<text x="105" y="${159+14*j}">${line}</text>`).join('')}</g>`
+}
+const photoCount9=()=>[1,2,3].filter(i=>found.has(i)).length
+let basementPage9=false,review9=0
+function journal(basement=false){
+ basementPage9=basement
+ review9=0
+ const has=found.has(4)
+ let pictures=''
+ if(basement){
+ pictures=`<g transform="translate(280 282) scale(1.3)">
+ <g transform="rotate(-16) translate(-140 -117)">
+ <rect x="6" y="13" width="169" height="237" rx="10" fill="#493224" opacity=".4"/>
+ <rect width="169" height="237" rx="10" fill="#bcaf91" stroke="#68473a" stroke-width="2"/>
+ <rect x="9" y="9" width="151" height="219" rx="6" fill="url(#back)"/>
+ <circle cx="84" cy="118" r="45" fill="#8d352b" stroke="#f1dfb7" stroke-width="4"/><text x="84" y="138" font-size="61" fill="#f3deb1" text-anchor="middle">♠</text></g>
+ <g transform="rotate(12) translate(-24 -130)">${has?'':journalCard9()}</g></g>
+ <g class="handwriting" text-anchor="middle"><text x="810" y="266" font-size="36">Покерная колода</text>
+ <text x="810" y="320" font-size="24">${has?'Осталось девять карт.':'Десять карт. Десятая — джокер.'}</text></g>`
+ }else{
+ for(let i=1;i<=3;i++){
+ const x=[68,297,182][i-1],y=[129,110,336][i-1],angle=[-4,4,-2][i-1]
+ pictures+=`<g transform="translate(${x} ${y}) rotate(${angle} 105 98)">
+ ${found.has(i)?`<g data-entry="${i}">${journalPrint9(i)}</g>`:
+ '<rect width="211" height="196" fill="none" stroke="#735640" stroke-dasharray="6 4"/><text x="105" y="105" text-anchor="middle" font-size="26" fill="#806542">?</text>'}</g>`
+ }
+ pictures+=`<g transform="translate(810,274)">
+ ${has?`<g data-entry="4" transform="rotate(8) translate(-84 -118)">${journalCard9()}</g>`:
+ '<circle r="100" fill="none" stroke="#634932" stroke-width="2" stroke-dasharray="5 6"/><text text-anchor="middle" y="26" font-size="92" font-style="italic" opacity=".47">?</text>'}</g>
+ <g class="handwriting" text-anchor="middle">
+ <text x="810" y="451" font-size="35" fill="#511e17">${has?'Джокер':'Предмет не найден'}</text>
+ <path d="M684 464Q810 469 936 459" stroke="#762f26" stroke-width="2" fill="none"/>
+ ${has?'<text x="810" y="496" font-size="21">Странно. Я был уверен, что</text><text x="810" y="522" font-size="21">оставил его в подвале.</text>':''}</g>`
+ }
+ let dots='',seed=1
+ const r=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<820;i++)dots+='<circle cx="'+Math.floor(43+r()*1010)+'" cy="'+Math.floor(50+r()*536)+'" r="'+(.35+r()**5*2.7).toFixed(2)+'"/>'
+ const html=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1100 666" width="1100" height="666" class="journal" font-family="Georgia, serif" fill="#241a13">
+ <defs>
+ <linearGradient id="spine"><stop stop-color="#6f4219" stop-opacity=".47"/><stop offset=".045" stop-color="#a69677" stop-opacity=".05"/><stop offset=".39" stop-color="#d0b98e" stop-opacity=".21"/><stop offset=".485" stop-color="#6c3e1d" stop-opacity=".36"/><stop offset=".5" stop-color="#301808" stop-opacity=".88"/><stop offset=".516" stop-color="#6b4026" stop-opacity=".36"/><stop offset=".62" stop-color="#b6a07c" stop-opacity=".2"/><stop offset=".94" stop-color="#fff6cd" stop-opacity=".05"/><stop offset="1" stop-color="#693715" stop-opacity=".5"/></linearGradient>
+ <radialGradient id="paper" r=".68"><stop stop-color="#c3af86"/><stop offset=".75" stop-color="#a18a62"/><stop offset="1" stop-color="#604329"/></radialGradient>
+ <radialGradient id="stain"><stop stop-color="#29190b" stop-opacity="0"/><stop offset=".62" stop-color="#29190b" stop-opacity=".04"/><stop offset="1" stop-color="#1b1108" stop-opacity=".57"/></radialGradient>
+ <filter id="smudge"><feTurbulence baseFrequency=".022 .036" numOctaves="5" seed="12"/><feColorMatrix values="0 0 0 0 .11 0 0 0 0 .073 0 0 0 0 .035 2 0 0 0 -.83"/></filter>
+ <filter id="fibers"><feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+ <path id="pages" d="M41 54Q240 13 490 36L550 56Q660 10 1057 46L1061 209L1057 218L1062 230L1059 584Q715 557 550 606Q446 564 42 591L44 395L49 386L42 380Z"/>
+ <clipPath id="cut"><use xlink:href="#pages"/></clipPath>
+ <pattern id="back" width="16" height="16" patternUnits="userSpaceOnUse"><path fill="#8d352b" d="M0 0H16V16H0Z"/><path stroke="#e8c793" fill="none" d="M0 8L8 0L16 8L8 16Z"/></pattern>
+ </defs>
+ <path d="M22 43Q330 0 550 48Q830 5 1078 38L1084 606Q759 578 550 626Q321 584 16 615Z" fill="#50281f" stroke="#28150e" stroke-width="9"/>
+ <use xlink:href="#pages" fill="#bb915b" stroke="#715231" stroke-width="4" transform="translate(0 13)"/>
+ <use xlink:href="#pages" fill="#ddc59b" stroke="#896741" stroke-width="3" transform="translate(0 7)"/>
+ <use xlink:href="#pages" fill="url(#paper)"/><use xlink:href="#pages" fill="url(#spine)"/>
+ <g clip-path="url(#cut)"><rect width="1100" height="630" filter="url(#fibers)" opacity=".32"/>
+ <g fill="#67360e" opacity=".22">${dots}</g>
+ <g stroke="#914d23" opacity=".18" fill="none"><circle cx="976" cy="452" r="94" stroke-width="7" stroke-dasharray="262 13 93 9"/><circle cx="971" cy="451" r="89" stroke-width="2"/><circle cx="92" cy="150" r="56" stroke-width="6"/></g></g>
+ <path d="M932 31L996 36L989 122L961 101L926 116Z" fill="#812f24"/>
+ <path d="M940 32L934 104L961 91L982 108L989 37" stroke="#daa378" stroke-dasharray="4 4" fill="none"/>
+ <g font-family="monospace" font-size="16" letter-spacing="3"><text x="90" y="88">${basement?'01 / ПОДВАЛ':'09 / ХАТА ПЕПА'}</text><text x="609" y="88">НАХОДКИ</text></g>
+ <path d="M86 100Q296 94 484 104M607 102Q744 97 903 101" stroke="#5d3925" stroke-width="1.5" fill="none"/>
+ ${pictures}
+ <g pointer-events="none" clip-path="url(#cut)">
+ <rect x="30" y="24" width="1040" height="590" fill="url(#stain)" opacity=".51"/>
+ <rect width="1100" height="608" opacity=".39" filter="url(#smudge)"/>
+ <path d="M37 151L143 42M1066 379L901 578M367 584L547 339M954 32L1065 146" stroke="#ffe8b1" stroke-width="2" opacity=".16" fill="none"/>
+ <path d="M37 154L143 45M1066 382L901 581M367 587L547 342M954 35L1065 149" stroke="#281910" stroke-width="2" opacity=".22" fill="none"/>
+ <path d="M41 160l26 7 -26 -2M1060 357l-47 8 47 -3M1061 465l-24 -5 24 11M117 590l9 -21 -3 22M42 390l40 -11 -40 16" fill="#51351c" opacity=".78"/>
+ </g>
+
+ <g font-size="16"><text x="86" y="567">${basement?'':'Фотографии: '+photoCount9()+'/3'}</text><text x="1008" y="561" text-anchor="end">${basement?'':'Предметы: '+Number(has)+'/1'}</text></g>
+ <g font-size="19" fill="#efe9db" text-anchor="middle">
+ <text data-page="" x="175" y="654">← →　${basement?'Хата Пепа':'Подвал'}</text>
+ <text x="550" y="654">${basement?'':(photoCount9()?'E / 1–3 — фото　':'')+(has?'4 — джокер':'')}</text>
+ <text data-close="" x="937" y="654">Tab — закрыть</text></g></svg>`
+ show(html,'book')
+ screen9.firstChild.onclick=e=>{
+ const entry=e.target.closest('[data-entry]')
+ if(entry)collect(+entry.dataset.entry,true)
+ else if(e.target.closest('[data-page]'))journal(!basement)
+ else if(e.target.closest('[data-close]'))closePanel()
+ }
+}
+function journalKey9(k){
+ const step=['ArrowLeft','KeyA'].includes(k)?-1:['ArrowRight','KeyD'].includes(k)?1:0
+ if(modal==='book'){
+ if(k==='Tab'||k==='Escape')closePanel()
+ else if(step)journal(!basementPage9)
+ else if(!basementPage9){
+ const i=k==='KeyE'?[1,2,3,4].find(n=>found.has(n)):/^Digit[1-4]$/.test(k)?Number(k.slice(-1)):0
+ if(found.has(i))collect(i,true)
+ }
+ }else if(review9){
+ if(['Tab','Escape','KeyE'].includes(k))journal()
+ else if(step){
+ const list=[1,2,3,4].filter(i=>found.has(i))
+ collect(list[(list.indexOf(review9)+step+list.length)%list.length],true)
+ }
+ }else if(k==='KeyE')screen9.querySelector('button').click()
+ else if(k==='Escape')closePanel()
 }
 function collect(i,replay=false){
- show('<div class="photo">'+(i===4?'<h2>♛　JOKER</h2><p>МИША</p>':'<img src="'+assets['photo'+i]+'">')+captions[i]+'<p></p></div>','photo')
- button(replay?'Назад':'E　В журнал',()=>{if(replay)return journal();found.add(i);closePanel();(i===4?joker:snaps[i-1]).visible=false
+ review9=replay?i:0
+ const print=i===4?`<svg class="print" viewBox="-110 -10 388 316"><g transform="rotate(-3 84 118)">${journalCard9()}</g>
+ <g class="handwriting" fill="#eee7d6" font-size="15" text-anchor="middle"><text x="84" y="274">Странно. Я был уверен, что</text><text x="84" y="294">оставил его в подвале.</text></g></svg>`:
+ `<svg class="print" viewBox="-4 -4 224 210">${journalPrint9(i)}</svg>`
+ show('<div class="inspection">'+print+'</div>','photo')
+ button(replay?'← → — находки · E — назад':'E　В журнал',()=>{if(replay)return journal();found.add(i);closePanel();(i===4?joker:snaps[i-1]).visible=false
+ note('Добавлено в журнал · '+(i===4?'Джокер':photoCount9()+'/3'),3.4)
  if(i===4){const react=()=>locked?after(.3,react):conversation([[0,22],[1,49],[0,23],[1,50]]);react()}},screen9.firstChild)
 }
 function smoke(){smokeEnd=time+4;sound('затяжка вейпа',.33,'smoke');after(2.1,()=>sound('выдох вейпа',.26,'smoke'))}
