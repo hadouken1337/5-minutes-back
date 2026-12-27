@@ -1,39 +1,3 @@
-function dayAudio47(){
- let started=0,duration=0
- function speaker(x,z,radio){
-  const gain=bus(mix.main,0),pan=ctx.createStereoPanner()
-  const high=ctx.createBiquadFilter(),low=ctx.createBiquadFilter()
-  high.type='highpass';high.frequency.value=radio?390:75
-  low.type='lowpass';low.Q.value=radio?1.2:.6
-  high.connect(low);low.connect(pan);pan.connect(gain);gain.connect(bus(mix.room,.12))
-  function loop(buffer,input){
-   const source=ctx.createBufferSource()
-   source.buffer=buffer;source.loop=true;source.connect(input);source.start()
-  }
-  if(radio)loop(mix.noise,bus(high,.019))
-  const encoded=radio?'@@akcent47.mp3@@':'@@breath47.m4a@@'
-  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
-  ctx.decodeAudioData(bytes.buffer).then(buf=>{
-   if(!radio){started=ctx.currentTime;duration=buf.duration}
-   loop(buf,high)
-  }).catch(()=>note('Ошибка декодирования аудио · '+(radio?'Akcent':'Your Last Breath')))
-  return active=>{
-   const dx=x-eye[0],dz=z-eye[2],d=Math.hypot(dx,dz)
-   const wall=radio?eye[2]<6.7:eye[2]>6.7
-   const target=(param,v)=>param.setTargetAtTime(v,ctx.currentTime,.065)
-   target(pan.pan,.83*(dx*cos(yaw)+dz*sin(yaw))/Math.max(.4,d))
-   target(low.frequency,wall?730:radio?3380:8700)
-   target(gain.gain,active?(radio?.32:.22)*(wall?.12:1)/(1+.32*d*d):0)
-  }
- }
- const radio=speaker(5.74,7.095,true),computer=speaker(4.2,2.1,false)
- function update(active){
-  radio(active);computer(active)
-  update.progress=duration?(ctx.currentTime-started)%duration/duration:0
- }
- return update
-}
-
 function receiver47(scene){
  const body=group(scene,5.74,.8,7.095)
  body.name='radio47';body.rotation.y=-.36
@@ -57,8 +21,10 @@ function receiver47(scene){
 
 // Canvas drawImage on an animated GIF only exposes its first frame.
 // Cache the decoded frames and honour the source delays on the game clock.
-function comedy47(){
- const bytes=Uint8Array.from(atob('@@comedy47.gif@@'),c=>c.charCodeAt(0))
+function animatedGif47(data){
+ const fallback=new Image()
+ fallback.src='data:image/gif;base64,'+data
+ const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0))
  const frames=[]
  let duration=0
  async function decode(){
@@ -75,7 +41,7 @@ function comedy47(){
   }finally{decoder.close()}
  }
  if(typeof ImageDecoder!=='undefined')decode().catch(()=>note('Ошибка декодирования GIF'))
- return time=>frames.find(f=>time%duration<f.until)?.canvas
+ return time=>frames.find(f=>time%duration<f.until)?.canvas||(fallback.naturalWidth?fallback:null)
 }
 
 function daytimeScreens47(tv){
@@ -89,7 +55,7 @@ function daytimeScreens47(tv){
   }
  }
  const stage=brush(tv),web=brush(pc)
- const comedy=comedy47()
+ const comedy=animatedGif47('@@comedy47.gif@@')
  function show(t){
   stage.rect(0,0,384,280,'#060608')
   const frame=comedy(t)
