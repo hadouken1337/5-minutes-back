@@ -372,7 +372,7 @@ function windowGlitch47(scene){
 }
 
 // Called each frame so a late decode can join the scene without restarting the cue.
-function score47(key,volume){
+function score47(key,volume,offset=0){
  let source,gain
  return (playing,fade=.8)=>{
   if(!mix||!clips[key])return
@@ -382,7 +382,7 @@ function score47(key,volume){
    const output=bus(mix.main,0)
    gain=output.gain;source.connect(output)
    gain.setValueAtTime(0,now);gain.linearRampToValueAtTime(volume,now+.65)
-   source.start()
+   source.start(0,offset)
   }else if(!playing&&source){
    const current=gain.value
    gain.cancelScheduledValues(now);gain.setValueAtTime(current,now)

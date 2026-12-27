@@ -146,6 +146,7 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <script src="dist/tea47.wav.js"></script>
 <script src="dist/dinner47.wav.js"></script>
 <script src="dist/summer47.mp3.js"></script>
+<script src="dist/segaSunset47.mp3.js"></script>
 <script src="dist/decadence47.mp3.js"></script>
 <script src="dist/family47.m4a.js"></script>
 <script src="dist/firstDate47.mp3.js"></script>
@@ -1499,6 +1500,7 @@ tracks.corner47=''+gameData["corner47.wav"]+''
 tracks.tea47=''+gameData["tea47.wav"]+''
 tracks.dinner47=''+gameData["dinner47.wav"]+''
 tracks.summer47=''+gameData["summer47.mp3"]+''
+tracks.segaSunset47=''+gameData["segaSunset47.mp3"]+''
 tracks.decadence47=''+gameData["decadence47.mp3"]+''
 tracks.family47=''+gameData["family47.m4a"]+''
 tracks.firstDate47=''+gameData["firstDate47.mp3"]+''
@@ -4744,7 +4746,7 @@ function windowGlitch47(scene){
 }
 
 // Called each frame so a late decode can join the scene without restarting the cue.
-function score47(key,volume){
+function score47(key,volume,offset=0){
  let source,gain
  return (playing,fade=.8)=>{
   if(!mix||!clips[key])return
@@ -4754,7 +4756,7 @@ function score47(key,volume){
    const output=bus(mix.main,0)
    gain=output.gain;source.connect(output)
    gain.setValueAtTime(0,now);gain.linearRampToValueAtTime(volume,now+.65)
-   source.start()
+   source.start(0,offset)
   }else if(!playing&&source){
    const current=gain.value
    gain.cancelScheduledValues(now);gain.setValueAtTime(current,now)
@@ -6743,7 +6745,7 @@ function alarmVisions47(ch,novel,drawSunset){
 }
 function lakeEnding47(){
  const ch=chapter47('Бесконечное лето',new T.Scene()),novel=summer47(true)
- const theme=score47('summer47',.18),drawSunset=sunset47(novel.canvas)
+ const theme=score47('segaSunset47',.18,25),drawSunset=sunset47(novel.canvas)
  const visions=alarmVisions47(ch,novel,drawSunset)
  function finish(){
   novel.texture.dispose()
@@ -6753,6 +6755,7 @@ function lakeEnding47(){
  ch.nextStage=()=>{theme(false,.08);finish()}
  ch.set('lake',true);novel.canvas.hidden=false
  eyelids47(0)
+ theme(true)
  ch.clickAction=()=>{
   if(ch.stage==='lake'&&ch.time>=1.6&&novel.next())ch.set('pier',true)
  }

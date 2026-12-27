@@ -81,10 +81,10 @@ if(id==='bedroom'){
  const themes=()=>sources47.filter(s=>s.buffer===clips.summer47)
  assert.equal(themes().length,1)
  const advance=()=>c.onmousedown({button:0})
- for(let i=0;i<11;i++){advance();step(35)}
+ for(let i=0;i<11;i++){advance();step(90)}
  assert(themes()[0].stopAt)
  assert(starts.includes(clips.scream47)&&playlist().length===4)
- for(let i=0;i<4;i++){advance();step(35)}
+ for(let i=0;i<4;i++){advance();step(90)}
  assert(els.novel47.hidden&&!exploration.locked())
  assert.equal(mix.line.buffer,clips.dinner47);assert.equal(starts.filter(b=>b===clips.dinner47).length,1)
  assert(els.msg.textContent.includes('жалко Леночку')&&els.msg.textContent.includes('говяжьих анусов')&&exploration.free(3.38,3.2))
@@ -338,16 +338,21 @@ if(id==='bedroom'){
  step(72);assert(eye[1]<.2&&exploration.stage==='departure')
  assert.equal(cellMusic[0].stopAt,undefined)
  step(70);assert.equal(els.fade.style.background,'black');assert.equal(els.fade.style.opacity,1)
+ assert(!starts.includes(clips.segaSunset47))
  stage('lake')
+ const anelMusic=sources47.find(s=>s.buffer===clips.segaSunset47)
+ assert.equal(anelMusic.offset,25)
  assert(cellMusic[0].stopAt)
  const silent=starts.length
  step(310);press();step(2)
- assert.equal(exploration.stage,'lake');assert.equal(themes().length,2)
+ assert.equal(exploration.stage,'lake');assert.equal(themes().length,1)
  assert(!starts.slice(silent).some(b=>[clips.walk47,clips.walk147,clips.walk247].includes(b)))
  advance();step(20);advance();step(20);assert.equal(exploration.stage,'lake')
  advance();stage('sunset')
  step(200);assert(exploration.locked()&&!els.novel47.hidden)
- stage('visions',340);assert(themes()[1].stopAt)
+ assert(!anelMusic.stopAt)
+ stage('visions',340);assert(anelMusic.stopAt)
+ assert.equal(starts.filter(b=>b===clips.segaSunset47).length,1)
  const visions=exploration.scene
  const firstFace=visions.getObjectByName('inspector47'),secondFace=visions.getObjectByName('coach47')
  assert(firstFace.visible&&!secondFace.visible&&els.novel47.hidden)

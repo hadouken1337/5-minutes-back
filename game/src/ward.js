@@ -621,7 +621,7 @@ function alarmVisions47(ch,novel,drawSunset){
 }
 function lakeEnding47(){
  const ch=chapter47('Бесконечное лето',new T.Scene()),novel=summer47(true)
- const theme=score47('summer47',.18),drawSunset=sunset47(novel.canvas)
+ const theme=score47('segaSunset47',.18,25),drawSunset=sunset47(novel.canvas)
  const visions=alarmVisions47(ch,novel,drawSunset)
  function finish(){
   novel.texture.dispose()
@@ -631,6 +631,7 @@ function lakeEnding47(){
  ch.nextStage=()=>{theme(false,.08);finish()}
  ch.set('lake',true);novel.canvas.hidden=false
  eyelids47(0)
+ theme(true)
  ch.clickAction=()=>{
   if(ch.stage==='lake'&&ch.time>=1.6&&novel.next())ch.set('pier',true)
  }
