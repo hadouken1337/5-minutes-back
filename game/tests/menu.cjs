@@ -1,6 +1,6 @@
 // Run each large embedded build in its own heap. Forward assertion failures.
 if(process.argv[2]!=='--case'){
- const cases=process.argv.includes('--basement')?['homeHQ','homePipes']:['bedroom','shtab','homeHQ','homePipes']
+ const cases=process.argv.includes('--basement')?['homeHQ','homePipes']:['dacha','bedroom','shtab','homeHQ','homePipes']
  for(const id of cases) require('node:child_process').execFileSync(process.execPath,[__filename,'--case',id],{stdio:'inherit'})
  process.exit(0)
 }
@@ -20,7 +20,31 @@ for(const id of [process.argv[3]])eval(source+`
 c.requestPointerLock=noop
 panel.onclick({target:{id}})
 assert.equal(mode,'play')
-if(id==='bedroom'){
+if(id==='dacha'){
+ const tick=()=>frame(last+50)
+ function walk(x,z){
+  keys.add('KeyW')
+  for(let i=0;i<240&&Math.hypot(x-eye[0],z-eye[2])>.086;i++){
+   yaw=Math.atan2(x-eye[0],eye[2]-z);tick()
+  }
+  keys.clear();tick()
+  assert(Math.hypot(x-eye[0],z-eye[2])<.1,'blocked '+eye+' toward '+x+','+z)
+ }
+ function use(){
+  assert(els.prompt.textContent,eye.toString())
+  window.onkeydown({code:'KeyE'})
+  for(let i=0;i<10;i++)tick()
+ }
+ assert.equal(exploration.title,'Дача')
+ walk(-3,8.65);walk(6.6,8.65);use();walk(6.6,1.34)
+ walk(7.7,.4);walk(9,.4);walk(9,4.52)
+ assert(eye[1]>4.4)
+ walk(4,4.52);walk(4,1.4);walk(4,4.52)
+ walk(9,4.52);walk(9,.4);assert(eye[1]<1.6)
+ walk(7.55,.4);walk(6.6,1.4);walk(6.6,8.65)
+ walk(-4,8.65);walk(-4,-3.1);walk(-10.31,-3.1);walk(-10.31,-5.27)
+ use();walk(-10.31,-8.54);walk(-8.86,-8.54);use();walk(-6.8,-8.54)
+}else if(id==='bedroom'){
  const step=n=>{while(n--)frame(last+50)}
  const press=()=>window.onkeydown({code:'KeyE'})
  const introClip=clips.bedtime47

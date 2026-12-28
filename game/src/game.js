@@ -1612,6 +1612,7 @@ panel.onclick=e=>{
  }
  if(e.target.classList?.contains('locations'))return
  if(mode==='start'){
+  if(e.target.id==='dacha')enterDacha()
   if(e.target.id==='bedroom')enterBedroom()
   if(e.target.id==='midy')enterExplore(false,false,true)
   if(e.target.id==='homeMidy'){enterReturn(3)}
