@@ -8853,7 +8853,7 @@ function winterPhone(scene){
 function enterDacha(){
  hq=true;ending=washing=-1;watchStart=null;elapsed=until=focus=0
  const scene=new T.Scene(),ch=chapter47('Дача',scene),H=2.9
- position47(-4,12.4,-.14,-.045)
+ position47(-4,14.4,-.14,-.045)
  scene.background=new T.Color(0xffebce)
  scene.fog=new T.FogExp2(0xfde5c5,.013)
  scene.add(new T.HemisphereLight(0xfff6ef,0xe2c6af,1.04))
@@ -8989,52 +8989,72 @@ function enterDacha(){
   }
  }
  b(0,-.12,0,90,.18,90,grass)
- for(const s of [-1,1]){
-  b(-2,1,s*14,28,2,.08,steel);b(-2+s*14,1,0,.08,2,28,steel)
-  for(let i=-14;i<=14;i+=2){
-   b(i-2,1,s*14,.075,2.1,.12,iron);b(-2+s*14,1,i,.12,2.1,.075,iron)
-  }
+ // Leave room for the porch and a path around the larger house.
+ b(0,1,-14,32,2,.08,steel);b(0,1,16,32,2,.08,steel)
+ for(const x of [-16,16])b(x,1,1,.08,2,30,steel)
+ for(let i=-16;i<=16;i+=2){
+  for(const z of [-14,16])b(i,1,z,.075,2.1,.12,iron)
+  if(i>=-14)for(const x of [-16,16])b(x,1,i,.12,2.1,.075,iron)
  }
- b(-4.3,1,13.89,5,2,.12,0x48605b)
- for(const x of [-6.65,-4.8,-2.98])bar(x,.12,13.8,x+1.6,1.86,13.8,.047,iron)
- b(-3.9,-.03,6,7.8,.06,16,tile)
+ b(-4.3,1,15.89,5,2,.12,0x48605b)
+ for(const x of [-6.65,-4.8,-2.98])bar(x,.12,15.8,x+1.6,1.86,15.8,.047,iron)
+ b(-3.9,-.03,7,7.8,.06,18,tile)
  b(-7.9,-.03,-3.3,1.9,.06,3.8,tile)
- b(3.1,-.03,8.65,6.2,.06,1.7,tile)
- // Ground floor, glazed entrance porch, stairwell.
- b(4.8,-.055,3.9,9.6,.11,7.8,oak)
- wall('x',0,0,9.6,[[7.35,1.3,'window']],panel,-1)
- wall('x',7.8,0,9.6,[[2.15,1.5,'window'],[6.58,1,'door']],panel,1)
- wall('z',0,0,7.8,[[1.27,1.35,'window'],[3.9,1.04,'window']],panel,-1)
- wall('z',9.6,0,7.8,[[6.36,1.35,'window']],panel,1)
- wall('x',2.9,0,8.42,[[6.58,1.05]])
- wall('x',2.9,8.42,9.6,[],panel,false,1.8)
- wall('x',4.94,0,5.36)
- wall('z',5.36,2.9,7.8,[[4.26,.94],[6.71,.96]])
- wall('z',7.54,2.9,7.8,[[5.2,1]])
- b(7.46,-.05,8.65,4.28,.1,1.7,oak)
- wall('z',5.32,7.8,9.5,[[8.65,1.16]],side)
- wall('z',9.6,7.8,9.5,[[8.65,1.12,'window']],side)
- wall('x',9.5,5.32,9.6,[[7.45,3.4,'window']],side)
- b(7.46,2.84,8.7,4.65,.16,2.12,0x50342b)
- // Straight flight tucked against the east wall, ending in the upstairs hall.
- const sx=8.42,sz=.64,landing=3.92
- for(let i=0;i<17;i++){
-  const z=sz+(i+.5)*(landing-sz)/17,y=H*(i+1)/17
-  b(9,y-.045,z,1.12,.09,.207,oak)
-  if(i%2===0){
-   for(const x of [8.48,9.49])bar(x,y,z,x,y+.9,z,.027,wood)
-  }
+ b(3.75,-.03,12,7.5,.06,2,tile)
+ // Ground floor. Clear room dimensions have grown, furniture stays in metres.
+ const W=13.5,D=11
+ b(W/2,-.055,D/2,W,.11,D,oak)
+ wall('x',0,0,W,[[8.86,1.55,'window']],panel,-1)
+ wall('x',D,0,W,[[3,1.76,'window'],[9.25,1.16,'door']],panel,1)
+ wall('z',0,0,D,[[1.65,1.65,'window'],[5.43,1.34,'window']],panel,-1)
+ wall('z',W,0,D,[[2.1,1.4,'window'],[8.95,1.7,'window']],panel,1)
+ wall('x',4.1,0,W,[[9.25,1.28]])
+ wall('x',7,0,7.5)
+ wall('z',7.5,4.1,D,[[6,1.1],[9.46,1.1]])
+ wall('z',10.6,4.1,D,[[7.32,1.16]])
+ b(10.5,-.05,12.05,6,.1,2.1,oak)
+ wall('z',7.5,D,13.1,[[12.05,1.4]],side)
+ wall('z',W,D,13.1,[[12.05,1.38,'window']],side)
+ wall('x',13.1,7.5,W,[[10.5,4.8,'window']],side)
+ b(10.5,2.69,12.15,6.45,.16,2.56,0x50342b)
+ // A three-quarter turn. Both landings share the north-west quadrant.
+ const cx=11.36,cz=2.06,R=1.57,turn=1.5*Math.PI,steps=17
+ const point=(angle,r,y)=>[cx+r*Math.sin(angle),y,cz-r*Math.cos(angle)]
+ const rail=(a,b,r,m)=>rod(scene,a,b,r,m)
+ bar(cx,0,cz,cx,H+1,cz,.113,iron)
+ for(let i=0;i<steps;i++){
+  const a=turn*i/steps,end=turn*(i+1)/steps,y=H*(i+1)/steps
+  const shape=new T.Shape()
+  shape.absarc(0,0,R,a-Math.PI/2,end-Math.PI/2,false)
+  shape.lineTo(0,0);shape.closePath()
+  const tread=mesh(scene,new T.ExtrudeGeometry(shape,{depth:.077,bevelEnabled:false}),oak,cx,y,cz)
+  tread.rotation.x=Math.PI/2
+  rail(point(a,.12,y),point(a,R,y),.017,wood)
+  rail(point(a,R,y-.067),point(a,R,y+.84),.023,iron)
+  for(const h of [.46,.91])rail(point(a,R,y+h-H/steps),point(end,R,y+h),h>.5?.046:.022,h>.5?wood:iron)
  }
- for(const x of [8.48,9.49]){
-  bar(x,.06,sz,x,H-.06,landing,.085,wood)
-  bar(x,1,sz,x,H+.95,landing,.05,oak)
+ rail(point(turn,R,0),point(turn,R,H+.91),.046,iron)
+ // Cut the same sector out of the landing, including a white ceiling below.
+ const slab=new T.Shape()
+ slab.moveTo(0,0);slab.lineTo(W,0);slab.lineTo(W,D);slab.lineTo(0,D);slab.closePath()
+ const hole=new T.Path()
+ hole.moveTo(cx,cz);hole.absarc(cx,cz,R,Math.PI,-Math.PI/2,true);hole.closePath()
+ slab.holes.push(hole)
+ const deck=new T.ExtrudeGeometry(slab,{depth:.12,bevelEnabled:false})
+ const uv=deck.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.4,uv.getY(i)/2.4)
+ const floorMesh=mesh(scene,deck,oak,0,H,0)
+ floorMesh.rotation.x=Math.PI/2
+ const ceiling=mesh(scene,new T.ShapeGeometry(slab),cream,0,H-.121,0)
+ ceiling.rotation.x=Math.PI/2
+ for(let i=0;i<=steps;i++){
+  const a=turn*i/steps
+  rail(point(a,R,H),point(a,R,H+.96),.024,iron)
+  if(i)rail(point(a-turn/steps,R,H+.96),point(a,R,H+.96),.042,wood)
  }
- // Only the upper part of the stair passes through the floor slab.
- b(sx/2,H-.11,3.9,sx,.02,7.8,cream)
- b(sx/2,H-.05,3.9,sx,.1,7.8,oak)
- b(9.01,H-.05,.65,1.18,.1,1.3,oak)
- b(9.01,H-.05,5.86,1.18,.1,3.88,oak)
- bulb(3.8,1.33);bulb(6.56,5.6);bulb(2.4,6.2)
+ for(let i=0;i<7;i++)bar(cx,H,cz-i*R/7,cx,H+.96,cz-i*R/7,.024,iron)
+ rail(point(0,0,H+.96),point(0,R,H+.96),.042,wood)
+ bulb(3.8,1.82);bulb(7,2.09);bulb(9.25,7.4);bulb(3.3,8.9)
  function chair(x,z,a,plastic=false){
   const p=group(scene,x,Y,z),m=plastic?cream:wood
   p.rotation.y=a;block(x,z,.43,.43)
@@ -9068,7 +9088,7 @@ function enterDacha(){
   b(x,.38,z,w,.2,d,cream)
   b(x-dir*.22,.5,z,w-(dir?.44:0),.09,d-(dir?0:.46),0x637b86).position.z+=dir?0:-.23
   for(let i=0;i<5;i++)b(x-dir*.22,.55,z+(dir?0:-.23)+(i-2)*.22,w-(dir?.44:0),.012,.024,0xc0c7b5)
-  for(const s of (w<1?[0]:[-1,1]))egg(scene,x+dir*.73+(dir?0:s*.36),Y+.55,z+(dir?s*.35:.73),dir?.27:.34,.115,dir?.34:.27,cream)
+  for(const s of (Math.min(w,d)<1?[0]:[-1,1]))egg(scene,x+dir*.73+(dir?0:s*.36),Y+.55,z+(dir?s*.35:.73),dir?.27:.34,.115,dir?.34:.27,cream)
  }
  function sofa(x,z){
   solid(x,z,1.73,.34,.81,wood)
@@ -9096,25 +9116,25 @@ function enterDacha(){
   rug.restore()
  }
  const rugMap=new T.CanvasTexture(rug.canvas);rugMap.colorSpace=T.SRGBColorSpace
- b(5.32,.009,1.36,3.54,.014,1.67,new T.MeshStandardMaterial({map:rugMap}))
- sofa(4.81,2.4)
- for(const x of [3.69,5.93])cabinet(x,.29,.88,1.97,.46,true)
- cabinet(4.81,.27,1.31,.53,.42)
- b(4.81,.64,.32,.38,.16,.17,iron);b(4.81,1.1,.35,1.23,.74,.1,iron);b(4.81,1.1,.406,1.17,.68,.02,0x13181b)
+ b(6.7,.009,2.1,4.43,.014,2.34,new T.MeshStandardMaterial({map:rugMap}))
+ sofa(6.67,3.6)
+ for(const x of [5.55,7.79])cabinet(x,.29,.88,1.97,.46,true)
+ cabinet(6.67,.27,1.31,.53,.42)
+ b(6.67,.64,.32,.38,.16,.17,iron);b(6.67,1.1,.35,1.23,.74,.1,iron);b(6.67,1.1,.406,1.17,.68,.02,0x13181b)
  for(let i=0;i<5;i++){
   const x=.43+i*.67
-  cabinet(x,2.52,.65,.86,.54)
-  b(x,.89,2.52,.67,.06,.66,cream)
+  cabinet(x,3.72,.65,.86,.54)
+  b(x,.89,3.72,.67,.06,.66,cream)
  }
- solid(.42,2.52,.64,1.85,.64,0xdedbcf)
- b(.42,1.32,2.19,.63,.02,.03,iron)
- for(let i=0;i<4;i++)bar(3+(i%2)*.27,.91,2.38+(i>>1)*.27,3+(i%2)*.27,.94,2.38+(i>>1)*.27,.106,iron)
+ solid(.42,3.72,.64,1.85,.64,0xdedbcf)
+ b(.42,1.32,3.39,.63,.02,.03,iron)
+ for(let i=0;i<4;i++)bar(3+(i%2)*.27,.91,3.58+(i>>1)*.27,3+(i%2)*.27,.94,3.58+(i>>1)*.27,.106,iron)
  function basin(x,z){
   egg(scene,x,Y+.91,z,.32,.07,.224,0xbbc5c7)
   egg(scene,x,Y+.954,z,.265,.035,.177,0x69767a)
   bar(x,.92,z+.21,x,1.18,z+.21,.022,iron);bar(x,1.18,z+.21,x,1.18,z,.02,iron)
  }
- basin(2.42,2.48)
+ basin(2.42,3.68)
  solid(1.47,.94,1.22,.75,.73,oak)
  for(const [x,z,a] of [[.55,.97,1.57],[2.43,.97,-1.57],[1.15,.33,0],[1.79,.33,0]])chair(x,z,a)
  for(const x of [1.22,1.7])bar(x,.76,.98,x,.79,.98,.15,cream)
@@ -9144,8 +9164,8 @@ function enterDacha(){
  for(let i=0;i<20;i++){
   atlas.fillStyle='#ffffff48';atlas.fillRect(14+i*25,22,1,252);atlas.fillRect(14,22+i*25,484,1)
  }
- sheet(scene,4.81,1.74,2.824,1.55,.88,atlas.canvas).rotation.y=Math.PI
- for(const [x,z,turn] of [[.12,1.27,1.57],[7.35,.12,0],[2.15,7.68,Math.PI]]){
+ sheet(scene,6.67,1.74,4.024,1.55,.88,atlas.canvas).rotation.y=Math.PI
+ for(const [x,z,turn] of [[.12,1.65,1.57],[8.86,.12,0],[3,10.88,Math.PI]]){
   const windowFrame=group(scene,x,0,z);windowFrame.rotation.y=turn
   rod(windowFrame,[-.89,2.47,.08],[.89,2.47,.08],.018,wood)
   for(let i=0;i<12;i++)cube(windowFrame,-.55+i*.1,.48,.03,.085,.58,.103,cream)
@@ -9154,20 +9174,20 @@ function enterDacha(){
    curtain.rotation.z=s*.045
   }
  }
- for(const x of [3.69,5.93]){
+ for(const x of [5.55,7.79]){
   bar(x,1.975,.26,x,2.19,.26,.065,0x324636,.048)
   bar(x,2.19,.26,x,2.31,.26,.025,0x324636)
  }
  for(let i=1;i<5;i++){
   const x=.43+i*.67
-  b(x,.43,2.24,.64,.79,.035,oak)
-  b(x,.74,2.205,.23,.024,.044,iron)
+  b(x,.43,3.44,.64,.79,.035,oak)
+  b(x,.74,3.405,.23,.024,.044,iron)
  }
  // Hall, bathroom and ground bedroom.
- cabinet(5.79,3.33,.63,2.19,.59,true)
- solid(9.21,4.14,.6,2.1,2.1,oak)
- bed(1.17,6.45,2,1.63,-1);cabinet(4.1,5.3,2.02,2.26,.55)
- cabinet(4.52,7.53,1.36,.71,.36)
+ cabinet(7.97,4.57,.63,2.19,.59,true)
+ solid(13.08,5.49,.6,2.1,2.1,oak)
+ bed(1.17,9.1,2,1.63,-1);cabinet(6.16,7.38,2.02,2.26,.55)
+ cabinet(6.55,10.73,1.36,.71,.36)
  function toilet(x,z){
   block(x,z,.46,.71)
   bar(x,0,z,x,.36,z,.14,cream,.21)
@@ -9175,36 +9195,39 @@ function enterDacha(){
   egg(scene,x,Y+.482,z,.15,.016,.205,0x696b63)
   b(x,.56,z-.3,.41,.56,.165,cream)
  }
- toilet(.83,3.43);solid(1.97,3.27,.88,.86,.48,cream);basin(1.97,3.27)
- solid(.44,4.49,.66,.86,.65,cream)
- bar(.77,.44,4.49,.8,.44,4.49,.23,iron)
- solid(4.54,3.48,1.16,.16,.99,cream)
- b(4.54,1.09,3.96,1.16,1.92,.025,glass);b(3.96,1.09,3.48,.025,1.92,.99,glass)
- bar(4.66,.25,3.09,4.66,1.97,3.09,.025,iron);bar(4.66,1.95,3.09,4.66,1.95,3.45,.026,iron)
+ toilet(.83,4.68);solid(1.97,4.47,.88,.86,.48,cream);basin(1.97,4.47)
+ solid(.44,6.49,.66,.86,.65,cream)
+ bar(.77,.44,6.49,.8,.44,6.49,.23,iron)
+ solid(6.68,4.7,1.16,.16,.99,cream)
+ b(6.68,1.09,5.18,1.16,1.92,.025,glass);b(6.1,1.09,4.7,.025,1.92,.99,glass)
+ bar(6.8,.25,4.29,6.8,1.97,4.29,.025,iron);bar(6.8,1.95,4.29,6.8,1.95,4.65,.026,iron)
+ // Upstairs, rotated so the old west facade now faces south.
  Y=H
- wall('x',0,0,9.6,[[3,1.4,'window']],panel,-1)
- wall('x',7.8,0,9.6,[[2.9,1.6,'window']],panel,1)
- wall('z',0,0,7.8,[[1.28,1.2,'window'],[4.2,1.05,'door']],panel,-1)
- wall('z',9.6,0,7.8,[[1.15,1.3,'window']],panel,1)
- wall('x',2.9,0,sx,[[4,1],[6.68,1]])
- wall('z',5.63,0,2.9)
- wall('z',sx,0,3.14)
- wall('z',5.63,5.2,7.8);wall('x',5.2,5.63,9.6)
- solid(8.39,3.6,.09,.91,.93,oak)
- bed(2.22,1.33,1.6,2,0);bed(6.23,1.17,.9,2,0);bed(7.54,1.32,1.46,2,0)
- bed(1.48,4.04,.93,2,0);solid(5.01,6.51,.91,.54,2.27,0x827264)
- bulb(3.42,4.65);bulb(6.92,1.42)
- b(4.8,2.85,3.9,9.68,.11,7.92,cream)
- roof(4.8,3.9,9.7,7.92,2.91,2.27)
- b(-.61,-.07,5,1.23,.14,3.34,oak)
- for(const z of [3.33,6.67]){
-  block(-.62,z,1.24,.09)
-  for(let i=0;i<7;i++)b(-1.22+i*.18,.49,z,.046,.99,.046,iron)
-  b(-.62,1,z,1.24,.076,.08,oak)
+ wall('x',0,0,W,[[2,1.65,'window'],[7,1.6,'window']],panel,-1)
+ wall('x',D,0,W,[[2.24,1.6,'window'],[7.25,1.26,'door'],[11.55,1.57,'window']],panel,1)
+ wall('z',0,0,D,[[2.4,1.6,'window'],[7.6,1.65,'window']],panel,-1)
+ wall('z',W,0,D,[[2.1,1.4,'window'],[7,1.8,'window']],panel,1)
+ wall('z',5,0,D,[[3.36,1.14],[6.42,1.14]])
+ wall('x',4.55,0,5)
+ wall('x',4.55,9,W)
+ wall('z',9,0,4.55,[[1.28,1.75]])
+ bed(2.28,8.4,2,1.6,1)
+ bed(1.37,3.69,2,.96,-1);bed(2.64,1.27,1.6,2,0)
+ bed(6.39,9.23,2,.94,-1)
+ solid(11.25,5.25,2.27,.54,.91,0x827264)
+ bulb(7.5,6.26);bulb(2.53,2.6);bulb(2.46,7.64);bulb(11.36,2.06)
+ b(W/2,2.85,D/2,W+.08,.11,D+.12,cream)
+ roof(W/2,D/2,W+.1,D+.12,2.91,2.47)
+ // South balcony above the glazed porch, with its own continuous floor.
+ b(8.65,-.07,11.98,5.84,.14,2.02,oak)
+ for(const x of [5.74,11.56]){
+  block(x,12,.09,2)
+  for(let i=0;i<10;i++)b(x,.49,11+i*.2,.046,.99,.046,iron)
+  b(x,1,12,.08,.076,2,oak)
  }
- block(-1.22,5,.07,3.34)
- for(let i=0;i<=18;i++)b(-1.22,.49,3.33+i*3.34/18,.046,.99,.046,iron)
- b(-1.22,1,5,.08,.076,3.4,oak)
+ block(8.65,12.98,5.84,.07)
+ for(let i=0;i<=30;i++)b(5.74+i*.194,.49,12.98,.046,.99,.046,iron)
+ b(8.65,1,12.98,5.9,.076,.08,oak)
  Y=0
  // Bathhouse, covered porch and outdoor toilet.
  b(-8.5,-.05,-8.25,5.4,.1,8.5,oak)
@@ -9271,7 +9294,7 @@ function enterDacha(){
  for(let i=0;i<22;i++){
   const p=-21+rnd()*39
   tree(p,-16-rnd()*4,5+rnd()*5)
-  tree(i%2?-19:15,p,4+rnd()*5)
+  tree(i%2?-19:19,p,4+rnd()*5)
  }
  for(const x of [-4,-1.7,.64,3.8])tree(x,-11.65,4+rnd()*2)
  for(let i=0;i<15;i++)bush(-4+rnd()*8,.12,-11+rnd()*1.13,.46+rnd()*.41)
@@ -9336,11 +9359,11 @@ function enterDacha(){
   bar(x,2.08,-4.19,x,2.78,-4.94,.061,wood)
  }
  b(-8.5,2.74,-4.19,5.4,.15,.15,wood)
- bar(-.19,5.82,-.06,-.19,5.82,7.91,.064,cream)
+ bar(-.19,5.82,-.06,-.19,5.82,11.11,.064,cream)
  bar(-.19,.13,.14,-.19,5.82,.14,.05,cream)
  bar(-.19,.13,.14,-.48,.06,.14,.05,cream)
  for(const y of [2.85,5.7]){
-  b(-.08,y,3.9,.05,.11,7.8,cream);b(4.8,y,7.88,9.7,.11,.05,cream)
+  b(-.08,y,D/2,.05,.11,D,cream);b(W/2,y,D+.08,W+.1,.11,.05,cream)
  }
  for(const [color,matrices] of batches){
   const set=new T.InstancedMesh(leafShape,new T.MeshStandardMaterial({color,flatShading:true}),matrices.length)
@@ -9352,28 +9375,34 @@ function enterDacha(){
  b(-.52,.32,4.41,.84,.55,.97,0x796457)
  egg(scene,-.21,.67,4.41,.2,.55,.52,0xa48d76)
  for(const z of [3.96,4.86])egg(scene,-.6,.57,z,.47,.21,.128,0x927c6c)
- bar(-.61,0,7.2,-.61,1,7.2,.39,0x717977);block(-.61,7.2,.78,.78)
- for(const y of [.05,.38,.72,.99])bar(-.61,y,7.2,-.61,y+.04,7.2,.402,iron)
- bar(-.61,1.03,7.2,-.61,1.04,7.2,.365,0x304644)
- bar(1,.03,8.3,1,.34,8.3,.14,0xe6a525,.18)
- bar(1,.35,8.3,1,.36,8.3,.15,wood)
- bar(1,1,7.82,1,1,8.12,.029,iron)
- const hose=[[1,1,8.12],[1.3,.08,8.54],[.44,.05,8.92],[-1.31,.04,8.46],[-1.81,.04,6.11],[-1.32,.04,6.64],[-2.13,.052,8.33],[-1.91,.042,9.47],[-.65,.04,9.14],[-1.68,.041,8.31],[-2.8,.04,8.56]]
+ bar(-.61,0,10.4,-.61,1,10.4,.39,0x717977);block(-.61,10.4,.78,.78)
+ for(const y of [.05,.38,.72,.99])bar(-.61,y,10.4,-.61,y+.04,10.4,.402,iron)
+ bar(-.61,1.03,10.4,-.61,1.04,10.4,.365,0x304644)
+ bar(1,.03,11.5,1,.34,11.5,.14,0xe6a525,.18)
+ bar(1,.35,11.5,1,.36,11.5,.15,wood)
+ bar(1,1,11.02,1,1,11.32,.029,iron)
+ const hose=[[1,1,11.32],[1.3,.08,11.74],[.44,.05,12.12],[-1.31,.04,11.66],[-1.81,.04,9.31],[-1.32,.04,9.84],[-2.13,.052,11.53],[-1.91,.042,12.67],[-.65,.04,12.34],[-1.68,.041,11.51],[-2.8,.04,11.76]]
  mesh(scene,new T.TubeGeometry(new T.CatmullRomCurve3(hose.map(p=>new T.Vector3(...p))),120,.019,7,false),0xe57d21,0,0,0)
  scene.traverse(o=>{if(o.isMesh&&o!==skyDome&&!o.material.transparent)o.receiveShadow=o.castShadow=true})
- const ramp=(x,z)=>x>sx&&x<9.6&&z>=sz&&z<=landing
- const height=z=>H*Math.max(0,Math.min(1,(z-sz)/(landing-sz)))
- const upstairs=()=>eye[1]>1.58+H/2
+ // Track the player's elevation from the same polar coordinates as the treads.
+ // Enter at the north radius downstairs and leave at the west radius upstairs.
+ function stair(x,z){
+  const u=x-cx,v=z-cz,r=Math.hypot(u,v)
+  if(r<.34)return -1
+  if(u<0&&v<0||r>=R)return null
+  const angle=Math.atan2(u,-v)
+  return H*(angle<0?angle+2*Math.PI:angle)/turn
+ }
  const within=(x,z,a,c,w,d)=>Math.abs(x-a)<w&&Math.abs(z-c)<d
  ch.canWalk=(x,z)=>{
-  if(x< -15.75||x>11.75||Math.abs(z)>13.75)return false
-  if(ramp(x,z)||ramp(eye[0],eye[2])){
-   if(x>9.34||x<sx+.19&&z>sz+.13&&z<landing+.08)return false
-   if(ramp(x,z)&&Math.abs(eye[1]-1.58-height(z))>.16)return false
-   if(ramp(x,z))return true
-  }
-  const floor=upstairs()?H:0
-  if(floor&&!within(x,z,4.8,3.9,4.8,3.9)&&!within(x,z,-.6,5,.65,1.67))return false
+  if(Math.abs(x)>15.75||z< -13.75||z>15.75)return false
+  const y=stair(x,z),floor=level>H/2?H:0
+  if(Math.abs((y??floor)-level)>.21)return false
+  const dx=x-cx,dz=z-cz,r=Math.hypot(dx,dz)
+  if(y!==null&&r>R-.14)return false
+  if(y===null&&r<R+.14&&(dx>=0||dz>=0))return false
+  if(floor&&dx>-.15&&dx<0&&dz<0&&dz> -R)return false
+  if(floor&&!within(x,z,W/2,D/2,W/2,D/2)&&!within(x,z,8.65,12,2.92,1.1))return false
   if(blocks.some(([a,c,w,d,y])=>floor===y&&within(x,z,a,c,w,d)))return false
   return !doors.some(o=>o.y===floor&&o.t<.8&&within(x,z,o.x,o.z,o.along?o.width/2:.23,o.along?.23:o.width/2))
  }
@@ -9392,7 +9421,7 @@ function enterDacha(){
  ch.action=()=>interaction()?.[1]()
  ch.update=(dt,t)=>{
   const [x,,z]=eye
-  level=ramp(x,z)?height(z):level>H/2?H:0
+  level=stair(x,z)??(level>H/2?H:0)
   eye[1]=1.58+level+Math.max(-.017,Math.min(.017,eye[1]-1.58))
   for(const o of doors){
    o.t=Math.max(0,Math.min(1,o.t+(o.open?1:-1)*dt*2.6))

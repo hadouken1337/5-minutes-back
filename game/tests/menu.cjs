@@ -36,13 +36,23 @@ if(id==='dacha'){
   for(let i=0;i<10;i++)tick()
  }
  assert.equal(exploration.title,'Дача')
- walk(-3,8.65);walk(6.6,8.65);use();walk(6.6,1.34)
- walk(7.7,.4);walk(9,.4);walk(9,4.52)
- assert(eye[1]>4.4)
- walk(4,4.52);walk(4,1.4);walk(4,4.52)
- walk(9,4.52);walk(9,.4);assert(eye[1]<1.6)
- walk(7.55,.4);walk(6.6,1.4);walk(6.6,8.65)
- walk(-4,8.65);walk(-4,-3.1);walk(-10.31,-3.1);walk(-10.31,-5.27)
+ walk(-3,12.05);walk(9.25,12.05);use();walk(9.25,1.08)
+ walk(10.55,1.08)
+ function spiral(up){
+  for(let i=0;i<=30;i++){
+   const a=(up?i:30-i)*Math.PI/20
+   walk(11.36+Math.sin(a),2.06-Math.cos(a))
+   assert(Math.abs(eye[1]-1.58-2.9*a/(1.5*Math.PI))<.13)
+  }
+ }
+ spiral(true);walk(10.36,1.1);walk(7.86,1.1);walk(7.86,6.42)
+ walk(3.88,6.42);walk(7.93,6.42)
+ walk(7.93,10.38);walk(7.28,10.38);use();walk(7.28,12.38)
+ assert(eye[1]>4.4&&!exploration.free(7.28,12.95))
+ walk(7.28,10.36);walk(7.93,10.36);walk(7.93,1.1);walk(10.36,1.1)
+ spiral(false);walk(9.25,1.08);assert(eye[1]<1.6)
+ walk(9.25,12.05);walk(-4,12.05)
+ walk(-4,-3.1);walk(-10.31,-3.1);walk(-10.31,-5.27)
  use();walk(-10.31,-8.54);walk(-8.86,-8.54);use();walk(-6.8,-8.54)
 }else if(id==='bedroom'){
  const step=n=>{while(n--)frame(last+50)}
