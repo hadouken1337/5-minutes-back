@@ -1,8 +1,14 @@
 """Build both offline formats using only Python 3."""
 import base64
+import subprocess
+import sys
 import json
 import re
 from pathlib import Path
+from court_pack import court_script
+from kostya_pack import package
+package()
+court = court_script()
 
 root = Path(__file__).resolve().parent
 def read(name):
@@ -111,13 +117,15 @@ def movies(inline):
 from nab.compile import compile_level, standalone
 nab_runtime = compile_level()
 js = "const winterClips={};\n"+"".join(audio_parts)+movies(True)+re.sub(pattern, lambda m: assets[m[1]], source)
-html = template.replace('data-url="pep/index.html"', 'data-url="../pep/index.html"').replace("@@SCRIPT@@", standalone(nab_runtime)+js)
+subprocess.run([sys.executable, root / "yard6/build.py", root / "dist/Dvor-Music.html"], check=True)
+html = template.replace('data-url="dist/Dvor-Music.html"', 'data-url="Dvor-Music.html"').replace('data-url="pep/index.html"', 'data-url="../pep/index.html"').replace("@@SCRIPT@@", court+"\n"+standalone(nab_runtime)+js)
 write("dist/dev.html", html)
 vendor = "/*" + read("vendor/LICENSE.txt") + "*/\n" + read("vendor/three.min.js")
 write("dist/Basement.html", html.replace("<script>", "<script>" + vendor + "\n</script><script>", 1))
 
 # Classic scripts work from file:// with no local web server or fetch.
-tags = '<script src="nab/assets.js"></script><script src="nab/details.js"></script><script src="nab/runtime.js"></script>\n'
+write('dist/afterYard.js',court)
+tags = '<script src="dist/afterYard.js"></script><script src="nab/assets.js"></script><script src="nab/details.js"></script><script src="nab/runtime.js"></script>\n'
 tags += '<script src="vendor/three.min.js"></script>\n<script>window.gameData={}</script>\n'
 for i, (name, value) in enumerate(assets.items()):
     filename = "dist/" + name + ".js"

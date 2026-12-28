@@ -34,11 +34,13 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 <button id="homeMidy" class="return">Подвал после уровня</button>
 <button id="nab">Набережная</button>
 <button id="homeNab" class="return">Подвал после уровня</button>
+<button id="yard6" data-url="dist/Dvor-Music.html">Двор Лёхи</button>
+<button id="homeYard" class="return">Подвал после уровня</button>
 <button id="zarya" class="solo">Заря</button>
 <button id="flat47" class="solo">47 квартира</button>
 <button id="pep" class="solo" data-url="pep/index.html">Хата Пепа</button>
 </div></div><div id="fade"></div>
-<script src="nab/assets.js"></script><script src="nab/details.js"></script><script src="nab/runtime.js"></script>
+<script src="dist/afterYard.js"></script><script src="nab/assets.js"></script><script src="nab/details.js"></script><script src="nab/runtime.js"></script>
 <script src="vendor/three.min.js"></script>
 <script>window.gameData={}</script>
 <script src="dist/pep.jpg.js"></script>
@@ -1738,9 +1740,16 @@ function enterExplore(flat,pipes=false,mid=false){
  }
 }
 let shoreActive=false,nagSeat=null,nagEgg=false,nagLine=-1,nagNext=0,nagNear=false
+if(location.hash==='#afterYard'){
+ panel.innerHTML='<small>06 / ДВОР ЛЁХИ</small><h1>Завтра выйдешь?</h1><p>Нажми, чтобы вернуться в подвал</p>'
+ panel.dataset.court='1'
+}
 panel.onclick=e=>{
- if(mode==='start'&&e.target.id==='pep'){
-  location.assign(e.target.dataset.url)
+ if(mode==='start'&&(e.target.id==='homeYard'||panel.dataset.court)){
+  delete panel.dataset.court;startCourtReturn();return
+ }
+ if(mode==='start'&&(e.target.id==='pep'||e.target.id==='yard6')){
+  location.assign(e.target.dataset.url+(e.target.id==='yard6'?'#fromMenu':''))
   return
  }
  if(mode==='start'&&(e.target.id==='nab'||e.target.id==='homeNab'||panel.dataset?.shore)){
@@ -1794,6 +1803,10 @@ function finish(){
  overlay('start','<small>УРОВЕНЬ 5</small><h1>Набережная</h1>Нажми, чтобы войти')
  $('fade').style.opacity=0;return
  }
+ if(afterCourt){
+ watchStart=null;ctx?.suspend()
+ enterKostya();return
+ }
  if(rounds>=4){
  watchStart=null;ctx?.suspend()
  overlay('end','<small>5 МИНУТ НАЗАД</small><h1>Конец демо</h1><p>Сначала</p>')
@@ -1824,7 +1837,8 @@ window.onkeydown=e=>{
  keys.add(k)
  if(k==='Tab')view(true)
  if(k!=='KeyE')return
- if(nagSeat){
+ if(afterCourt&&reply<courtLines.length)return
+ if(nagSeat&&!afterCourt){
   if(nagNear&&!nagEgg&&nagLine<0){nagEgg=true;nagLine=4;nagNext=elapsed}
   return
  }
@@ -1848,7 +1862,7 @@ let headYaw=0,conversation=-1,offer=0,say=0
 function frame(ms){
  if(shoreActive){last=ms;requestAnimationFrame(frame);return}
  const dt=Math.min(.05,(ms-last)/1000);last=ms
- const id=exploration?.id??(hq?"shtab":returned?["","homeHQ","homePipes","homeMidy","homeNab"][rounds]:"start")
+ const id=exploration?.id??(hq?"shtab":returned?["","homeHQ","homePipes","homeMidy","homeNab","homeNab"][rounds]:"start")
  const native=!low&&retro04Clear(id),ratio=window.devicePixelRatio||1
  let w=native?Math.round(innerWidth*ratio):Math.round(Math.min(innerWidth*(low?.78:1),low?1280:1920)),h=native?Math.round(innerHeight*ratio):Math.round(w*innerHeight/innerWidth)
  if(c.width!==w||c.height!==h){renderer.setSize(w,h,false)}
@@ -1900,7 +1914,7 @@ function frame(ms){
  if(exploration)exploration.tick(dt)
  else if(hq)hqTick(dt,look)
  if(!exploration?.pipes)soundFrame(dt,Math.hypot(eye[0]-ox,eye[2]-oz))
- if(returned&&!exploration){homeTick();if(nagSeat)tickNag()}
+ if(returned&&!exploration){if(afterCourt)courtTick();else{homeTick();if(nagSeat)tickNag()}}
  light+=(+lamp-light)*dt*8;done+=(+ready()-done)*dt*2
  }
  if(exploration){exploration.draw(w,h,look);requestAnimationFrame(frame);return}
@@ -2730,13 +2744,14 @@ const afterPipes=[
  ['afterD','Дэк — Бля, тупые кадеты, вам всегда лишь бы насрать.',0],
  ['afterS','Саня — Да-да, мне там Гусь один раз куртку порвал.',1]
 ]
-const homeLines=()=>rounds===3?midLines:rounds>=2?afterPipes:linesHome
+const homeLines=()=>afterCourt?courtLines:rounds===3?midLines:rounds>=2?afterPipes:linesHome
 let seatedZema
 function nextLine(){
  reply++
- if(reply===homeLines().length){until=0;actor=-1;$('msg').textContent='';return}
+ if(reply===homeLines().length){if(afterCourt)courtTurn=0;until=0;actor=-1;$('msg').textContent='';return}
  const [key,text,who]=homeLines()[reply]
  speak(key);actor=who;note(text)
+ if(afterCourt){courtStart=ctx.currentTime;courtTurn=[.31,-.76,-.22,-.54,.48][reply]}
  until=elapsed+(clips[key]?.duration||4)
  nextReply=(ctx?.currentTime||0)+(clips[key]?.duration||4)+.2
 }
@@ -2886,7 +2901,7 @@ function backHome(){
 }
 let hdHome
 function drawHome(w,h,look){
- hdHome??=clearScene(T,renderer,home,["","homeHQ","homePipes","homeMidy","homeNab"][rounds])
+ hdHome??=clearScene(T,renderer,home,["","homeHQ","homePipes","homeMidy","homeNab","homeNab"][rounds])
  lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye)
  lens.lookAt(...eye.map((n,i)=>n+look[i]));if(hdHome)hdHome(lens);else renderer.render(home,lens)
 }

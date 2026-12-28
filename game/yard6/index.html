@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>06 · Двор Лёхи — 5 минут назад</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10110f;color:#f5efd9;font:17px Arial;text-align:center;overflow:hidden;user-select:none}canvas{display:block}
+#veil,#screen,#flash,#shade{position:fixed;inset:0;pointer-events:none}#veil{background:radial-gradient(ellipse,#08090b00 48%,#110e194d 100%);box-shadow:inset 0 0 10vh #24191a24}
+#screen{pointer-events:auto;background:#040909b8;display:grid;place-content:center;overflow:auto;backdrop-filter:blur(3px)}#screen:empty,.off{display:none!important}
+#screen section{max-width:90vw}h1{font:normal clamp(48px,7vw,112px) Georgia;letter-spacing:-.05em;margin:20px auto}small{font:14px monospace;letter-spacing:3px;color:#ebc481}p{line-height:1.55}button,a{font:inherit;color:inherit;background:#1e1a15cf;border:1px solid #eac4898a;padding:12px 23px;margin:5px;cursor:pointer;text-decoration:none}button:hover,a:hover{background:#755531}
+#hint,#sub,#obj,#stats,#dot,#tag{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;text-shadow:0 2px 6px black,0 1px 3px black;width:max-content;max-width:92vw;white-space:pre-line}#obj{top:6%}#sub{bottom:9%;line-height:1.5}#hint{top:71%;font-size:clamp(14px,1vw,20px)}.clinic #hint{top:77%;color:#fff2d6}.clinic #veil{background:radial-gradient(ellipse,#08090b00 47%,#160f1240 100%)}#dot{top:50%;height:4px;width:4px;background:white;border-radius:50%}#stats{top:12%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}#tag{top:26%;font:italic 3vw Georgia;color:#fec768}
+.m{background:#101618d9;padding:5px 9px;font:13px monospace;min-width:110px}.m div{height:5px;margin:5px 0;background:#433c35}.m i{display:block;height:100%;background:#dfa144}
+#flash{background:white;opacity:0;transition:opacity .32s}#shade{opacity:0;background:#000;transition:opacity .45s}
+#view{position:fixed;inset:4vh 8vw;border:solid #161819;border-width:14px 58px;border-radius:36px;box-shadow:0 0 0 3px #626467,0 0 0 30vw #080b0ef5;pointer-events:none}#view:before{content:'▣   HDR   ◉';position:absolute;top:3%;left:3%;text-shadow:1px 2px #111}#view:after{content:'';position:absolute;right:-48px;top:46%;border-radius:100%;width:32px;height:32px;background:#d6d5d3;border:3px solid #888}#focus{position:absolute;top:44%;left:46%;height:12%;width:8%;border:1px solid #a1e891}
+.phone{margin:auto;background:linear-gradient(150deg,#043550,#20617d,#d18558);width: min(390px,85vw);border:12px solid #17181a;border-radius:24px;padding:8px;box-shadow:0 0 0 2px #777}.phone button{border:0;background:#131f2788;padding:10px}.phone footer{background:#111;padding:12px;letter-spacing:9px}.pad{display:grid;grid-template-columns:repeat(3,1fr);margin:10px auto;width:260px}.pad button{padding:10px}.paper{width:min(900px,92vw);color:#322417;background:linear-gradient(90deg,#b99a69,#dfc79b 46%,#755338 50%,#d1b582 54%,#b9996a);border:12px solid #4a2d23;display:flex;align-items:center;font:italic 24px Georgia;min-height:55vh}.paper div{width:50%;padding:5%}img{max-width:84vw;max-height:62vh}#screen:has(.phone){background:#0709096b}body:has(#screen:not(:empty)) :is(#dot,#stats,#hint,#sub,#obj,#tag){display:none}
+#screen{display:grid;place-items:center;pointer-events:auto;background:#0e090681;backdrop-filter:blur(4px);overflow:auto}#screen:empty,#hint:empty,#sub:empty,#obj:empty,#desk:empty{display:none}
+h1{font:4.7vw Georgia;letter-spacing:.08em;margin:.45em}small{color:#eac082;font:bold 13px Arial;letter-spacing:.2em}button{background:#211b16e8;color:inherit;padding:.68em 1.15em;border:1px solid #f3cf9844;font:inherit;cursor:pointer;margin:4px}button:hover,button:focus{border-color:#edbd79;background:#69432a}button:disabled{opacity:.42;cursor:default}
+#dot,#hint,#sub,#obj,#desk{position:fixed;left:50%;transform:translateX(-50%);pointer-events:none;text-shadow:0 2px 6px black}
+#dot{top:50%;font:bold 20px/0 Arial}#hint,#sub,#obj{background:#100d0bc7;border-radius:4px;padding:.42em .8em;max-width:85vw;width:max-content;white-space:pre-line}#hint{top:56%;font-size:15px}#sub{bottom:13%}#obj{top:5%;color:#ffdc94}#shut{background:#060302;transition:opacity .28s;opacity:0}
+.journal text,.handwriting{font-family:Caveat,"Comic Sans MS","Segoe Print",cursive}
+.handwriting{font-style:italic}
+.journal{width:min(97vw,156vh);height:auto;filter:drop-shadow(0 15px 25px #000)}.print{width:min(92vw,74vh);height:auto}
+
+#screen:has(.journal,.inspection){background:#020606db;backdrop-filter:none;color:#e3dfd2}
+.journal :is([data-entry],[data-page],[data-close]){cursor:pointer}
+.journal :is([data-page],[data-close]):hover{fill:#ffce86;text-decoration:underline}
+.journal [data-entry]:hover{filter:brightness(1.09)}
+#screen section:has(.journal){max-width:100vw}
+#screen:has(.journal,.inspection)~*{pointer-events:none}
+body:has(#screen:not(:empty)) :is(#dot,#obj,#sub,#hint,#stats,#tag){visibility:hidden}
+#screen .inspection img{max-height:68vh;max-width:82vw;border:9px solid #eee7d6}
+.inspection p{font-size:22px;margin:.45em}
+#hint,.clinic #hint{top:56%}
+</style><body><div id="veil"></div><div id="view" class="off"><div id="focus"></div></div><div id="obj"></div><div id="dot"></div><div id="stats"></div><div id="hint"></div><div id="tag"></div><div id="sub"></div><div id="shade"></div><div id="screen">Загрузка двора…</div><div id="flash"></div>
+<script src="../vendor/three.min.js"></script><script src="data.js"></script><script src="rig.js"></script><script src="lab.js"></script><script src="world.js"></script><script src="records.js"></script><script src="previous.js"></script><script src="journal.js"></script><script src="score.js"></script><script src="memories.js"></script><script>
+const palBytes=/*MODELS*/null
+const modelNames=["01-Shades","02-Red","03-Cap","04-Track","05-Denim","FoldBeanie","Left","PomKnit","Right","TweedCap","Grandma","Nurse","Summer","Honey"]
+if(!palBytes)Promise.all(modelNames.map(async n=>new Uint8Array(await (await fetch(n+'.glb')).arrayBuffer()))).then(async bytes=>{
+ window.loadedPals=bytes
+ for(let src of ['models.js','actors.js','play.js'])await new Promise(ok=>{let s=document.createElement('script');s.src=src;s.onload=ok;document.body.append(s)})
+})
+</script></body></html>

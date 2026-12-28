@@ -1468,9 +1468,16 @@ function enterExplore(flat,pipes=false,mid=false){
  }
 }
 let shoreActive=false,nagSeat=null,nagEgg=false,nagLine=-1,nagNext=0,nagNear=false
+if(location.hash==='#afterYard'){
+ panel.innerHTML='<small>06 / ДВОР ЛЁХИ</small><h1>Завтра выйдешь?</h1><p>Нажми, чтобы вернуться в подвал</p>'
+ panel.dataset.court='1'
+}
 panel.onclick=e=>{
- if(mode==='start'&&e.target.id==='pep'){
-  location.assign(e.target.dataset.url)
+ if(mode==='start'&&(e.target.id==='homeYard'||panel.dataset.court)){
+  delete panel.dataset.court;startCourtReturn();return
+ }
+ if(mode==='start'&&(e.target.id==='pep'||e.target.id==='yard6')){
+  location.assign(e.target.dataset.url+(e.target.id==='yard6'?'#fromMenu':''))
   return
  }
  if(mode==='start'&&(e.target.id==='nab'||e.target.id==='homeNab'||panel.dataset?.shore)){
@@ -1524,6 +1531,10 @@ function finish(){
  overlay('start','<small>УРОВЕНЬ 5</small><h1>Набережная</h1>Нажми, чтобы войти')
  $('fade').style.opacity=0;return
  }
+ if(afterCourt){
+ watchStart=null;ctx?.suspend()
+ enterKostya();return
+ }
  if(rounds>=4){
  watchStart=null;ctx?.suspend()
  overlay('end','<small>5 МИНУТ НАЗАД</small><h1>Конец демо</h1><p>Сначала</p>')
@@ -1554,7 +1565,8 @@ window.onkeydown=e=>{
  keys.add(k)
  if(k==='Tab')view(true)
  if(k!=='KeyE')return
- if(nagSeat){
+ if(afterCourt&&reply<courtLines.length)return
+ if(nagSeat&&!afterCourt){
   if(nagNear&&!nagEgg&&nagLine<0){nagEgg=true;nagLine=4;nagNext=elapsed}
   return
  }
@@ -1578,7 +1590,7 @@ let headYaw=0,conversation=-1,offer=0,say=0
 function frame(ms){
  if(shoreActive){last=ms;requestAnimationFrame(frame);return}
  const dt=Math.min(.05,(ms-last)/1000);last=ms
- const id=exploration?.id??(hq?"shtab":returned?["","homeHQ","homePipes","homeMidy","homeNab"][rounds]:"start")
+ const id=exploration?.id??(hq?"shtab":returned?["","homeHQ","homePipes","homeMidy","homeNab","homeNab"][rounds]:"start")
  const native=!low&&retro04Clear(id),ratio=window.devicePixelRatio||1
  let w=native?Math.round(innerWidth*ratio):Math.round(Math.min(innerWidth*(low?.78:1),low?1280:1920)),h=native?Math.round(innerHeight*ratio):Math.round(w*innerHeight/innerWidth)
  if(c.width!==w||c.height!==h){renderer.setSize(w,h,false)}
@@ -1630,7 +1642,7 @@ function frame(ms){
  if(exploration)exploration.tick(dt)
  else if(hq)hqTick(dt,look)
  if(!exploration?.pipes)soundFrame(dt,Math.hypot(eye[0]-ox,eye[2]-oz))
- if(returned&&!exploration){homeTick();if(nagSeat)tickNag()}
+ if(returned&&!exploration){if(afterCourt)courtTick();else{homeTick();if(nagSeat)tickNag()}}
  light+=(+lamp-light)*dt*8;done+=(+ready()-done)*dt*2
  }
  if(exploration){exploration.draw(w,h,look);requestAnimationFrame(frame);return}

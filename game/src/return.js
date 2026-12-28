@@ -12,13 +12,14 @@ const afterPipes=[
  ['afterD','Дэк — Бля, тупые кадеты, вам всегда лишь бы насрать.',0],
  ['afterS','Саня — Да-да, мне там Гусь один раз куртку порвал.',1]
 ]
-const homeLines=()=>rounds===3?midLines:rounds>=2?afterPipes:linesHome
+const homeLines=()=>afterCourt?courtLines:rounds===3?midLines:rounds>=2?afterPipes:linesHome
 let seatedZema
 function nextLine(){
  reply++
- if(reply===homeLines().length){until=0;actor=-1;$('msg').textContent='';return}
+ if(reply===homeLines().length){if(afterCourt)courtTurn=0;until=0;actor=-1;$('msg').textContent='';return}
  const [key,text,who]=homeLines()[reply]
  speak(key);actor=who;note(text)
+ if(afterCourt){courtStart=ctx.currentTime;courtTurn=[.31,-.76,-.22,-.54,.48][reply]}
  until=elapsed+(clips[key]?.duration||4)
  nextReply=(ctx?.currentTime||0)+(clips[key]?.duration||4)+.2
 }
@@ -168,7 +169,7 @@ function backHome(){
 }
 let hdHome
 function drawHome(w,h,look){
- hdHome??=clearScene(T,renderer,home,["","homeHQ","homePipes","homeMidy","homeNab"][rounds])
+ hdHome??=clearScene(T,renderer,home,["","homeHQ","homePipes","homeMidy","homeNab","homeNab"][rounds])
  lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye)
  lens.lookAt(...eye.map((n,i)=>n+look[i]));if(hdHome)hdHome(lens);else renderer.render(home,lens)
 }
