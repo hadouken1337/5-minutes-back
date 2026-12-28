@@ -1,5 +1,5 @@
 // Plan in metres. North is -Z. The two panoramas face north and east respectively.
-function buildApartment(){
+function buildApartment(night=false,nightmare=false){
  const scene=new T.Scene(),obstacles=[],half=Math.PI/2
  const cream=0xd7c5ad,wood=0x9c5e38,trim=0x472722,steel=0x868789,ink=0x201e24
  let parent=scene
@@ -103,7 +103,7 @@ function buildApartment(){
   cube(door,.91,1.04,.091*side,.19,.035,.043,0xcba25f)
  }
  let open=true
- door.rotation.y=half
+ door.rotation.y=open?half:0
  function nearDoor(){
   const dx=1.6-eye[0],dz=6.7-eye[2]
   const distance=Math.hypot(dx,dz)
@@ -164,6 +164,8 @@ function buildApartment(){
  }
  // Start lazily: the menu creates the scene before the first audio gesture.
  let ambience=null,quiet=false
+ const toneSources=[]
+ function stopTone(){for(const source of toneSources.splice(0))source.stop()}
  function toggleAmbience(){
   quiet=!quiet
   note(quiet?'Эмбиент выключен':'Эмбиент включён')
@@ -175,22 +177,28 @@ function buildApartment(){
    const osc=ctx.createOscillator(),pan=ctx.createStereoPanner()
    pan.pan.value=side;pan.connect(output)
    osc.frequency.value=hz;osc.connect(bus(pan,level));osc.start()
-   return osc
+   toneSources.push(osc);return osc
   }
-  tone(67,.036,-.32);tone(67.49,.032,.32)
+  tone(67,.036,-.32)
+  const hum=tone(67.49,.032,.32)
   const overtone=tone(134,.014,.1)
   const air=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
   air.buffer=mix.noise;air.loop=true
   filter.type='bandpass';filter.Q.value=2.7
-  air.connect(filter);filter.connect(bus(output,.094));air.start()
+  air.connect(filter);filter.connect(bus(output,.094));air.start();toneSources.push(air)
   let next=4
   return (t,level)=>{
    const now=ctx.currentTime
-   output.gain.setTargetAtTime(quiet?0:(1-.68*level)*(.78+.14*sin(t*.39)),now,.28)
+   // In the final panel deepen the drone, increase beating and bring the creaks closer.
+   const dread=story?.dread()
+   const volume=dread?1.86+.26*sin(t*1.7):(1-.68*level)*(.78+.14*sin(t*.39))
+   output.gain.setTargetAtTime(quiet||story?.outside()?0:volume,now,.28)
+   hum.frequency.setTargetAtTime(dread?69.6+.7*sin(.73*t):67.49,now,.25)
    overtone.frequency.setTargetAtTime(134+1.6*sin(.27*t)+.64*sin(.53*t),now,.18)
-   filter.frequency.setTargetAtTime(460+160*sin(t*.31)+100*cos(t*.81),now,.2)
+   filter.frequency.setTargetAtTime(dread?265+145*sin(t*1.24):460+160*sin(t*.31)+100*cos(t*.81),now,.2)
+   if(dread&&next-t>4)next=t+.42
    if(t<next)return
-   next=t+8+Math.random()*10
+   next=t+(dread?2.5+Math.random():8+Math.random()*10)
    const pan=ctx.createStereoPanner()
    pan.pan.value=Math.random()*1.7-.85;pan.connect(output)
    const base=185+Math.random()*105
@@ -223,6 +231,8 @@ function buildApartment(){
   return eye[2]>7.16&&eye[0]<2.27&&dx*sin(yaw)-dz*cos(yaw)>.6*Math.hypot(dx,dz)
  }
  function use(lightOn){
+  if(briefs?.use())return
+  if(story?.use())return
   if(nearBath()){
    if(lightOn){
     if(!occupiedPlayed&&clips.occupied47){
@@ -373,6 +383,7 @@ function buildApartment(){
   b(x,.593,6,.024,.009,.77,cream);b(x,.37,5.595,.024,.42,.009,cream)
  }
  b(1.136,.398,4.32,.027,.31,1.09,finish(room,201,187,39,19,4,1))
+ const briefs=nightmare?null:sofaBriefs47(scene,cloth,()=>story?.locked()||story?.outside())
  // CRT and desk.
  const ring=new Image()
  ring.src="data:image/png;base64,@@ring47.png@@"
@@ -382,16 +393,16 @@ function buildApartment(){
  const snow=new T.DataTexture(noise,160,96)
  snow.colorSpace=T.SRGBColorSpace
  const day=daytimeScreens47(tape),dial=receiver47(scene)
- let lastFrame=-1,wasLit=false,music47=null
+ let lastFrame=-1,wasLit=false
  function updateScreens(lit){
   const frame=Math.floor(elapsed*18)
   if(frame===lastFrame&&lit===wasLit)return
   wasLit=lit
-  screen.map=lit?day.texture:snow
+  screen.map=story?.texture??(lit?day.texture:snow)
   dial.color.setHex(lit?0xffba57:0x37291b)
   lastFrame=frame
   if(lit){
-   day.draw(elapsed,music47?.progress??0)
+   day.draw(elapsed,(elapsed%248)/248)
    picture.needsUpdate=true
    return
   }
@@ -510,10 +521,12 @@ function buildApartment(){
  for(let i=0;i<5;i++)rod(parent,[7.98,.8,2.61+i*.13],[8.02,.8,2.61+i*.13],.037,ink)
  b(7.958,.695,2.87,.053,.045,.58,steel)
  for(let i of [-1,1])for(let j of [-1,1])rod(parent,[8.4+i*.16,.97,2.87+j*.16],[8.4+i*.16,.991,2.87+j*.16],.13,ink)
- egg(parent,8.29,1.12,2.74,.146,.135,.146,steel)
- rod(parent,[8.29,1.23,2.74],[8.29,1.26,2.74],.083,ink)
- rod(parent,[8.29,1.12,2.83],[8.29,1.25,2.96],.054,steel,.032)
- mesh(parent,new T.TorusGeometry(.117,.017,8,24,Math.PI),ink,8.29,1.21,2.74).rotation.y=half
+ const kettle=group(scene,5.06,1.12,9.94)
+ egg(kettle,0,0,0,.146,.135,.146,steel)
+ rod(kettle,[0,.11,0],[0,.14,0],.083,ink)
+ rod(kettle,[-.09,0,0],[-.22,.13,0],.054,steel,.032)
+ mesh(kettle,new T.TorusGeometry(.117,.017,8,24,Math.PI),ink,0,.09,0)
+ const story=night?night47(scene,kettle):null
  b(8.42,1.76,2.87,.74,.12,.76,steel);b(8.61,2.13,2.87,.36,.72,.34,steel)
  // Upper cabinets turn the corner above the sink and meet the fridge.
  b(8.58,1.98,4.675,.42,.8,1.55,0xd3aa80)
@@ -578,6 +591,8 @@ function buildApartment(){
   return Math.hypot(u-t*cos(angle),v+t*sin(angle))<.24
  }
  function free(x,z){
+  if(briefs?.active()||story?.locked())return false
+  if(story?.outside())return story.free(x,z)
   if(x<.23||x>6.57||(z<6.7&&(x>5.02||z<1.68))||z>10.22||(x<2.6&&z>8.67))return false
   if(Math.abs(z-6.7)<.3&&(x<1.27||x>1.93))return false
   if(z>6.7&&Math.abs(x-2.3)<.3&&(z<7.35||z>8.25))return false
@@ -635,22 +650,22 @@ function buildApartment(){
   const angle=Math.max(0,Math.min(half,door.rotation.y+(open?1:-1)*dt*2.7))
   if(hitsDoor(eye[0],eye[2],angle))open=!open
   else door.rotation.y=angle
+  if(story?.outside()&&toneSources.length)stopTone()
   if(mix){
    if(!ambience)ambience=roomTone()
-   ambience(elapsed,level)
-   if(lightOn&&!music47)music47=dayAudio47()
-   if(music47)music47(lightOn)
+   if(!story?.outside())ambience(elapsed,level)
   }
+  if(story?.outside()){story.tick(dt);return}
   if(lightOn)ajar=false
   // Only trigger once, when the opening is wide enough to see the face.
-  if(!scareUsed&&!lightOn&&ajar&&gap<.76&&gap+dt*1.32>=.76){
+  if(!nightmare&&!scareUsed&&!lightOn&&ajar&&gap<.76&&gap+dt*1.32>=.76){
    scareUsed=true
    faceUntil=elapsed+3
    bathroomScream()
   }
   if(lightOn||!ajar)faceUntil=0
   gap=Math.max(0,Math.min(1,gap+dt*(ajar?1.32:-2.2)))
-  bath.position.x=1.59-.242*gap*gap*(3-2*gap)
+  bath.position.x=1.59-(nightmare?.96:.242)*gap*gap*(3-2*gap)
   face.visible=elapsed<faceUntil
   face.rotation.z=.19+.021*sin(elapsed*1.5)
   face.position.y=1.625+.004*sin(elapsed*2)
@@ -663,8 +678,79 @@ function buildApartment(){
   scene.fog.density=.117-.1*level
   monitor.intensity=(.45+.16*sin(elapsed*15)*sin(elapsed*2))*(1-level*.85)
   updateScreens(lightOn)
+  story?.tick(dt)
+  briefs?.tick(dt)
   lamp.color.setRGB(.04+level,.04+.85*level,.06+.57*level)
   lights.forEach((l,i)=>l.intensity=level*[6.4,4.6,1.7][i])
  }
- return {scene,free,tick,use,toggleAmbience}
+ return {nextStage:story?()=>{story.nextStage();if(exploration.title!=='47 квартира')stopTone()}:undefined,stopTone,nearBath,openBath(){ajar=true},get scene(){return story?.outside()?story.white:scene},free,tick,use,toggleAmbience,locked:()=>briefs?.active()||story?.locked(),click(){if(!briefs?.use())story?.click()},outside:story?.outside}
+}
+
+function sofaBriefs47(scene,cloth,blocked){
+ const item=group(scene,3.76,.606,5.98)
+ item.name='dasha-briefs';item.rotation.y=-.19
+ const home=item.position.clone(),flat=item.quaternion.clone()
+ const cotton=cloth(0xe98eab),elastic=cloth(0xffe6db)
+ cotton.side=elastic.side=T.DoubleSide
+ function panel(u,v){
+  const w=.174-.134*smooth47((v-.25)/.72),x=(2*u-1)*w
+  const y=.009+.005*sin(112*x+v*3)+.003*cos(47*x-6*v)+.012*sin(Math.PI*v)
+  return [x,y,.26*v-.13+.011*cos(15*x)]
+ }
+ patch3(item,cotton,44,28,panel)
+ patch3(item,elastic,44,4,(u,v)=>{
+  const [x,y,z]=panel(u,v*.094)
+  return [x,y+.002,z]
+ })
+ for(const side of [0,1]){
+  const edge=Array.from({length:20},(_,i)=>new T.Vector3(...panel(side,.27+.73*i/19)))
+  mesh(item,new T.TubeGeometry(new T.CatmullRomCurve3(edge),32,.004,6,false),elastic,0,0,0)
+  egg(item,(side-.5)*.032,.023,-.088,.017,.007,.01,elastic)
+ }
+ let timer=-1
+ const active=()=>timer>=0
+ function aimed(){
+  if(blocked()||eye[2]>5.61||pitch>-.25)return false
+  const d=(home.y-eye[1])/sin(pitch)
+  return d<2&&Math.abs(eye[0]+sin(yaw)*cos(pitch)*d-home.x)<.24&&
+   Math.abs(eye[2]-cos(yaw)*cos(pitch)*d-home.z)<.2
+ }
+ function use(){
+  if(active())return true
+  if(!aimed())return false
+  keys.clear();timer=0
+  $('dot').hidden=true
+  if(mix){
+   for(const at of [0,1.68])for(let i=0;i<5;i++)fx(3400-i*320,.16,.046,at+i*.053)
+   // Two short inhalations with rising nasal resonance and a softer airy layer.
+   for(const [delay,len] of [[.58,.36],[1.04,.52]]){
+    const t=ctx.currentTime+delay
+    for(const [hz,level] of [[1050,.24],[3500,.085]]){
+     const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),env=bus(mix.main,0)
+     src.buffer=mix.noise;filter.type='bandpass';filter.Q.value=1.5
+     filter.frequency.setValueAtTime(hz,t);filter.frequency.linearRampToValueAtTime(hz*1.52,t+len)
+     env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(level,t+len*.28)
+     env.gain.linearRampToValueAtTime(level*.68,t+len*.74);env.gain.exponentialRampToValueAtTime(.0001,t+len)
+     src.connect(filter);filter.connect(env);src.start(t);src.stop(t+len)
+    }
+   }
+  }
+  return true
+ }
+ function tick(dt){
+  if(!active()){
+   if(aimed())$('prompt').textContent='ЛКМ / E — понюхать трусы Даши'
+   return
+  }
+  timer+=dt
+  const lift=smooth47(timer/.57)*(1-smooth47((timer-1.64)/.56))
+  const view=new T.Quaternion().setFromEuler(new T.Euler(pitch,-yaw,0,'YXZ'))
+  const pull=Math.max(0,sin((timer-.58)*Math.PI/.46))*.014
+  const target=new T.Vector3(.012,-.132+pull,-.31+pull).applyQuaternion(view).add(new T.Vector3(...eye))
+  item.position.lerpVectors(home,target,lift)
+  item.quaternion.copy(flat).slerp(view.multiply(new T.Quaternion().setFromEuler(new T.Euler(1.13,.08,-.13))),lift)
+  $('prompt').textContent=''
+  if(timer>=2.2){timer=-1;$('dot').hidden=false}
+ }
+ return {active,use,tick}
 }

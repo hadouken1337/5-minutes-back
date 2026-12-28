@@ -55,4 +55,4 @@ function courtTick(){
  if(reply<0)$('prompt').textContent=''
 }
 
-function enterKostya(){ location.assign(new URL(location.pathname.endsWith('/index.html')?'dist/konstantin/index.html':'konstantin/index.html',location.href)) }
+function enterKostya(){ location.replace(location.pathname+location.search+'#kostya');location.reload() }

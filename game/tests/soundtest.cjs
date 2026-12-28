@@ -51,13 +51,11 @@ assert(exploration.free(5.25,15.75)&&exploration.free(6.6,4.2)&&exploration.free
 for(let z of [4.45,8.9]){
  eye.splice(0,3,20,1.58,z);step();assert(!exploration.free(20.8,z));press();step(12);assert(exploration.free(20.8,z))
 }
-function toggleLights(){
- for(const label of ['выключить','включить']){
-  window.onkeydown({code:'KeyL'});step(20)
-  assert.equal(els.help.textContent,'L — '+label+' свет')
- }
+function checkLightKey(){
+ window.onkeydown({code:'KeyL'});window.onkeyup({code:'KeyL'});step(2)
+ assert(!els.help.textContent.includes('L —'))
 }
-toggleLights()
+checkLightKey()
 for(const [x,z] of [[21.6,8.9],[6,7.45]]){
  eye.splice(0,3,x,1.58,z);step();press();step();assert(mode==='play'&&(!els.prompt.textContent||els.prompt.textContent.includes('дверь')))
 }
@@ -65,11 +63,8 @@ enterExplore(true);play();step()
 assert(renderer.scene.getObjectByName('radio47'))
 const monitor47=renderer.scene.getObjectByName('computer-noise').material
 const static47=monitor47.map
-window.onkeydown({code:'KeyL'});step(2)
-assert(monitor47.map!==static47&&monitor47.map.isCanvasTexture)
-window.onkeydown({code:'KeyL'});step(2)
+checkLightKey()
 assert(monitor47.map===static47)
-toggleLights()
 assert(exploration.free(eye[0],eye[2])&&!exploration.free(.7,3)&&!exploration.free(6.2,3))
 assert(!exploration.free(4.5,5.1)&&!exploration.free(2.65,6)&&!exploration.free(1.32,2.4))
 assert(!exploration.free(2.75,8.91)&&!exploration.free(3.28,10.05)&&!exploration.free(2.74,9.34)&&exploration.free(3.6,8.65))
@@ -91,31 +86,24 @@ assert(!starts.includes(clips.scream47));press();step(18);assert(starts.includes
 step(53);assert(visitor.visible)
 step(2);assert(!visitor.visible)
 press();step(15);press();step(20);assert(!visitor.visible)
-toggleLights();assert(!visitor.visible)
+checkLightKey();assert(!visitor.visible)
 press();step(15);assert(!visitor.visible);assert.equal(starts.filter(b=>b===clips.scream47).length,1)
 yaw=0;step();press();step(16);assert(!exploration.free(1.6,6.7))
 walk47(Math.PI/2,43);assert(eye[0]>5)
 walk47(-Math.PI/2,43);assert(eye[0]<1.7)
 yaw=0;step();press();step(16);walk47(0,29);assert(eye[2]<5.4)
 assert(mode==='play')
-// A light switch interrupts the first appearance permanently.
+// L cannot interrupt the scare or unlock the story bathroom.
 enterExplore(true);eye.splice(0,3,1.6,1.58,7.8);yaw=Math.PI;step()
 const nextVisitor=renderer.scene.getObjectByName('bathroom-visitor')
 press();step(18);assert(nextVisitor.visible)
-window.onkeydown({code:'KeyL'});step();assert(!nextVisitor.visible)
-window.onkeydown({code:'KeyL'});step();assert(!nextVisitor.visible)
+checkLightKey();assert(nextVisitor.visible)
 assert.equal(starts.filter(b=>b===clips.scream47).length,2)
+enterExplore(true,false,false,true);eye.splice(0,3,1.6,1.58,7.8);yaw=Math.PI;step()
 const bathroomDoor=renderer.scene.getObjectByName('bathroom-door')
 const replies=()=>starts.filter(b=>b===clips.occupied47).length
-step(15);assert.equal(bathroomDoor.position.x,1.59)
-assert.equal(replies(),0)
-window.onkeydown({code:'KeyL'});press();step(20)
+checkLightKey();press();step(20)
 assert.equal(replies(),1);assert.equal(bathroomDoor.position.x,1.59)
 press();step(20);assert.equal(replies(),1);assert.equal(bathroomDoor.position.x,1.59)
-window.onkeydown({code:'KeyL'});press();step(20)
-assert(bathroomDoor.position.x<1.59)
-window.onkeydown({code:'KeyL'});step(20)
-assert.equal(bathroomDoor.position.x,1.59)
-press();step();assert.equal(replies(),1)
 console.log('ALL PASS')
 `)
