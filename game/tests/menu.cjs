@@ -69,13 +69,16 @@ if(id==='dacha'){
   assert(!exploration.free(7.5,z+2.15))
   use();inside(8.35,z);use();inside(9.25,z)
  }
- assert(exploration.scene.getObjectByName('dacha-bathtub'))
+ for(const item of ['dacha-bathtub','dacha-boiler','dacha-pantry','dacha-coat-rack'])assert(exploration.scene.getObjectByName(item))
+ inside(9.25,7.32);inside(11.92,7.32);inside(11.92,5.32);inside(11.92,9.85)
+ inside(11.92,7.32);inside(9.25,7.32)
+ assert(!exploration.free(13.07,7.42+2.15)&&!exploration.free(6.17,6.707+2.15))
  assert(!exploration.free(6.42,4.65+2.15))
  // The wider living-room sofa blocks both armrests but leaves both aisles open.
  assert(exploration.scene.getObjectByName('dacha-living-sofa'))
  for(const x of [5.5,7.84])assert(!exploration.free(x,3.48+2.15))
  inside(9.25,2.4);inside(8.35,2.4);inside(8.35,3.48);inside(8.35,2.4)
- inside(4.85,2.4);inside(4.85,3.48);inside(4.85,2.4);inside(9.25,2.4)
+ inside(5.06,2.4);inside(5.06,3.48);inside(5.06,2.4);inside(9.25,2.4)
  assert(exploration.scene.getObjectByName('dacha-kitchen-table'))
  assert(!exploration.free(1.47,1.41+2.15))
  inside(3.2,2.4);inside(3.2,2.95);inside(1.47,2.95);inside(3.2,2.95);inside(3.2,2.4);inside(9.25,2.4)
