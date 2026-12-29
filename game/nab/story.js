@@ -226,7 +226,7 @@ function returnHome(){
 }
 function roam(dt,inside){
  let f=+!!keys.KeyW-+!!keys.KeyS,r=+!!keys.KeyD-+!!keys.KeyA
- let step=dt*1.72*runFactor()/Math.max(1,Math.hypot(f,r))
+ let step=dt*footSpeed()/Math.max(1,Math.hypot(f,r))
  let X=x+step*(r*Math.cos(yaw)-f*Math.sin(yaw)),Z=z-step*(f*Math.cos(yaw)+r*Math.sin(yaw))
  if(inside){
  x=T.MathUtils.clamp(X,-7.4,7.4);z=T.MathUtils.clamp(Z,-12,12)

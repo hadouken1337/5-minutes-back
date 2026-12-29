@@ -40,6 +40,7 @@ template = read("src/template.html")
 speech_src=read("yard6/actors.js")
 speech08=speech_src[speech_src.index("const lipFit="):speech_src.index("const voices6=")]
 source = "function mouth08(head){const V=(...a)=>new T.Vector3(...a),pi=Math.PI;"+speech08+";return fitSpeech(head,2)}\n"+read("pep/clear.js")+"\n"+read("src/scene08.js")+"\n"+read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/bedroom.js") + "\n" + read("src/journal47.js") + "\n" + read("src/furnishing47.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/night47.js") + "\n" + read("src/finale.js") + "\n" + read("src/retro47.js") + "\n" + read("src/sunset47.js") + "\n" + read("src/ward.js") + "\n" + read("src/drive.js") + "\n" + read('src/lesson.js')+'\n'+read('src/shtabLoop.js')+'\n'+read('src/pipesRift.js')+'\n'+read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
+source += "\n" + read("src/dacha.js")
 midy = root.parent/'уровни'/'уровень 4 хата миды'
 source += '\nconst midEnvelope='+read('src/mouth.json')+';'
 source += '\n'+read('src/midCourt.js')+'\n'+read('src/midy.js')+'\n'+read('src/desktop.js')

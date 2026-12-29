@@ -1570,7 +1570,7 @@ function enterExplore(flat,pipes=false,mid=false,night=false){
    return ['Tab','KeyT','KeyE'].includes(k)
   },
   tick(dt){
-   $('help').textContent=pipes&&elapsed<4?(mid?'Хата Миды':'Трубы')+' · WASD — идти · мышь — смотреть':''
+   $('help').textContent=pipes&&elapsed<4?(mid?'Хата Миды':'Трубы')+' · WASD — идти · Shift — бег · мышь — смотреть':''
    area.tick(dt,+night,night)
   },
   draw(w,h,look){
@@ -1613,6 +1613,7 @@ panel.onclick=e=>{
  }
  if(e.target.classList?.contains('locations'))return
  if(mode==='start'){
+  if(e.target.id==='dacha')enterDacha()
   if(e.target.id==='bedroom')enterBedroom()
   if(e.target.id==='midy')enterExplore(false,false,true)
   if(e.target.id==='homeMidy'){enterReturn(3)}
@@ -1756,7 +1757,8 @@ function frame(ms){
  headYaw+=(targetYaw-headYaw)*(1-Math.exp(-dt*3.6))
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
- let speed=(nightmare?.locked||ending>=0||washing>=0?0:dt)*1.72*(down('ShiftLeft','ShiftRight')?1.25:1)/Math.max(1,Math.hypot(f,r))
+ const running=down('ShiftLeft','ShiftRight')
+ let speed=(nightmare?.locked||ending>=0||washing>=0?0:dt)*(running?3.44:1.72)/Math.max(1,Math.hypot(f,r))
  function free(x,z){if(exploration)return exploration.free(x,z);if(returned&&z>=2.48)return Math.abs(x-AX)<.46&&z<6.64;if(back47&&x< -1.72&&z< -.79)return false;if(nagSeat&&x>1.59&&z>-1.68&&z<1.78)return false;if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12-pepShift,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]

@@ -727,11 +727,11 @@ function height(X,Z){
  if(X>=29&&X<=31.5&&Z>16.2)return 2-.16*Math.floor((18-Z)/.36)
  return 1.2
 }
-function runFactor(){return keys.ShiftLeft||keys.ShiftRight?1.25:1}
+function footSpeed(){return keys.ShiftLeft||keys.ShiftRight?3.44:1.72}
 function move(dt){
  const dx=Number(!!keys.KeyD)-Number(!!keys.KeyA),dz=Number(!!keys.KeyS)-Number(!!keys.KeyW)
  if(!dx&&!dz)return
- const speed=dt*1.72*runFactor()/Math.hypot(dx,dz)
+ const speed=dt*footSpeed()/Math.hypot(dx,dz)
  let X=x+speed*(dx*Math.cos(yaw)+dz*Math.sin(yaw)),Z=z+speed*(dz*Math.cos(yaw)-dx*Math.sin(yaw))
  if(height(X,z)!=null&&Math.abs(height(X,z)-height(x,z))<.32)x=X
  if(height(x,Z)!=null&&Math.abs(height(x,Z)-height(x,z))<.32)z=Z
@@ -1088,7 +1088,7 @@ function returnHome(){
 }
 function roam(dt,inside){
  let f=+!!keys.KeyW-+!!keys.KeyS,r=+!!keys.KeyD-+!!keys.KeyA
- let step=dt*1.72*runFactor()/Math.max(1,Math.hypot(f,r))
+ let step=dt*footSpeed()/Math.max(1,Math.hypot(f,r))
  let X=x+step*(r*Math.cos(yaw)-f*Math.sin(yaw)),Z=z-step*(f*Math.cos(yaw)+r*Math.sin(yaw))
  if(inside){
  x=T.MathUtils.clamp(X,-7.4,7.4);z=T.MathUtils.clamp(Z,-12,12)

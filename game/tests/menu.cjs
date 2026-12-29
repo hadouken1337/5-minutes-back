@@ -1,6 +1,6 @@
 // Run each large embedded build in its own heap. Forward assertion failures.
 if(process.argv[2]!=='--case'){
- const cases=process.argv.includes('--basement')?['homeHQ','homePipes']:['bedroom','shtab','homeHQ','homePipes']
+ const cases=process.argv.includes('--basement')?['homeHQ','homePipes']:['dacha','bedroom','shtab','homeHQ','homePipes']
  for(const id of cases) require('node:child_process').execFileSync(process.execPath,[__filename,'--case',id],{stdio:'inherit'})
  process.exit(0)
 }
@@ -20,7 +20,114 @@ for(const id of [process.argv[3]])eval(source+`
 c.requestPointerLock=noop
 panel.onclick({target:{id}})
 assert.equal(mode,'play')
-if(id==='bedroom'){
+if(id==='dacha'){
+ const tick=()=>frame(last+50)
+ function walk(x,z){
+  keys.add('KeyW')
+  for(let i=0;i<240&&Math.hypot(x-eye[0],z-eye[2])>.086;i++){
+   yaw=Math.atan2(x-eye[0],eye[2]-z);tick()
+  }
+  keys.clear();tick()
+  assert(Math.hypot(x-eye[0],z-eye[2])<.1,'blocked '+eye+' toward '+x+','+z)
+ }
+ function use(){
+  assert(els.prompt.textContent,eye.toString())
+  window.onkeydown({code:'KeyE'})
+  for(let i=0;i<10;i++)tick()
+ }
+ assert.equal(exploration.title,'Дача')
+ for(const name of ['flower-lantern','house-entry','bath-entry']){
+  const lamp=exploration.scene.getObjectByName(name)
+  assert(lamp.isPointLight&&lamp.intensity>0&&lamp.position.y>1.9)
+ }
+ // Both Shift keys double speed, including diagonals. Release restores walking.
+ function stride(){
+  const [x,,z]=eye
+  for(let i=0;i<4;i++)tick()
+  return Math.hypot(eye[0]-x,eye[2]-z)
+ }
+ window.onkeydown({code:'KeyW'})
+ const normal=stride()
+ assert(normal>0)
+ for(const code of ['ShiftLeft','ShiftRight']){
+  window.onkeydown({code})
+  assert(Math.abs(stride()-2*normal)<1e-6)
+  window.onkeyup({code})
+  assert(Math.abs(stride()-normal)<1e-6)
+  window.onkeydown({code:'KeyD'})
+ }
+ keys.clear()
+ // The gap is only wide enough to pass in single file.
+ walk(-3,15.62);walk(14.2,15.62);walk(6.7,15.62)
+ assert(!exploration.free(10,15.43)&&!exploration.free(10,15.81))
+ const inside=(x,z)=>walk(x,z+2.15)
+ inside(6.7,12.05);inside(9.25,12.05);use()
+ for(const z of [9.46,6]){
+  inside(9.25,z);inside(8.35,z)
+  assert(!exploration.free(7.5,z+2.15))
+  use();inside(6.67,z);use()
+  assert(!exploration.free(7.5,z+2.15))
+  use();inside(8.35,z);use();inside(9.25,z)
+ }
+ for(const item of ['dacha-bathtub','dacha-boiler','dacha-pantry','dacha-coat-rack'])assert(exploration.scene.getObjectByName(item))
+ inside(9.25,7.32);inside(11.92,7.32);inside(11.92,5.32);inside(11.92,9.85)
+ inside(11.92,7.32);inside(9.25,7.32)
+ assert(!exploration.free(13.07,7.42+2.15)&&!exploration.free(6.17,6.707+2.15))
+ assert(!exploration.free(6.42,4.65+2.15))
+ // The wider living-room sofa blocks both armrests but leaves both aisles open.
+ assert(exploration.scene.getObjectByName('dacha-living-sofa'))
+ for(const x of [5.5,7.84])assert(!exploration.free(x,3.48+2.15))
+ inside(9.25,2.4);inside(8.35,2.4);inside(8.35,3.48);inside(8.35,2.4)
+ inside(5.06,2.4);inside(5.06,3.48);inside(5.06,2.4);inside(9.25,2.4)
+ assert(exploration.scene.getObjectByName('dacha-kitchen-table'))
+ assert(!exploration.free(1.47,1.41+2.15))
+ inside(3.2,2.4);inside(3.2,2.95);inside(1.47,2.95);inside(3.2,2.95);inside(3.2,2.4);inside(9.25,2.4)
+ // Both mouths face west, so ascent starts eastbound and ends westbound.
+ function straight(x,dir,steps){
+  yaw=dir*Math.PI/2
+  const z=eye[2]
+  keys.add('KeyW')
+  for(let i=0;i<80&&dir*(x-eye[0])>.05;i++){
+   tick()
+   const facing=exploration.camera.getWorldDirection(new THREE.Vector3())
+   assert(facing.x*dir>.99&&Math.abs(eye[2]-z)<.001)
+  }
+  keys.clear();tick()
+  assert(Math.abs(eye[0]-x)<.09&&Math.abs(eye[1]-1.58-2.9*steps/16)<.06)
+ }
+ function winders(up){
+  for(let i=1;i<=16;i++){
+   const a=Math.PI*(up?i:16-i)/16
+   inside(12.05+.9*Math.sin(a),2.04+.9*Math.cos(a))
+   assert(Math.abs(eye[1]-1.58-2.9*(3+8*a/Math.PI)/16)<.09)
+  }
+ }
+ inside(9.25,2.94)
+ straight(12.05,1,3);winders(true);straight(7.86,-1,16)
+ inside(8.9,1.14)
+ for(const z of [4.32,6.08]){
+  inside(8.9,z);inside(6.65,z)
+  assert(!exploration.free(5.83,z+2.15))
+  use();inside(4.3,z);inside(6.65,z);use();inside(8.9,z)
+ }
+ inside(8.9,10.32);use();inside(8.9,12.38)
+ assert(eye[1]>4.4&&!exploration.free(8.9,15.01))
+ inside(12,12.38);inside(6.2,12.38);inside(8.9,12.38)
+ inside(8.9,10.36);inside(8.9,1.14);inside(7.93,1.14)
+ straight(12.05,1,11);winders(false);straight(9.25,-1,0)
+ inside(9.25,12.05);inside(-4,12.05)
+ walk(-4,-3.1);walk(-12.83,-3.1);walk(-12.83,-9.41)
+ use();walk(-12.61,-10.71);walk(-12.83,-3.1)
+ walk(-10.31,-3.1);walk(-10.31,-5.27)
+ use();walk(-10.31,-7.45);use()
+ assert(els.prompt.textContent.includes('заслонку'))
+ walk(-10,-9);walk(-10,-11.35);walk(-9.64,-11.35)
+ assert(!exploration.free(-10.86,-10.42)&&!exploration.free(-10,-12.15))
+ assert(!exploration.free(-8.85,-8.54)&&!exploration.free(-8.85,-11.35))
+ use();walk(-7.98,-11.35);walk(-7.98,-6.72)
+ assert(!exploration.free(-7.05,-10)&&!exploration.free(-6.3,-7))
+ walk(-7.98,-11.35);walk(-9.8,-11.35)
+}else if(id==='bedroom'){
  const step=n=>{while(n--)frame(last+50)}
  const press=()=>window.onkeydown({code:'KeyE'})
  const introClip=clips.bedtime47
