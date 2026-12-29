@@ -1,7 +1,10 @@
 // Metres, north at -Z. Origin is the north-west corner of the house.
 function enterDacha(){
  hq=true;ending=washing=-1;watchStart=null;elapsed=until=focus=0
- const scene=new T.Scene(),ch=chapter47('Дача',scene),H=2.9
+ const yard=new T.Scene(),ch=chapter47('Дача',yard),H=2.9
+ // Geometry uses local coordinates. Obstacles and interactions use world Z.
+ const house=group(yard,0,0,2.15) // porch at 15.25, south fence at 16
+ let scene=yard
  position47(-4,14.4,-.14,-.045)
  scene.background=new T.Color(0xffebce)
  scene.fog=new T.FogExp2(0xfde5c5,.013)
@@ -67,7 +70,7 @@ function enterDacha(){
  const glow=new T.MeshBasicMaterial({color:0xfff2c2})
  const blocks=[],doors=[]
  let Y=0
- function block(x,z,w,d,y=Y){blocks.push([x,z,w/2+.18,d/2+.18,y])}
+ function block(x,z,w,d,y=Y){blocks.push([x,z+scene.position.z,w/2+.18,d/2+.18,y])}
  function b(x,y,z,w,h,d,m){
   const o=cube(scene,x,Y+y,z,w,h,d,m)
   if(m.userData?.scale){
@@ -122,7 +125,7 @@ function enterDacha(){
      for(const y of [.53,1.58])cube(pivot,width/2,y,s*.04,width-.25,.82,.025,wood)
      egg(pivot,width-.16,1,s*.075,.055,.05,.06,0xd3af65)
     }
-    doors.push({pivot,angle,x:along?c:k,z:along?k:c,y:Y,along,width,open:false,t:0})
+    doors.push({pivot,angle,x:along?c:k,z:(along?k:c)+scene.position.z,y:Y,along,width,open:false,t:0})
    }
    a=r
   }
@@ -149,6 +152,7 @@ function enterDacha(){
  for(const x of [-6.65,-4.8,-2.98])bar(x,.12,15.8,x+1.6,1.86,15.8,.047,iron)
  b(-3.9,-.03,7,7.8,.06,18,tile)
  b(-7.9,-.03,-3.3,1.9,.06,3.8,tile)
+ scene=house
  b(3.75,-.03,12,7.5,.06,2,tile)
  // Ground floor. Clear room dimensions have grown, furniture stays in metres.
  const W=13.5,D=11
@@ -378,6 +382,7 @@ function enterDacha(){
  for(let i=0;i<=30;i++)b(5.74+i*.194,.49,12.98,.046,.99,.046,iron)
  b(8.65,1,12.98,5.9,.076,.08,oak)
  Y=0
+ scene=yard
  // Bathhouse, covered porch and outdoor toilet.
  b(-8.5,-.05,-8.25,5.4,.1,8.5,oak)
  wall('x',-12.5,-11.2,-5.8,[[ -9.06,1.3,'window']],pine,-1)
@@ -508,16 +513,19 @@ function enterDacha(){
   bar(x,2.08,-4.19,x,2.78,-4.94,.061,wood)
  }
  b(-8.5,2.74,-4.19,5.4,.15,.15,wood)
+ scene=house
  bar(-.19,5.82,-.06,-.19,5.82,11.11,.064,cream)
  bar(-.19,.13,.14,-.19,5.82,.14,.05,cream)
  bar(-.19,.13,.14,-.48,.06,.14,.05,cream)
  for(const y of [2.85,5.7]){
   b(-.08,y,D/2,.05,.11,D,cream);b(W/2,y,D+.08,W+.1,.11,.05,cream)
  }
+ scene=yard
  for(const [color,matrices] of batches){
   const set=new T.InstancedMesh(leafShape,new T.MeshStandardMaterial({color,flatShading:true}),matrices.length)
   matrices.forEach((v,i)=>set.setMatrixAt(i,v));scene.add(set)
  }
+ scene=house
  // Outdoor furniture, rain barrel, tap and coiled hose.
  for(const s of [-1,1])for(const t of [-1,1])chair(-2.31+s*.84,4.62+t*.77,-s*1.57-t*s*.41,true)
  block(-.52,4.41,.84,1)
@@ -532,11 +540,12 @@ function enterDacha(){
  bar(1,1,11.02,1,1,11.32,.029,iron)
  const hose=[[1,1,11.32],[1.3,.08,11.74],[.44,.05,12.12],[-1.31,.04,11.66],[-1.81,.04,9.31],[-1.32,.04,9.84],[-2.13,.052,11.53],[-1.91,.042,12.67],[-.65,.04,12.34],[-1.68,.041,11.51],[-2.8,.04,11.76]]
  mesh(scene,new T.TubeGeometry(new T.CatmullRomCurve3(hose.map(p=>new T.Vector3(...p))),120,.019,7,false),0xe57d21,0,0,0)
+ scene=yard
  scene.traverse(o=>{if(o.isMesh&&o!==skyDome&&!o.material.transparent)o.receiveShadow=o.castShadow=true})
  // Track the player's elevation from the same polar coordinates as the treads.
  // Enter at the north radius downstairs and leave at the west radius upstairs.
  function stair(x,z){
-  const u=x-cx,v=z-cz,r=Math.hypot(u,v)
+  const u=x-cx,v=z-house.position.z-cz,r=Math.hypot(u,v)
   if(r<.34)return -1
   if(u<0&&v<0||r>=R)return null
   const angle=Math.atan2(u,-v)
@@ -547,11 +556,11 @@ function enterDacha(){
   if(Math.abs(x)>15.75||z< -13.75||z>15.75)return false
   const y=stair(x,z),floor=level>H/2?H:0
   if(Math.abs((y??floor)-level)>.21)return false
-  const dx=x-cx,dz=z-cz,r=Math.hypot(dx,dz)
+  const dx=x-cx,dz=z-house.position.z-cz,r=Math.hypot(dx,dz)
   if(y!==null&&r>R-.14)return false
   if(y===null&&r<R+.14&&(dx>=0||dz>=0))return false
   if(floor&&dx>-.15&&dx<0&&dz<0&&dz> -R)return false
-  if(floor&&!within(x,z,W/2,D/2,W/2,D/2)&&!within(x,z,8.65,12,2.92,1.1))return false
+  if(floor&&!within(x,z,W/2,house.position.z+D/2,W/2,D/2)&&!within(x,z,8.65,house.position.z+12,2.92,1.1))return false
   if(blocks.some(([a,c,w,d,y])=>floor===y&&within(x,z,a,c,w,d)))return false
   return !doors.some(o=>o.y===floor&&o.t<.8&&within(x,z,o.x,o.z,o.along?o.width/2:.23,o.along?.23:o.width/2))
  }

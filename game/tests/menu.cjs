@@ -36,22 +36,26 @@ if(id==='dacha'){
   for(let i=0;i<10;i++)tick()
  }
  assert.equal(exploration.title,'Дача')
- walk(-3,12.05);walk(9.25,12.05);use();walk(9.25,1.08)
- walk(10.55,1.08)
+ // The gap is only wide enough to pass in single file.
+ walk(-3,15.62);walk(14.2,15.62);walk(6.7,15.62)
+ assert(!exploration.free(10,15.43)&&!exploration.free(10,15.81))
+ const inside=(x,z)=>walk(x,z+2.15)
+ inside(6.7,12.05);inside(9.25,12.05);use();inside(9.25,1.08)
+ inside(10.55,1.08)
  function spiral(up){
   for(let i=0;i<=30;i++){
    const a=(up?i:30-i)*Math.PI/20
-   walk(11.36+Math.sin(a),2.06-Math.cos(a))
+   inside(11.36+Math.sin(a),2.06-Math.cos(a))
    assert(Math.abs(eye[1]-1.58-2.9*a/(1.5*Math.PI))<.13)
   }
  }
- spiral(true);walk(10.36,1.1);walk(7.86,1.1);walk(7.86,6.42)
- walk(3.88,6.42);walk(7.93,6.42)
- walk(7.93,10.38);walk(7.28,10.38);use();walk(7.28,12.38)
- assert(eye[1]>4.4&&!exploration.free(7.28,12.95))
- walk(7.28,10.36);walk(7.93,10.36);walk(7.93,1.1);walk(10.36,1.1)
- spiral(false);walk(9.25,1.08);assert(eye[1]<1.6)
- walk(9.25,12.05);walk(-4,12.05)
+ spiral(true);inside(10.36,1.1);inside(7.86,1.1);inside(7.86,6.42)
+ inside(3.88,6.42);inside(7.93,6.42)
+ inside(7.93,10.38);inside(7.28,10.38);use();inside(7.28,12.38)
+ assert(eye[1]>4.4&&!exploration.free(7.28,15.1))
+ inside(7.28,10.36);inside(7.93,10.36);inside(7.93,1.1);inside(10.36,1.1)
+ spiral(false);inside(9.25,1.08);assert(eye[1]<1.6)
+ inside(9.25,12.05);inside(-4,12.05)
  walk(-4,-3.1);walk(-10.31,-3.1);walk(-10.31,-5.27)
  use();walk(-10.31,-8.54);walk(-8.86,-8.54);use();walk(-6.8,-8.54)
 }else if(id==='bedroom'){
