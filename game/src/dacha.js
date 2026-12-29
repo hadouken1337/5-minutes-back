@@ -233,7 +233,7 @@ function enterDacha(){
  // Ground floor. Clear room dimensions have grown, furniture stays in metres.
  const W=13.5,D=11
  b(W/2,-.055,D/2,W,.11,D,oak)
- wall('x',0,0,W,[[8.86,1.55,'window']],panel,-1)
+ wall('x',0,0,W,[[1.47,1.78,'window'],[8.86,1.55,'window']],panel,-1)
  wall('x',D,0,W,[[3,1.76,'window'],[9.25,1.16,'door']],panel,1)
  wall('z',0,0,D,[[1.65,1.65,'window'],[5.43,1.34,'window']],panel,-1)
  wall('z',W,0,D,[[2.1,1.4,'window'],[8.95,1.7,'window']],panel,1)
@@ -376,12 +376,68 @@ function enterDacha(){
   for(const s of (Math.min(w,d)<1?[0]:[-1,1]))egg(scene,x+dir*.73+(dir?0:s*.36),Y+.55,z+(dir?s*.35:.73),dir?.27:.34,.115,dir?.34:.27,cream)
  }
  function sofa(x,z){
-  solid(x,z,1.73,.34,.81,wood)
+  const couch=group(scene,x,Y,z)
+  couch.name='dacha-living-sofa'
+  block(x,z,2.64,1.08)
+  // Repeating jacquard rosettes with a flecked pile.
+  const cloth=canvas2(256,256)
+  cloth.fillStyle='#a77a57';cloth.fillRect(0,0,256,256)
+  for(let i=0;i<=2;i++)for(let j=0;j<=2;j++){
+   cloth.save();cloth.translate(i*128,j*128)
+   for(let k=0;k<8;k++){
+    cloth.rotate(Math.PI/4)
+    cloth.fillStyle='#60351f78';cloth.beginPath();cloth.ellipse(0,30,11,25,.32,0,Math.PI*2);cloth.fill()
+    cloth.fillStyle='#f6d29b88';cloth.beginPath();cloth.ellipse(2,34,5,17,.32,0,Math.PI*2);cloth.fill()
+   }
+   cloth.restore()
+  }
+  let grain=92
+  for(let i=0;i<22000;i++){
+   grain=Math.imul(grain,1664525)+1013904223|0
+   cloth.fillStyle=grain<0?'#2812093c':'#ffe6b435'
+   cloth.fillRect(grain&255,(grain>>>16)&255,1,2)
+  }
+  const map=new T.CanvasTexture(cloth.canvas)
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace
+  const fabric=new T.MeshStandardMaterial({map,roughness:.96,bumpMap:map,bumpScale:.0015})
+  const leather=new T.MeshStandardMaterial({color:0x502918,roughness:.46})
+  // Inflate each panel, drawing the upholstery in at the buttons.
+  function pad(X,y,Z,w,h,d,m,tilt=0,tuft=false){
+   const geo=new T.BoxGeometry(2,2,2,tuft?40:12,tuft?24:8,10)
+   const {position:p,uv,normal}=geo.attributes
+   for(let i=0;i<p.count;i++){
+    const a=p.getX(i),b=p.getY(i),c=p.getZ(i)
+    const r=.5/Math.pow(a**6+b**6+c**6,1/6)
+    let depth=c*d*r
+    if(tuft&&c<0)depth+=.05*Math.exp(-80*(Math.abs(a)-.45)**2-12*b*b)
+    p.setXYZ(i,a*w*r,b*h*r,depth)
+    uv.setXY(i,uv.getX(i)*(normal.getX(i)?d:w)*2.3,uv.getY(i)*(normal.getY(i)?d:h)*2.3)
+   }
+   geo.computeVertexNormals()
+   const part=mesh(couch,geo,m,X,y,Z)
+   part.rotation.x=tilt
+   return part
+  }
+  pad(0,.2,0,2.54,.26,.93,leather)
+  pad(0,.61,.37,2.37,.89,.24,leather)
   for(const s of [-1,1]){
-   egg(scene,x+s*.36,Y+.39,z,.41,.145,.43,0x956949)
-   egg(scene,x+s*.36,Y+.68,z+.28,.42,.49,.185,0x86583b)
-   egg(scene,x+s*.79,Y+.48,z,.13,.19,.42,0x664532)
-   for(let j=0;j<3;j++)egg(scene,x+s*.36,Y+.55+j*.17,z+.1,.036,.034,.017,wood)
+   for(const t of [-1,1])rod(couch,[s*1.14,0,t*.38],[s*1.12,.15,t*.36],.05,wood,.066)
+   pad(s*1.17,.41,-.03,.29,.57,.97,leather)
+   pad(s*1.17,.69,-.04,.31,.2,.99,leather,-.11)
+   pad(s*1.17,.69,-.538,.21,.115,.024,wood)
+   for(let k=0;k<5;k++)egg(couch,s*1.17,.3+k*.065,-.515,.013,.013,.009,0xb8894d)
+  }
+  for(const X of [-.68,0,.68]){
+   pad(X,.405,-.13,.683,.24,.81,fabric,.045)
+   pad(X,.748,.224,.69,.58,.285,fabric,.2,true)
+   pad(X,1.07,.29,.697,.31,.355,fabric,.14)
+   for(const s of [-1,1])egg(couch,X+s*.153,.768,.13,.024,.024,.016,leather)
+   const seam=[]
+   for(let i=0;i<40;i++){
+    const a=i*Math.PI/20,u=Math.cos(a),v=Math.sin(a),r=(u**6+v**6)**(-1/6)
+    seam.push(new T.Vector3(X+.342*r*u,.405-.018*r*v,-.13+.405*r*v))
+   }
+   mesh(couch,new T.TubeGeometry(new T.CatmullRomCurve3(seam,true),48,.006,6,true),0x6a4328,0,0,0)
   }
  }
  // Woven carpet, central medallion and repeated border.
@@ -402,7 +458,7 @@ function enterDacha(){
  }
  const rugMap=new T.CanvasTexture(rug.canvas);rugMap.colorSpace=T.SRGBColorSpace
  b(6.7,.009,2.1,4.43,.014,2.34,new T.MeshStandardMaterial({map:rugMap}))
- sofa(6.67,3.6)
+ sofa(6.67,3.48)
  for(const x of [5.55,7.79])cabinet(x,.29,.88,1.97,.46,true)
  cabinet(6.67,.27,1.31,.53,.42)
  b(6.67,.64,.32,.38,.16,.17,iron);b(6.67,1.1,.35,1.23,.74,.1,iron);b(6.67,1.1,.406,1.17,.68,.02,0x13181b)
@@ -420,10 +476,52 @@ function enterDacha(){
   bar(x,.92,z+.21,x,1.18,z+.21,.022,iron);bar(x,1.18,z+.21,x,1.18,z,.02,iron)
  }
  basin(2.42,3.68)
- solid(1.47,.94,1.22,.75,.73,oak)
- for(const [x,z,a] of [[.55,.97,1.57],[2.43,.97,-1.57],[1.15,.33,0],[1.79,.33,0]])chair(x,z,a)
- for(const x of [1.22,1.7])bar(x,.76,.98,x,.79,.98,.15,cream)
- bar(1.47,.76,.78,1.47,.96,.78,.073,0x456470)
+ // Round ash table, turned legs and two settings in the kitchen corner.
+ const table=group(scene,1.47,Y,1.41)
+ table.name='dacha-kitchen-table'
+ block(1.47,1.41,1.19,1.19)
+ function turned(profile,m,x=0,z=0,n=32){
+  const geo=new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),n)
+  return mesh(table,geo,m,x,0,z)
+ }
+ const ash=0xdbb484
+ const veneer=canvas2(512,512)
+ veneer.fillStyle='#daa875';veneer.fillRect(0,0,512,512)
+ for(let i=0;i<512;i++){
+  veneer.strokeStyle=i%3?'#83462224':'#ffebbe4f'
+  veneer.beginPath()
+  for(let j=0;j<=512;j+=4)veneer.lineTo(j,i+3*Math.sin(j/58+i*.06)+6*Math.sin(i/33+j/74))
+  veneer.stroke()
+ }
+ const finish=new T.CanvasTexture(veneer.canvas)
+ finish.colorSpace=T.SRGBColorSpace
+ const top=turned([[0,.71],[.62,.71],[.641,.718],[.65,.735],[.65,.752],[.642,.766],[.628,.77],[0,.77]],new T.MeshStandardMaterial({map:finish,roughness:.36}),0,0,80)
+ const {position:points,uv:coords}=top.geometry.attributes
+ for(let i=0;i<points.count;i++)coords.setXY(i,.5+points.getX(i)*.67,.5+points.getZ(i)*.45)
+ turned([[.49,.71],[.49,.625],[.512,.617],[.525,.63],[.525,.71]],ash,0,0,64)
+ for(const s of [-1,1])for(const t of [-1,1]){
+  turned([[.034,0],[.044,.02],[.044,.044],[.03,.061],[.025,.11],[.043,.39],[.033,.44],[.055,.49],[.055,.515],[.037,.54],[.047,.58],[.047,.71]],ash,s*.324,t*.324,20)
+ }
+ for(const s of [-1,1]){
+  turned([[0,.77],[.082,.77],[.146,.799],[.146,.806],[.137,.807],[.09,.785],[0,.785]],cream,s*.402,0)
+  const cup=s*.27
+  turned([[0,.77],[.054,.77],[.065,.895],[.059,.895],[.052,.782],[0,.782]],s<0?0x476879:0xb74a36,cup,-.266)
+  rod(table,[cup,.876,-.266],[cup,.88,-.266],.058,0x542711)
+  mesh(table,new T.TorusGeometry(.042,.009,8,24),cream,cup+s*.072,.834,-.266)
+  rod(table,[s*.49,.78,.197],[s*.346,.78,.197],.008,0xbcb8ae)
+  egg(table,s*.327,.78,.197,.034,.008,.021,0xbcb8ae)
+ }
+ turned([[0,.77],[.11,.77],[.182,.865],[.17,.865],[.09,.79],[0,.79]],cream)
+ for(const [x,z,c] of [[-.065,.042,0xb92f18],[.066,.046,0x94a337],[0,-.071,0xe68c23]]){
+  egg(table,x,.877,z,.068,.063,.068,c)
+  rod(table,[x,.927,z],[x+.009,.957,z],.005,wood)
+ }
+ for(const [x,z,a] of [[.59,1.41,1.57],[2.35,1.41,-1.57],[1.47,.56,0],[1.47,2.27,Math.PI]]){
+  chair(x,z,a)
+  const back=group(scene,x,Y,z)
+  back.rotation.y=a
+  for(let i=-2;i<=2;i++)rod(back,[i*.064,.46,-.18],[i*.064,.74,-.22],.011,wood)
+ }
  // Map above the sofa, lace curtains and radiators under the windows.
  const atlas=canvas2(512,288)
  atlas.fillStyle='#ebe3cc';atlas.fillRect(0,0,512,288)
@@ -450,7 +548,7 @@ function enterDacha(){
   atlas.fillStyle='#ffffff48';atlas.fillRect(14+i*25,22,1,252);atlas.fillRect(14,22+i*25,484,1)
  }
  sheet(scene,6.67,1.74,4.024,1.55,.88,atlas.canvas).rotation.y=Math.PI
- for(const [x,z,turn] of [[.12,1.65,1.57],[8.86,.12,0],[3,10.88,Math.PI]]){
+ for(const [x,z,turn] of [[.12,1.65,1.57],[1.47,.12,0],[8.86,.12,0],[3,10.88,Math.PI]]){
   const windowFrame=group(scene,x,0,z);windowFrame.rotation.y=turn
   rod(windowFrame,[-.89,2.47,.08],[.89,2.47,.08],.018,wood)
   for(let i=0;i<12;i++)cube(windowFrame,-.55+i*.1,.48,.03,.085,.58,.103,cream)
