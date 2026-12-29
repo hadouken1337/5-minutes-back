@@ -246,98 +246,96 @@ function enterDacha(){
  wall('z',W,D,13.1,[[12.05,1.38,'window']],side)
  wall('x',13.1,7.5,W,[[10.5,4.8,'window']],side)
  b(10.5,2.69,12.15,6.45,.16,2.56,0x50342b)
- // Three parallel flights, measured in house coordinates, west/east/west.
- const west=10.5,east=12.45,entry=11.55,rise=H/17
- const first=3*rise,second=10*rise
- const flights=[
-  {from:entry,to:west,z:2.6,start:0,count:3},
-  {from:west,to:east,z:1.6,start:3,count:7},
-  {from:east,to:west,z:.6,start:10,count:7}
- ]
- const painted=0xf5ebd6
- function post(x,z,bottom,top){
-  b(x,(top+bottom)/2,z,.067,top-bottom,.067,painted)
+ // C stair in plan: both open ends face west. Enter the short south arm
+ // heading east, turn north along the east wall, leave the north arm westward.
+ const cx=12.05,cz=2.04,inner=.38,outer=1.37,foot=11.15,exitX=10.55
+ const lower=3,bend=8,upper=5,rise=H/(lower+bend+upper)
+ const whiteFrame=0xf5ebd6
+ function post(x,z,lo,hi){
+  b(x,(lo+hi)/2,z,.06,hi-lo,.06,whiteFrame)
  }
- function rails(x1,y1,x2,y2,z){
-  const len=Math.hypot(x2-x1,y2-y1)
-  for(const h of [.48,.87]){
-   const board=b((x1+x2)/2,(y1+y2)/2+h,z,len+.044,.166,.052,oak)
-   board.rotation.z=Math.atan((y2-y1)/(x2-x1))
-  }
+ function plank([x,z],[X,Z],y,Y2,h,d,m){
+  const length=Math.hypot(X-x,Z-z)
+  const o=b((x+X)/2,(y+Y2)/2,(z+Z)/2,Math.hypot(length,Y2-y)+.018,h,d,m)
+  o.rotation.set(0,-Math.atan2(Z-z,X-x),Math.atan2(Y2-y,length),'YXZ')
  }
- for(const {from,to,z,start,count} of flights){
-  const run=(to-from)/count,depth=Math.abs(run)
-  for(let i=0;i<count;i++){
-   const x=from+run*(i+.5),y=(start+i+1)*rise
-   b(x,y-.027,z,depth+.012,.054,.992,oak)
-   b(x-run*.43,y-rise/2-.025,z,.033,rise-.04,.966,pine)
-   for(const s of [-1,1]){
-    const edge=z+s*.445
-    b(x,y-.09,edge,depth+.03,.075,.065,painted)
-    if(i||start)post(x-run*.47,edge,y-rise-.112,y-.065)
-   }
-  }
-  const edge=z+.485
-  for(const [x,y] of [[from,start*rise],[to,(start+count)*rise]]){
-   post(x,edge,Math.max(0,y-.12),y+.96)
-  }
-  rails(from,start*rise,to,(start+count)*rise,edge)
+ // Project radial divisions onto the two rectangular edges. The corner
+ // boundaries are at 45 and 135 degrees, so no triangle is left uncovered.
+ function corner(a,r){
+  const u=Math.sin(a),v=Math.cos(a),k=r/Math.max(u,Math.abs(v))
+  return [cx+u*k,cz+v*k]
  }
- // Level turning platforms and the guard around the upstairs opening.
- for(const [x,z,y] of [[10,2.1,first],[12.92,1.1,second]]){
-  b(x,y-.032,z,x===10?1:.94,.064,2,oak)
-  for(const s of [-1,1]){
-   b(x,y-.105,z+s*.94,.95,.09,.08,painted)
-   for(const t of [-1,1])post(x+t*.421,z+s*.94,0,y-.06)
-  }
+ const edges=[]
+ for(let i=0;i<lower;i++){
+  const x=foot+(cx-foot)*i/lower
+  edges.push([[x,cz+inner],[x,cz+outer]])
  }
- // Extend the south rail past the first riser. Approach from the east,
- // already facing west before the first change in elevation.
- const lead=12.12
- b((entry+13.36)/2,.006,2.6,13.36-entry,.012,.97,oak)
- post(lead,3.085,0,.96)
- rails(entry,0,lead,0,3.085)
- rails(9.53,first,west,first,3.085)
- rails(east,second,13.38,second,2.085)
- for(const z of [1.13,3.085])post(9.53,z,0,first+.96)
- for(const h of [.48,.87])b(9.53,first+h,2.1,.052,.166,2,oak)
- post(13.36,2.085,0,second+.96)
- // The white ceiling continues over the short first flight.
+ for(let i=0;i<=bend;i++){
+  const a=Math.PI*i/bend
+  edges.push([corner(a,inner),corner(a,outer)])
+ }
+ for(let i=1;i<=upper;i++){
+  const x=cx-(cx-exitX)*i/upper
+  edges.push([[x,cz-inner],[x,cz-outer]])
+ }
+ for(let i=0;i<edges.length;i++){
+  const [a,c]=edges[i],y=i*rise
+  post(...a,Math.max(0,y-.1),y+.94)
+  if(i===edges.length-1)break
+  const [d,e]=edges[i+1],shape=new T.Shape()
+  shape.moveTo(...a);shape.lineTo(...c);shape.lineTo(...e);shape.lineTo(...d);shape.closePath()
+  const geo=new T.ExtrudeGeometry(shape,{depth:.054,bevelEnabled:false})
+  const uv=geo.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setXY(j,uv.getX(j)/2.4,uv.getY(j)/2.4)
+  mesh(scene,geo,oak,0,y+rise,0).rotation.x=Math.PI/2
+  plank(a,c,y+.066,y+.066,.143,.035,pine)
+  for(const [p,q] of [[a,d],[c,e]]){
+   plank(p,q,y+rise-.09,y+rise-.09,.076,.064,whiteFrame)
+   post(...p,Math.max(0,y-.104),y+rise-.06)
+  }
+  for(const h of [.48,.87])plank(a,d,y+h,y+h+rise,.158,.052,oak)
+ }
+ // Outer guard on the lower run and the upstairs landing.
+ function guard(p,q,y,Y2){
+  post(...p,y,y+.94);post(...q,Y2,Y2+.94)
+  for(const h of [.48,.87])plank(p,q,y+h,Y2+h,.16,.052,oak)
+ }
+ const south=cz+outer,north=cz-outer
+ guard([foot,south],[cx,south],0,lower*rise)
+ guard([cx,south],[cx+outer,south],lower*rise,(lower+2)*rise)
+ guard([exitX,cz-inner],[exitX,south],H,H)
+ guard([exitX,south],[W,south],H,H)
+ guard([exitX,north],[cx,north],H,(lower+bend)*rise)
  function slab(x,z,w,d){
   b(x,H-.05,z,w,.1,d,oak)
   b(x,H-.11,z,w,.02,d,cream)
  }
- slab(west/2,D/2,west,D)
- slab((west+W)/2,(2.1+D)/2,W-west,D-2.1)
- rails(west,H,W,H,2.12)
- for(const x of [west,12,13.4])post(x,2.12,H,H+.96)
- for(const h of [.48,.87])b(west,H+h,1.6,.052,.166,1.04,oak)
- block(12,2.12,3,.05,H)
- block(west,1.6,.05,1,H)
- // No shortcuts through the stringers or between adjacent flights.
- block(9.53,2.1,.05,2)
- block((9.53+lead)/2,3.085,lead-9.53,.05)
- for(const y of [0,H]){
-  block((west+east)/2,1.085,east-west,.04,y)
-  block(11.98,2.085,2.96,.04,y)
- }
- // Folding clothes airer under the high landing.
- for(const x of [12.6,13.27]){
-  for(const s of [-1,1])bar(x,0,1.12+s*.62,x,.96,1.12-s*.5,.014,cream)
-  bar(x,.96,.35,x,.96,1.89,.016,cream)
+ slab(exitX/2,D/2,exitX,D)
+ slab((exitX+W)/2,(south+D)/2,W-exitX,D-south)
+ slab((exitX+W)/2,north/2,W-exitX,north)
+ block(exitX,(cz-inner+south)/2,.05,south-cz+inner,H)
+ block((foot+W)/2,south,W-foot,.05,0)
+ block((exitX+W)/2,south,W-exitX,.05,H)
+ block((exitX+cx)/2,north,cx-exitX,.05,H)
+ for(const y of [0,H])block((exitX+cx+inner)/2,cz,cx+inner-exitX,inner*2,y)
+ // Folding airer under the high west end.
+ for(const z of [.86,1.49]){
+  for(const s of [-1,1])bar(11.25+s*.58,0,z,11.25-s*.49,.96,z,.014,cream)
+  bar(10.61,.96,z,11.88,.96,z,.016,cream)
  }
  for(let i=0;i<8;i++){
-  const z=.42+i*.2
-  bar(12.6,.96,z,13.27,.96,z,.009,cream)
-  if(i%2)b(12.935,.73,z,.54,.49,.038,[0x485d88,0xb7b9b6,0x762f2a,0x324965][(i-1)/2])
+  const x=10.68+i*.16
+  bar(x,.96,.86,x,.96,1.49,.009,cream)
+  if(i%2)b(x,.73,1.17,.038,.49,.54,[0x485d88,0xb7b9b6,0x762f2a,0x324965][(i-1)/2])
  }
- // Fascia across the exposed edge where the stairwell cuts the ceiling.
- b(12,H-.05,0,3,.11,.12,panel)
- b(W,H-.05,1.05,.12,.11,2.1,panel)
- b(13.38,2.72,.47,.12,.29,.2,wood)
- egg(house,13.28,2.72,.47,.096,.156,.095,glow)
- shine(13.16,2.72,.47,.92)
- light47(house,12.95,2.69,.55,0xffd49a,3.8,4.35)
+ b(W,H-.05,(north+south)/2,.12,.11,south-north,panel)
+ b(13.38,4.23,.47,.12,.29,.2,wood)
+ egg(house,13.28,4.23,.47,.096,.156,.095,glow)
+ shine(13.16,4.23,.47,.92)
+ light47(house,12.95,4.14,.55,0xffd49a,2.3,4.35)
+ for(const i of [lower,lower+bend/2,lower+bend]){
+  post(...edges[i][0],0,i*rise)
+ }
  // Porch ceiling, front door and outside of the west-facing opening.
  bulb(9.25,11.86,2.49,2.3)
  b(7.21,2.56,12.05,.63,.064,.08,iron)
@@ -804,18 +802,17 @@ function enterDacha(){
  mesh(scene,new T.TubeGeometry(new T.CatmullRomCurve3(hose.map(p=>new T.Vector3(...p))),120,.019,7,false),0xe57d21,0,0,0)
  scene=yard
  scene.traverse(o=>{if(o.isMesh&&o!==skyDome&&!o.material.transparent)o.receiveShadow=o.castShadow=true})
- // Walk a smooth slope through the tops of the steps. The first landing
- // shares its footprint with the solid upstairs floor.
+ // Use the same angle and arm lengths as the mesh for continuous elevation.
  function stair(x,z){
   const local=z-house.position.z
-  if(x<9.5||x>W||local<0||local>3.1)return null
-  if(x<west||local>2.1){
-   if(level>H/2)return null
-   if(x<west)return local>=1.1?first:null
-   if(x>entry)return null
-  }else if(x>=east)return second
-  const flight=flights[local>2.1?0:local>1.1?1:2]
-  return rise*(flight.start+flight.count*(x-flight.from)/(flight.to-flight.from))
+  if(x<exitX||x>W||local<north||local>south)return null
+  const dz=local-cz
+  if(x<cx){
+   if(dz>=inner)return x<foot?null:rise*lower*(x-foot)/(cx-foot)
+   if(dz<=-inner)return H-rise*upper*(x-exitX)/(cx-exitX)
+   return null
+  }
+  return rise*(lower+bend*Math.atan2(x-cx,dz)/Math.PI)
  }
  const within=(x,z,a,c,w,d)=>Math.abs(x-a)<w&&Math.abs(z-c)<d
  ch.canWalk=(x,z)=>{
