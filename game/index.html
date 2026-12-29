@@ -9156,7 +9156,6 @@ function enterDacha(){
  guard([foot,south],[cx,south],0,lower*rise)
  guard([cx,south],[cx+outer,south],lower*rise,(lower+2)*rise)
  guard([exitX,cz-inner],[exitX,south],H,H)
- guard([exitX,south],[W,south],H,H)
  guard([exitX,north],[cx,north],H,(lower+bend)*rise)
  function slab(x,z,w,d){
   b(x,H-.05,z,w,.1,d,oak)
@@ -9167,7 +9166,6 @@ function enterDacha(){
  slab((exitX+W)/2,north/2,W-exitX,north)
  block(exitX,(cz-inner+south)/2,.05,south-cz+inner,H)
  block((foot+W)/2,south,W-foot,.05,0)
- block((exitX+W)/2,south,W-exitX,.05,H)
  block((exitX+cx)/2,north,cx-exitX,.05,H)
  for(const y of [0,H])block((exitX+cx+inner)/2,cz,cx+inner-exitX,inner*2,y)
  // Folding airer under the high west end.
@@ -9208,18 +9206,18 @@ function enterDacha(){
   }
   cube(p,0,.81,-.23,.43,.21,.05,m).rotation.x=-.14
  }
- function cabinet(x,z,w,h,d,show=false){
+ function cabinet(x,z,w,h,d,show=false,face=1){
   solid(x,z,w,h,d,wood)
   for(const s of [-1,1]){
-   b(x+s*w/4,h/2,z+d/2,w/2-.022,h-.08,.035,show?0x423e37:oak)
-   bar(x+s*.06,h*.48,z+d/2+.05,x+s*.06,h*.58,z+d/2+.05,.012,0xb69357)
+   b(x+s*w/4,h/2,z+face*d/2,w/2-.022,h-.08,.035,show?0x423e37:oak)
+   bar(x+s*.06,h*.48,z+face*(d/2+.05),x+s*.06,h*.58,z+face*(d/2+.05),.012,0xb69357)
   }
   if(show){
    for(let i=1;i<=4;i++){
-    b(x,h*i/5,z+d/2+.05,w,.025,.14,wood)
-    for(let j=0;j<4;j++)bar(x+w*(j-1.5)/5,h*i/5,z+d/2+.05,x+w*(j-1.5)/5,h*i/5+.14,z+d/2+.05,.04,j%2?cream:0x90a7a5,.057)
+    b(x,h*i/5,z+face*(d/2+.05),w,.025,.14,wood)
+    for(let j=0;j<4;j++)bar(x+w*(j-1.5)/5,h*i/5,z+face*(d/2+.05),x+w*(j-1.5)/5,h*i/5+.14,z+face*(d/2+.05),.04,j%2?cream:0x90a7a5,.057)
    }
-   b(x,h/2,z+d/2+.13,w,h-.04,.012,glass)
+   b(x,h/2,z+face*(d/2+.13),w,h-.04,.012,glass)
   }
  }
  function bed(x,z,w,d,dir){
@@ -9379,34 +9377,74 @@ function enterDacha(){
  rod(tub,[.25,.83,-.32],[.53,.83,-.32],.039,chrome)
  rod(tub,[.39,.83,-.32],[.39,.83,-.044],.024,chrome)
  rod(tub,[.39,.83,-.044],[.39,.775,-.044],.026,chrome)
- // Upstairs, rotated so the old west facade now faces south.
+ // Second floor. South is at the top of the reference plan.
  Y=H
- wall('x',0,0,W,[[2,1.65,'window'],[7,1.6,'window']],panel,-1)
- wall('x',D,0,W,[[2.24,1.6,'window'],[7.25,1.26,'door'],[11.55,1.57,'window']],panel,1)
- wall('z',0,0,D,[[2.4,1.6,'window'],[7.6,1.65,'window']],panel,-1)
- wall('z',W,0,D,[[2.1,1.4,'window'],[7,1.8,'window']],panel,1)
- wall('z',5,0,D,[[3.36,1.14],[6.42,1.14]])
- wall('x',4.55,0,5)
- wall('x',4.55,9,W)
- // Open straight into the west hall across the full width of the final flight.
- wall('z',9,2.12,4.55)
- bed(2.28,8.4,2,1.6,1)
- bed(1.37,3.69,2,.96,-1);bed(2.64,1.27,1.6,2,0)
- bed(6.39,9.23,2,.94,-1)
- solid(11.25,5.25,2.27,.54,.91,0x827264)
- bulb(10.24,8.35);bulb(7.5,6.26);bulb(2.53,2.6);bulb(2.46,7.64);bulb(11.36,2.06)
+ const bedroomWall=5.83,balconyX=9.2,balconyWidth=6.74,balconyDepth=1.86
+ wall('x',0,0,W,[[2.9,2.1,'window'],[8.15,2.1,'window'],[11.67,2.1,'window']],panel,-1)
+ wall('x',D,0,W,[[2.9,2.1,'window'],[7.62,1.12,'window',.16,2.17],[8.9,1.28,'door'],[10.18,1.12,'window',.16,2.17]],panel,1)
+ wall('z',0,0,D,[[9.43,1.56,'window']],panel,-1)
+ wall('z',W,0,D,[],panel,1)
+ wall('z',bedroomWall,0,D,[[4.32,1.2,'interior'],[6.08,1.2,'interior']])
+ wall('x',5.25,0,bedroomWall)
+ wall('x',south,exitX,W)
+ // Paired bedrooms with the wardrobes back to back.
+ for(const s of [-1,1]){
+  const z=s<0?2.29:8.32
+  bed(4.44,z,2.48,1.78,1)
+  cabinet(1.23,5.25+s*.42,2.16,2.2,.64,false,s)
+  solid(.4,z,.6,.77,.94,wood)
+  b(.4,.8,z,.66,.06,.99,oak)
+  for(const y of [.16,.4,.64]){
+   b(.71,y,z,.04,.22,.89,oak)
+   bar(.76,y,z-.1,.76,y,z+.1,.015,iron)
+  }
+ }
+ cabinet(4.68,.37,1.78,.57,.56)
+ b(4.68,.61,.37,.61,.08,.28,iron)
+ b(4.68,1.05,.37,1.36,.81,.1,iron)
+ b(4.68,1.05,.43,1.29,.74,.02,0x14191c)
+ bed(6.83,8.35,1.72,2.52,0)
+ // Extended sofa, two upholstered sections and a throw over the foot.
+ solid(12.04,5.24,2.68,.29,3.38,0x594138)
+ b(13.23,.59,5.24,.27,1.02,3.38,0x765040)
+ for(const s of [-1,1]){
+  b(12.04,.47,5.24+s*.79,2.65,.32,1.56,0xb89473)
+  b(12.63,.49,5.24+s*1.6,1.43,.57,.18,0x805941)
+  egg(scene,12.83,Y+.69,5.24+s*.71,.33,.16,.56,cream)
+ }
+ b(11.25,.64,5.24,1.13,.052,3.14,0x61766e)
+ for(const x of [10.8,10.87,11.63,11.7])b(x,.67,5.24,.032,.012,3.14,cream)
+ // Stationary bike facing the balcony.
+ const bike=group(scene,11.94,Y,9.72)
+ block(11.94,9.72,1.52,.68)
+ for(const s of [-1,1]){
+  rod(bike,[s*.57,.06,-.31],[s*.57,.06,.31],.053,iron)
+  rod(bike,[.03,.37,s*.12],[.03+s*.14,.37+s*.11,s*.15],.018,iron)
+  cube(bike,.03+s*.14,.37+s*.11,s*.21,.19,.04,.12,iron)
+  rod(bike,[-.42,1.16,s*.24],[-.59,1.32,s*.24],.032,iron)
+ }
+ rod(bike,[-.57,.1,0],[.57,.1,0],.052,cream)
+ rod(bike,[-.42,.1,0],[.27,.91,0],.056,cream)
+ rod(bike,[.52,.1,0],[-.38,.69,0],.051,0xb83f29)
+ rod(bike,[-.29,.13,0],[-.42,1.16,0],.05,cream)
+ rod(bike,[-.42,1.16,-.25],[-.42,1.16,.25],.028,iron)
+ rod(bike,[-.34,.38,-.09],[-.34,.38,.09],.24,iron)
+ mesh(bike,new T.TorusGeometry(.24,.025,8,32),0xcb4826,-.34,.38,.09)
+ egg(bike,.27,.94,0,.2,.068,.14,iron)
+ cube(bike,-.42,1.25,0,.08,.15,.23,iron).rotation.z=.39
+ bulb(10.24,8.35);bulb(7.5,5.26);bulb(2.53,2.6);bulb(2.46,7.64);bulb(11.36,2.06)
  b(W/2,2.85,D/2,W+.08,.11,D+.12,cream)
  roof(W/2,D/2,W+.1,D+.12,2.91,2.47)
- // South balcony above the glazed porch, with its own continuous floor.
- b(8.65,-.07,11.98,5.84,.14,2.02,oak)
- for(const x of [5.74,11.56]){
-  block(x,12,.09,2)
-  for(let i=0;i<10;i++)b(x,.49,11+i*.2,.046,.99,.046,iron)
-  b(x,1,12,.08,.076,2,oak)
+ const midZ=D+balconyDepth/2,endZ=D+balconyDepth
+ b(balconyX,-.07,midZ,balconyWidth,.14,balconyDepth,oak)
+ for(const x of [bedroomWall,bedroomWall+balconyWidth]){
+  block(x,midZ,.09,balconyDepth)
+  for(let i=0;i<10;i++)b(x,.49,D+i*balconyDepth/10,.046,.99,.046,iron)
+  b(x,1,midZ,.08,.076,balconyDepth,oak)
  }
- block(8.65,12.98,5.84,.07)
- for(let i=0;i<=30;i++)b(5.74+i*.194,.49,12.98,.046,.99,.046,iron)
- b(8.65,1,12.98,5.9,.076,.08,oak)
+ block(balconyX,endZ,balconyWidth,.07)
+ for(let i=0;i<=34;i++)b(bedroomWall+i*balconyWidth/34,.49,endZ,.046,.99,.046,iron)
+ b(balconyX,1,endZ,balconyWidth+.06,.076,.08,oak)
  Y=0
  scene=yard
  // Bathhouse, covered porch and outdoor toilet.
@@ -9671,7 +9709,7 @@ function enterDacha(){
   if(Math.abs(x)>15.75||z< -13.75||z>15.75)return false
   const y=stair(x,z),floor=level>H/2?H:0
   if(Math.abs((y??floor)-level)>.21)return false
-  if(floor&&!within(x,z,W/2,house.position.z+D/2,W/2,D/2)&&!within(x,z,8.65,house.position.z+12,2.92,1.1))return false
+  if(floor&&!within(x,z,W/2,house.position.z+D/2,W/2,D/2)&&!within(x,z,balconyX,house.position.z+midZ,balconyWidth/2,balconyDepth/2+.01))return false
   if(blocks.some(([a,c,w,d,y])=>floor===y&&within(x,z,a,c,w,d)))return false
   return !doors.some(o=>o.y===floor&&o.t<.8&&within(x,z,o.x,o.z,o.along?o.width/2:.23,o.along?.23:o.width/2))
  }

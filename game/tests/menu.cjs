@@ -93,11 +93,16 @@ if(id==='dacha'){
  }
  inside(9.25,2.94)
  straight(12.05,1,3);winders(true);straight(7.86,-1,16)
- inside(7.86,6.42)
- inside(3.88,6.42);inside(7.93,6.42)
- inside(7.93,10.38);inside(7.28,10.38);use();inside(7.28,12.38)
- assert(eye[1]>4.4&&!exploration.free(7.28,15.1))
- inside(7.28,10.36);inside(7.93,10.36);inside(7.93,1.14)
+ inside(8.9,1.14)
+ for(const z of [4.32,6.08]){
+  inside(8.9,z);inside(6.65,z)
+  assert(!exploration.free(5.83,z+2.15))
+  use();inside(4.3,z);inside(6.65,z);use();inside(8.9,z)
+ }
+ inside(8.9,10.32);use();inside(8.9,12.38)
+ assert(eye[1]>4.4&&!exploration.free(8.9,15.01))
+ inside(12,12.38);inside(6.2,12.38);inside(8.9,12.38)
+ inside(8.9,10.36);inside(8.9,1.14);inside(7.93,1.14)
  straight(12.05,1,11);winders(false);straight(9.25,-1,0)
  inside(9.25,12.05);inside(-4,12.05)
  walk(-4,-3.1);walk(-12.83,-3.1);walk(-12.83,-9.41)
