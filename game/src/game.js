@@ -1535,6 +1535,7 @@ function view(album,replay=false){
  if(album){page=0;albumView();return}
  overlay(replay?'replay':'photo','<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="print" viewBox="0 0 400 488"><g transform="translate(12 13) rotate(-1 185 210)">'+polaroid()+'</g><text x="200" y="474" fill="#fff" text-anchor="middle" font-size="15">E — в журнал</text></svg>')
 }
+let nightmare=null
 let hq=false
 function enterHQ(){
  hq=true;watchStart=null;keys.clear();eye.splice(0,3,.28,1.58,1.96);yaw=.025;pitch=.025;focus=0;elapsed=0;until=0
@@ -1755,7 +1756,7 @@ function frame(ms){
  headYaw+=(targetYaw-headYaw)*(1-Math.exp(-dt*3.6))
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
- let speed=(ending>=0||washing>=0?0:dt)*1.72*(down('ShiftLeft','ShiftRight')?1.25:1)/Math.max(1,Math.hypot(f,r))
+ let speed=(nightmare?.locked||ending>=0||washing>=0?0:dt)*1.72*(down('ShiftLeft','ShiftRight')?1.25:1)/Math.max(1,Math.hypot(f,r))
  function free(x,z){if(exploration)return exploration.free(x,z);if(returned&&z>=2.48)return Math.abs(x-AX)<.46&&z<6.64;if(back47&&x< -1.72&&z< -.79)return false;if(nagSeat&&x>1.59&&z>-1.68&&z<1.78)return false;if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12-pepShift,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
@@ -1996,7 +1997,9 @@ function albumView(){
  html=html.slice(0,a)+(page===4?'05 / НАБЕРЕЖНАЯ':page===3?'04 / ХАТА МИДЫ':page===2?'03 / ТРУБЫ':'02 / ШТАБ')+'</text><text x="610" y="88">ПРЕДМЕТ</text></g>'
  for(let i=0;i<4;i++){
  let x=[68,297,182,688][i],y=[129,110,336,132][i],w=i===3?245:211,h=i===3?283:196,ok=i===3?has:bits&(1<<i)
- let content=ok?(i<3?printHQ(i):'<image href="'+(page===4?shorePics:page===3?midPics:page===2?yardPics:pics)[i]+'" width="245" height="283"/>'):
+ let content=ok?(i<3?printHQ(i):page===1?
+ '<svg y="19" width="245" height="245" viewBox="0 0 400 401"><defs><clipPath id="hqPacketCut"><path d="M40 16 Q157 6 337 7 L339 32 Q323 36 339 42 Q346 149 346 244 L360 385 L43 393 Q41 365 51 342 C64 303 45 300 45 225 L39 83 L40 49 Q55 42 40 38 Z"/></clipPath></defs><image href="'+pics[i]+'" width="400" height="401" clip-path="url(#hqPacketCut)"/></svg>':
+ '<image href="'+(page===4?shorePics:page===3?midPics:page===2?yardPics:pics)[i]+'" width="245" height="283"/>'):
  '<rect width="'+w+'" height="'+h+'" fill="none" stroke="#735640" stroke-dasharray="6 4"/><text x="'+w/2+'" y="'+h/2+'" text-anchor="middle" font-size="26" fill="#806542">?</text>'
  html+='<g transform="translate('+x+' '+y+') rotate('+[-4,4,-2,3][i]+' 105 98)">'+content+'</g>'
  }
@@ -2023,6 +2026,7 @@ function handle(k){
  if(mode==='review'){if(k==='ArrowRight')browse(1);if(k==='ArrowLeft')browse(-1);if(k==='KeyE'||k==='Tab')albumView();return true}
  if(mode==='collect'){if(k==='KeyE'){if(page===3)midBook.bits|=1<<inspect;else if(page===2)yardBook.bits|=1<<inspect;else photos|=1<<inspect;rustle();play();note('Добавлено в журнал · '+(albumBits().toString(2).split('1').length-1)+'/3');act=''}return true}
  if(mode!=='play')return false
+ if(nightmare&&k==='KeyE'){nightmare.use();return true}
  if(ending>=0||washing>=0)return true
  if(k==='Tab'){page=nagSeat?4:exploration?.mid||rounds===3?3:exploration?.pipes?2:+hq;albumView();return true}
  if(!hq||k!=='KeyE')return false
@@ -2031,9 +2035,9 @@ function handle(k){
  if(act.startsWith('door')){opened[i]=!opened[i];playSample('hinge',.51,false,opened[i]?0:.16)}
  if(act==='mirror'){mirror=1;playSample('shock',.84);note('Что-то мне не хорошо... Надо умыться.')}
  if(act.startsWith('wash')){washing=elapsed;waters[i].visible=true;for(let j=0;j<19;j++){fx(1870,.42,.076,j*.11);fx(640,.31,.052,j*.11)}}
- if(act.startsWith('pic'))showPic(i)
+ if(act.startsWith('pic')&&!(photos&(1<<i))){page=1;showPic(i)}
  if(act==='hint')talk([0,1,2].find(i=>!(photos&(1<<i))))
- if(act==='bag'){item=true;ending=elapsed;rustle();note('Добавлено в журнал · Пакетик с глазом')}
+ if(act==='bag'){act='';nightmare=startNightmare()}
  act='';return true
 }
 let track,second=false,air,score
@@ -2045,6 +2049,7 @@ function playSample(name,gain,loop=false,delay=0){
  src.start(ctx.currentTime+delay);return volume
 }
 function hqTick(dt,look){
+ if(nightmare){nightmare.tick(dt,look);return}
  if(!air&&mix){
  let hiss=ctx.createBufferSource(),lowpass=ctx.createBiquadFilter();lowpass.frequency.value=290;hiss.buffer=mix.noise;hiss.loop=true;air=bus(mix.main,.041);hiss.connect(lowpass);lowpass.connect(air);hiss.start()
  }
@@ -2093,18 +2098,13 @@ function hqTick(dt,look){
  border.visible=act==='pic'+i||i===3&&act==='bag';img.material.color.setHex(border.visible?0xffffff:i===3?0xaaaaaa:0x706b66)
  })
  $('prompt').textContent=act&&wash<0&&end<0?'E — '+label:''
- if(end>=0){
- if(end>2.1&&!itemSmoke){itemSmoke=true;fx(1310,1,.13);fx(630,1,.11,.82)}
- if(end>4.1&&!laughed){laughed=true;talk(5);let m=document.createElement('div');m.style.cssText='position:fixed;inset:30% 27%;background:radial-gradient(ellipse,#cce2f54a,transparent 70%);pointer-events:none';document.body.append(m);m.animate([{opacity:0},{opacity:1,offset:.24},{opacity:0,transform:'translateY(-42vh) scale(2)'}],1800).onfinish=()=>m.remove()}
- let fall=Math.min(1,Math.max(0,(end-6.55)/1.62))
- c.style.filter='blur('+(Math.max(0,end-5.3)*3)+'px)';eye[1]=1.58-1.37*fall*fall;pitch=-.78*fall;c.style.transform='scale('+(1+.8*fall)+') rotate('+fall*42+'deg)'
- if(end>7.72)$('fade').style.opacity=1
- if(end>9.45)backHome()
- }
 }
-let itemSmoke=false,laughed=false
 let hdHQ
 function drawExtra(w,h,look){
+ if(nightmare?.classroom){
+ lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye);lens.lookAt(...eye.map((n,i)=>n+look[i]))
+ renderer.clear();renderer.render(nightmare.classroom,lens);return
+ }
  hdHQ??=clearScene(T,renderer,room2,"shtab")
  lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye);lens.lookAt(...eye.map((n,i)=>n+look[i]));if(hdHQ)hdHQ(lens);else renderer.render(room2,lens)
  if(washing<0&&ending<0)return

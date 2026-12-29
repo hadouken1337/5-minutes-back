@@ -477,7 +477,7 @@ function friend(big){
  }else for(let d of [-1,1]){
  const upper=d<0
  const elbow=[d*.222,upper?1.105:1.175,upper?.241:.208]
- const wrist=upper?[.108,1.113,.310]:[-.092,1.245,.149]
+ const wrist=upper?[.108,1.113,.305]:[-.092,1.245,.149]
  sleeve(torso,[d*.202,1.422,0],elbow,wrist,upper?.054:0)
  fingers(torso,wrist,-d,upper?2.38:-1.59,upper?'upper':'lower')
  }

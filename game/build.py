@@ -39,7 +39,7 @@ template = read("src/template.html")
 # Reuse the yard's facial calibration, including the animated lower jaw.
 speech_src=read("yard6/actors.js")
 speech08=speech_src[speech_src.index("const lipFit="):speech_src.index("const voices6=")]
-source = "function mouth08(head){const V=(...a)=>new T.Vector3(...a),pi=Math.PI;"+speech08+";return fitSpeech(head,2)}\n"+read("pep/clear.js")+"\n"+read("src/scene08.js")+"\n"+read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/bedroom.js") + "\n" + read("src/journal47.js") + "\n" + read("src/furnishing47.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/night47.js") + "\n" + read("src/finale.js") + "\n" + read("src/retro47.js") + "\n" + read("src/sunset47.js") + "\n" + read("src/ward.js") + "\n" + read("src/drive.js") + "\n" + read('src/pipesRift.js')+'\n'+read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
+source = "function mouth08(head){const V=(...a)=>new T.Vector3(...a),pi=Math.PI;"+speech08+";return fitSpeech(head,2)}\n"+read("pep/clear.js")+"\n"+read("src/scene08.js")+"\n"+read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/bedroom.js") + "\n" + read("src/journal47.js") + "\n" + read("src/furnishing47.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/night47.js") + "\n" + read("src/finale.js") + "\n" + read("src/retro47.js") + "\n" + read("src/sunset47.js") + "\n" + read("src/ward.js") + "\n" + read("src/drive.js") + "\n" + read('src/lesson.js')+'\n'+read('src/shtabLoop.js')+'\n'+read('src/pipesRift.js')+'\n'+read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
 midy = root.parent/'уровни'/'уровень 4 хата миды'
 source += '\nconst midEnvelope='+read('src/mouth.json')+';'
 source += '\n'+read('src/midCourt.js')+'\n'+read('src/midy.js')+'\n'+read('src/desktop.js')
@@ -74,7 +74,23 @@ def archive47():
     bottle="data:"+img["mimeType"]+";base64,"+base64.b64encode(raw[start:start+v["byteLength"]]).decode()
     return json.dumps([pages,yard,bottle],ensure_ascii=False).encode()
 
+# Use the same graduate and classmates as the embankment, without launching its scene.
+shore_source=read('nab/shore.js')
+def shared_section(a,b):
+    start=shore_source.index(a)
+    return shore_source[start:shore_source.index(b,start)]
+source+='\nfunction schoolCast(scene){const V=(...a)=>new T.Vector3(...a),PI=Math.PI,iron=0x868586;\n'+shared_section('let seed=2016','scene.fog=')+shared_section('const cube=new T.BoxGeometry','function surface(')+shared_section('const round=new T.SphereGeometry','// Faint pools')+'\nreturn pupil}\n'
+lesson_dir=root.parent/'уровни'/'уровень 2 штаб'/'звуки'
+lesson_files={f"lesson{i}.wav":lesson_dir/'голоса'/('дэк' if i<7 else 'миша')/f'{i%7+1:02}.wav' for i in range(10)}
+lesson_files['dekLoop.wav']=lesson_dir/'голоса'/'дэк'/'08.wav'
+lesson_files.update({f"{k}.wav":lesson_dir/f"{k}.wav" for k in ('teacher','giggle','drain','pages')})
+source=source.replace('// OPTIONAL_VOICES',''.join(f"tracks.{Path(k).stem}='@@{k}@@'\n" for k in lesson_files)+'// OPTIONAL_VOICES')
+for folder,names in [('yard6','01-Shades 02-Red 03-Cap 04-Track 05-Denim Nurse Grandma Left Right'),('models','Pep')]:
+    for k in names.split():
+        lesson_files[k+'.glb']=root/folder/(k+'.glb')
 def asset(name):
+    if name in lesson_files:
+        return lesson_files[name].read_bytes()
     if name=="archive47.json":
         return archive47()
     if name in voice47:

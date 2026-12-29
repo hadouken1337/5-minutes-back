@@ -8,7 +8,10 @@ const Image=class{},eye=[0,1.58,1],ctx={currentTime:0},clips={},notes=[],parts={
 const $=s=>parts[s]??={},note=s=>notes.push(s),mouthLevel=()=>.4,friendsPose=()=>{}
 let midSeat,actor=-1,elapsed=0,until,conversation=-1,say,focus=7,voiceUntil
 const speak=k=>{voiceUntil=ctx.currentTime+3}
-eval(g.slice(g.indexOf('function group('),g.indexOf('function canvas2('))+friends.slice(0,friends.indexOf('function friend('))+fs.readFileSync('src/zema.js','utf8')+fs.readFileSync('src/return.js','utf8')+`
+const back47=false,afterCourt=false
+const wardrobe=fs.readFileSync('src/scene08.js','utf8').replace('@@scene08.glb@@',fs.readFileSync('assets/scene08.glb').toString('base64'))
+const loader=fs.readFileSync('src/furnishing47.js','utf8').split('function keepsake47')[0]
+eval(loader+wardrobe.slice(0,wardrobe.indexOf('function ceiling08'))+wardrobe.slice(wardrobe.indexOf('function cutSleeve08'),wardrobe.indexOf('function bun08'))+g.slice(g.indexOf('function group('),g.indexOf('function canvas2('))+friends.slice(0,friends.indexOf('function friend('))+fs.readFileSync('src/zema.js','utf8')+fs.readFileSync('src/return.js','utf8')+`
 rounds=2
 seatedZema=restoreCorner(home)
 homeTick();assert.equal($('prompt').textContent,'E — поговорить')
