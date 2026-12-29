@@ -475,9 +475,9 @@ if(id==='dacha'){
  assert(!starts.slice(silent).some(b=>[clips.walk47,clips.walk147,clips.walk247].includes(b)))
  advance();step(20);advance();step(20);assert.equal(exploration.stage,'lake')
  advance();stage('sunset')
- step(200);assert(exploration.locked()&&!els.novel47.hidden)
+ step(420);assert(exploration.stage==='sunset'&&exploration.locked()&&!els.novel47.hidden)
  assert(!anelMusic.stopAt)
- stage('visions',340);assert(anelMusic.stopAt)
+ stage('visions',30);assert(anelMusic.stopAt)
  assert.equal(starts.filter(b=>b===clips.segaSunset47).length,1)
  const visions=exploration.scene
  const firstFace=visions.getObjectByName('inspector47'),secondFace=visions.getObjectByName('coach47')

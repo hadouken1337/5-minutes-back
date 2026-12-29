@@ -580,6 +580,7 @@ const lakeLines47=[
  'Пока ОНИ не пришли.'
 ]
 // Draw the live lake behind the heads, so fading the water never dims the faces.
+const sunsetDuration47=22
 function alarmVisions47(ch,novel,drawSunset){
  const {texture,canvas}=novel,g=canvas.getContext('2d')
  texture.generateMipmaps=false
@@ -615,7 +616,7 @@ function alarmVisions47(ch,novel,drawSunset){
   }
   const darkness=smooth47(t/7.6)
   if(darkness<1){
-   drawSunset(16+t)
+   drawSunset(sunsetDuration47+t)
    g.fillStyle='rgba(0,0,0,'+darkness+')'
    g.fillRect(0,0,1280,720)
    texture.needsUpdate=true
@@ -656,7 +657,7 @@ function lakeEnding47(){
   if(ch.stage==='sunset'){
    drawSunset(t)
    $('fade').style.opacity=1-smooth47(t/1.35)
-   if(t>=16){theme(false,5.5);ch.set('visions',true);visions(0)}
+   if(t>=sunsetDuration47){theme(false,5.5);ch.set('visions',true);visions(0)}
    return
   }
   if(ch.stage==='pier'){

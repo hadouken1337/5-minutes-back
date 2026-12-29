@@ -175,7 +175,9 @@ function sunset47(canvas){
  }
  function cigarette(t){
   const ramp=(a,b)=>smooth47((t-a)/(b-a))
-  const show=ramp(2,4.2),inhale=ramp(6,7.6)-ramp(9.4,11.3),lower=ramp(17,19.5)
+  const puff=t<14?0:8
+  const inhale=ramp(6+puff,7.6+puff)-ramp(9.4+puff,11.3+puff)
+  const show=ramp(2,4.2),lower=ramp(sunsetDuration47+1,sunsetDuration47+3.5)
   if(!show||lower===1)return
   g.save()
   g.translate(1023-322*inhale+10*sin(t),558+370*(1-show+lower)+151*inhale+5*sin(2*t))
@@ -201,10 +203,11 @@ function sunset47(canvas){
    glow(g,x,y,6+32*k,['#ffebdc','#ffecea00'])
   }
   g.globalAlpha=1
-  const breath=ramp(10,11.4)-ramp(11.4,15)
+  const exhale=t<18?10:18
+  const breath=ramp(exhale,exhale+1.4)-ramp(exhale+1.4,exhale+5)
   if(breath>0){
    g.globalAlpha=.22*breath
-   for(let i=0;i<8;i++)glow(g,665+43*sin(i)+20*(t-10),747-52*(t-10)-13*i,80+15*i,['#ffe8da','#fff3ed00'])
+   for(let i=0;i<8;i++)glow(g,665+43*sin(i)+20*(t-exhale),747-52*(t-exhale)-13*i,80+15*i,['#ffe8da','#fff3ed00'])
    g.globalAlpha=1
   }
  }
