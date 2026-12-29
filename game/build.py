@@ -36,7 +36,10 @@ def local_screens():
 
 local_screens()
 template = read("src/template.html")
-source = read("pep/clear.js")+"\n"+read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/bedroom.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/night47.js") + "\n" + read("src/finale.js") + "\n" + read("src/retro47.js") + "\n" + read("src/sunset47.js") + "\n" + read("src/ward.js") + "\n" + read("src/drive.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
+# Reuse the yard's facial calibration, including the animated lower jaw.
+speech_src=read("yard6/actors.js")
+speech08=speech_src[speech_src.index("const lipFit="):speech_src.index("const voices6=")]
+source = "function mouth08(head){const V=(...a)=>new T.Vector3(...a),pi=Math.PI;"+speech08+";return fitSpeech(head,2)}\n"+read("pep/clear.js")+"\n"+read("src/scene08.js")+"\n"+read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/bedroom.js") + "\n" + read("src/journal47.js") + "\n" + read("src/furnishing47.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/night47.js") + "\n" + read("src/finale.js") + "\n" + read("src/retro47.js") + "\n" + read("src/sunset47.js") + "\n" + read("src/ward.js") + "\n" + read("src/drive.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
 midy = root.parent/'уровни'/'уровень 4 хата миды'
 source += '\nconst midEnvelope='+read('src/mouth.json')+';'
 source += '\n'+read('src/midy.js')+'\n'+read('src/desktop.js')
@@ -52,7 +55,35 @@ def apartment_media(inline):
     return 'const midyFiles='+json.dumps(urls,ensure_ascii=False)+';\n'
 pattern = r"@@([\w.-]+)@@"
 # Use the numbered originals when available.
+kostya_dir = root.parent / "уровни/уровень 7 хата костяна"
+kostya_voices = ("bedtime tea dinner corner panic no neck dream time late keys alarm calls hurry "
+                 "apology cellEntry morning morning1 morning2 morning3").split()
+voice47 = {key+"47.wav": kostya_dir/"звуки/голоса/костян"/f"{i:02}.wav"
+           for i,key in enumerate(kostya_voices,1)}
+def archive47():
+    # Reuse the same completed pages and photos as in the yard chapter.
+    pages = json.loads(read("yard6/previous.js").split("=",1)[1].strip().rstrip(";"))
+    yard = re.findall(r'"memory[12]":\s*"(data:image/[^"]+)"',read("yard6/records.js"))
+    assert len(pages)==5 and len(yard)==2
+    raw=(root/"yard6/Honey.glb").read_bytes()
+    end=20+int.from_bytes(raw[12:16],"little")
+    glb=json.loads(raw[20:end])
+    img=glb["images"][0]
+    v=glb["bufferViews"][img["bufferView"]]
+    start=end+8+v.get("byteOffset",0)
+    bottle="data:"+img["mimeType"]+";base64,"+base64.b64encode(raw[start:start+v["byteLength"]]).decode()
+    return json.dumps([pages,yard,bottle],ensure_ascii=False).encode()
+
 def asset(name):
+    if name=="archive47.json":
+        return archive47()
+    if name in voice47:
+        return voice47[name].read_bytes()
+    if name in ("memory47-1.jpg","memory47-2.jpg"):
+        return (kostya_dir/"фотографии"/name.split("-")[1]).read_bytes()
+    role=kostya_dir/"звуки/голоса/роли"/name
+    if role.is_file():
+        return role.read_bytes()
     if name.startswith("midHome"):
         return (midy/'подвал'/(['андрюха','зёма','дэк','саня','пеп'][int(name[7])]+'.mp3')).read_bytes()
     if name.startswith("afterPipes"):

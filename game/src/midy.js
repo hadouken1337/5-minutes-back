@@ -143,7 +143,7 @@ function cushion(p,x,y,z,w,h,d,m){
 function andrew(parent,x,y,z){
  const root=group(parent,x,y,z);root.rotation.y=Math.PI/2
  const head=portrait3(root,false,4);head.scale.setScalar(1.09);head.userData.fitNeck()
- const navy=suiting(0x171820,poplin,rib,.38),skin=0xc79076,metal=0x59433b
+ const navy=suiting(0x24232b,poplin,rib,.38),skin=0xc79076,metal=0x59433b
  const pat=canvas2(256,128)
  pat.fillStyle='#7746a1';pat.fillRect(0,0,256,128)
  for(let i=0;i<8;i++){
@@ -159,23 +159,21 @@ function andrew(parent,x,y,z){
    return [s*(w+.009)*sin(a),h-.022,(d+.014)*cos(a)+.002*sin(8*a+20*v),u*.55,h*2]})
   plate(root,shirt,[s*.04,.602,.075],[s*.128,.563,.06],[s*.123,.48,.145],[s*.16,.54,.11])
   for(let i=0;i<5&&s===1;i++)egg(root,.09,.08+i*.092,.15,.005,.005,.004,0xb3a99b)
-  const rim=mesh(head,new T.TorusGeometry(.032,.0015,6,36),metal,s*.036,.001,.097);rim.scale.y=.9;rim.rotation.y=s*.24
+  const rim=mesh(head,new T.TorusGeometry(.033,.0027,6,36),metal,s*.036,.001,.097);rim.scale.y=.9;rim.rotation.y=s*.24
   rod(head,[s*.066,.005,.09],[s*.081,.007,-.009],.0015,metal)
-  const knee=[s*.17,.063,.425]
-  limb(root,[s*.106,.075,0],knee,.111,.087,navy);egg(root,...knee,.09,.087,.09,navy)
-  limb(root,knee,[s*.204,-.339,.48],.086,.066,navy)
-  egg(root,s*.204,-.363,.478,.059,.069,.066,0xeae6df)
-  egg(root,s*.212,-.394,.545,.063,.047,.142,0xf5f2ea).rotation.y=s*.12
+
  }
  rod(head,[-.008,.003,.1],[.008,.003,.1],.0017,metal)
+ const lower08=fit08(root,'trainer');lower08.position.y=-.448
  const arms=[-1,1].map(s=>{
  const arm=group(root,s*.214,.508,0)
  const sleeve=shirt.clone();sleeve.map=cotton.clone();sleeve.map.repeat.x=1.6;sleeve.map.needsUpdate=true
- tailor(arm,[[-.16,.089,.092,.03,s*.026],[-.148,.09,.093,.027,s*.026],[-.065,.085,.097,.012,s*.017],[0,.082,.084],[.034,.065,.067],[.052,.014,.025]],sleeve)
+ tailor(arm,[[-.174,.076,.085,.033,s*.033],[-.164,.082,.09,.032,s*.031],[-.148,.09,.093,.027,s*.026],[-.065,.085,.097,.012,s*.017],[0,.082,.084],[.032,.065,.067,0,-s*.018],[.055,.019,.027,0,-s*.051]],sleeve)
  const elbow=[s*.058,-.268,.065]
- limb(arm,[s*.024,-.12,.025],elbow,.067,.055,skin);egg(arm,...elbow,.055,.056,.055,skin)
+ const bare=new T.MeshStandardMaterial({color:skin,roughness:.89,side:T.DoubleSide})
+ cutSleeve08(arm,bare,[s*.027,-.121,.026],[s*.045,-.205,.044],elbow,.068,.054)
  const fore=group(arm,...elbow)
- limb(fore,[0,0,0],[-s*.16,0,.225],.054,.036,skin)
+ cutSleeve08(fore,bare,[0,0,0],[-s*.068,.003,.095],[-s*.16,0,.225],.058,.035)
  const palm=group(fore,-s*.16,0,.225)
  egg(palm,-s*.016,0,.035,.041,.046,.054,skin)
  for(let j=0;j<4;j++){
@@ -211,16 +209,11 @@ function andrew(parent,x,y,z){
 function midRestore(){
  midBook.bits=7;midBook.ticket=true;reply=-1
  const seat=group(home,-2.36,0,1.28);seat.rotation.y=Math.PI/2
- const m=midMat('seat'),rose=suiting(0xbc775c,poplin,rib,.6)
- cushion(seat,0,.21,0,.91,.35,.85,rose);cushion(seat,0,.395,.04,.73,.11,.73,m)
- cushion(seat,0,.65,-.32,.88,.86,.27,rose).rotation.x=-.14
- cushion(seat,0,.74,-.191,.62,.65,.16,m)
- for(const s of [-1,1]){
- cushion(seat,s*.412,.37,0,.174,.47,.86,rose);cushion(seat,s*.412,.594,.04,.19,.15,.86,rose)}
+ fit08(seat,'chair')
  sheet(home,-2.972,1.53,1.25,1.02,.50,midyFiles.posters).rotation.y=Math.PI/2
  const frame=group(home,-2.954,1.91,.54);frame.rotation.y=Math.PI/2;frame.rotateZ(-.13)
  cube(frame,0,0,0,.318,.402,.043,0x37291b);sheet(frame,0,0,.024,.267,.35,midyFiles.stalin)
- midSeat=andrew(home,-2.34,.448,1.28);midSeat.mod.visible=false
+ midSeat=andrew(home,-2.34,.448,1.28);midSeat.mod.visible=true
  targets.push([-2.2,1.01,1.28,.45]);yaw=-1.49;pitch=-.19
 }
 function buildMidy(){

@@ -1,9 +1,9 @@
 // Seated rig in metres, origin at the seat. Both scenes use the same portrait.
 function makeZema(parent,inside){
  const root=group(parent,0,0,0),body=group(root,0,.03,0)
- const black=suiting(0x23252b,suitWool,weave,.28),shell=suiting(0x282b30,poplin,rib,.38)
- const trim=suiting(0x15161a,suitWool,weave,.5),pants=suiting(0x1b2029,poplin,rib,.23)
- const knit=suiting(0x142649,suitWool,weave,.83),stripe=0xbdb9ad
+ const black=suiting(0x23252b,suitWool,weave,.28),shell=suiting(0x39383f,poplin,rib,.38)
+ const trim=suiting(0x252327,suitWool,weave,.5),pants=suiting(0x1b2029,poplin,rib,.23)
+ const knit=suiting(0x18181d,suitWool,weave,.83),stripe=0xbdb9ad
  const head=portrait3(body,false,true)
  head.position.set(0,.723,.054);head.scale.set(1.075,1.04,1.035)
  rod(body,[0,.51,0],[0,.69,.043],.077,flesh,.066)
@@ -19,7 +19,7 @@ function makeZema(parent,inside){
   const lid=egg(head,s*.031,0,.082,.015,.006,.003,0xb47c65)
   lid.rotation.y=s*.44;lids.push(lid)
  }
- const rows=[[.015,.15,.107],[.043,.193,.14],[.064,.204,.149],[.083,.198,.151],[.13,.205,.152],[.18,.189,.132],[.27,.181,.132],[.35,.203,.143],[.457,.229,.148],[.518,.235,.134],[.563,.215,.115],[.595,.122,.092],[.603,.078,.073]]
+ const rows=[[.015,.15,.107],[.043,.193,.14],[.064,.204,.149],[.083,.198,.151],[.13,.205,.152],[.18,.189,.132],[.27,.181,.132],[.35,.203,.143],[.457,.229,.148],[.518,.219,.134],[.563,.192,.115],[.595,.122,.092],[.603,.078,.073]]
  tailor(body,rows,shell)
  // Raised welts, a recessed zip and angled hand pockets.
  for(let i=1;i<rows.length;i++){
@@ -62,10 +62,7 @@ function makeZema(parent,inside){
   const elbow=inside?[s*.077,-.284,.09]:[s*.052,-.286,.154]
   const end=inside?[s*.105,-.293,.363]:[-s*.139,-.255,.376]
   const start=[0,0,0]
-  egg(arm,0,-.02,0,.092,.092,.108,shell)
-  limb(arm,start,elbow,.093,.078,shell)
-  egg(arm,...elbow,.08,.08,.08,shell)
-  limb(arm,elbow,end,.079,.055,shell)
+  cutSleeve08(arm,shell,start,elbow,end,.095,.056)
   const cuff=new T.Vector3(...end).lerp(new T.Vector3(...elbow),.13)
   rod(arm,cuff.toArray(),end,.06,trim,.056)
   const hand=fingers(arm,end,s,0,'sill')
@@ -142,42 +139,7 @@ function cornerBlocked(x,z){
 function restoreCorner(scene){
  const seat=group(scene,corner.x,0,corner.z)
  seat.rotation.y=corner.yaw
- const fabric=canvas2(512,512)
- fabric.fillStyle='#99785e';fabric.fillRect(0,0,512,512)
- let seed=79
- const rand=()=>((seed=seed*16807%2147483647)/2147483647)
- for(let i=0;i<210;i++){
-  const x=rand()*512,y=rand()*512,w=2+rand()*12,h=28+rand()*115,b=rand()*25-12
-  fabric.fillStyle=['#34261ee3','#4c3527b8','#d0b59697','#2418139c'][i%4]
-  for(const u of [x-512,x,x+512])for(const v of [y-512,y]){
-   fabric.beginPath();fabric.moveTo(u,v)
-   fabric.bezierCurveTo(u+b,v+.34*h,u-b,v+.61*h,u+b,v+h)
-   fabric.bezierCurveTo(u-b+w,v+.62*h,u+b+w,v+.34*h,u,v);fabric.fill()
-  }
- }
- for(let i=0;i<38000;i++){
-  fabric.fillStyle=rand()<.5?'#120f0b37':'#f3d9b737';fabric.fillRect(rand()*512,rand()*512,1,1+rand()*3)
- }
- const map=new T.CanvasTexture(fabric.canvas)
- map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping
- const velvet=new T.MeshStandardMaterial({map,roughness:.99,bumpMap:map,bumpScale:.0018,side:T.DoubleSide})
- const pow=x=>Math.sign(x)*Math.abs(x)**.43
- function pad(x,y,z,w,h,d){
-  return patch3(seat,velvet,72,32,(u,v)=>{
-   const a=u*Math.PI*2,b=(v-.5)*Math.PI,k=pow(cos(b))
-   return [x+w*pow(sin(a))*k,y+h*pow(sin(b))+.003*sin(11*a)*k,z+d*pow(cos(a))*k,4*w*u+u,2*h*v+.3*v]
-  })
- }
- pad(0,.22,0,.411,.156,.386)
- pad(0,.398,.062,.331,.077,.338)
- pad(0,.626,-.252,.402,.36,.115)
- for(let i=0;i<3;i++)pad(0,.535+i*.17,-.176-i*.014,.335,.106,.112)
- for(const s of [-1,1]){
-  pad(s*.358,.39,.02,.081,.217,.382)
-  pad(s*.355,.606,.013,.092,.057,.393)
-  for(const z of [-.29,.29])cube(seat,s*.34,.052,z,.076,.102,.071,0x291e18)
- }
- egg(seat,0,.008,0,.51,.008,.53,new T.MeshBasicMaterial({color:0x100b06,transparent:true,opacity:.64}))
+ fit08(seat,'corner')
  const calendar=sheet(scene,-2.982,1.48,corner.z+.15,.402,.589,'data:image/jpeg;base64,@@forbes.jpg@@',1)
  calendar.rotation.y=Math.PI/2;calendar.rotateZ(-.025);calendar.material.color.set(0xae926f)
  const poster=sheet(scene,corner.x+.05,1.99,2.978,.36,.451,'data:image/jpeg;base64,@@leftposter.jpg@@',1)

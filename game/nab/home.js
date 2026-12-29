@@ -78,23 +78,7 @@ function restoreLakeside(graduate){
  }
  mat.map=new T.CanvasTexture(weave.canvas);mat.map.colorSpace=T.SRGBColorSpace
  const B=(...a)=>cube(set,...a),C=(...a)=>cushion(set,...a)
- C(0,.226,0,2.39,.33,.92,side)
- for(const s of [-1,1]){
- for(const d of [-1,1])B(1.05*s,.08,d*.33,.084,.16,.084,brown)
- C(s*1.14,.42,0,.184,.41,.95,side)
- C(s*1.14,.63,0,.214,.14,.95,cover)
- rod(set,[s*1.14,.15,.46],[s*1.14,.59,.48],.049,brown,.065)
- }
- for(let i=-1;i<=1;i++){
- const u=i*.705
- const pad=C(u,.44,.078,.707,.14,.784,mat)
- const {position,uv}=pad.geometry.attributes
- for(let k=0;k<position.count;k++)uv.setXY(k,.5+(position.getX(k)-u)/.707,.5+(position.getZ(k)-.078)/.784)
- C(u,.751,-.317,.724,.792,.326,side)
- C(u,.787,-.219,.564,.671,.235,cover)
- for(const s of [-1,1])egg(set,u+.17*s,.794,-.101,.018,.018,.009,0x56493a)
- }
- B(0,.459,.468,2.11,.048,.015,0x947756)
+ fit08(set,'sofa')
  // Art and two canvas respirators suspended on the green door.
  B(-.29,1.56,-.52,1.13,.584,.036,0x261d18)
  sheet(set,-.29,1.56,-.499,1.1,.56,nabDetails.london)
@@ -175,15 +159,12 @@ function restoreLakeside(graduate){
  rig.arms.forEach((arm,i)=>{
  arm.visible=false
  const shirt=arm.children[0].material,skin=arm.children[1].material
- const shoulder=[i?.918:.51,1.055,.115]
+ const shoulder=[i?.902:.523,1.047,.113]
  const elbow=i?[1.083,.772,.167]:[.428,.819,.218]
  const wrist=i?[1.103,.747,.406]:[.557,.716,.413]
  const palm=i?[1.106,.738,.471]:[.582,.706,.468]
- rod(set,shoulder,elbow,.078,shirt,.062)
- egg(set,...shoulder,.078,.073,.078,shirt)
- egg(set,...elbow,.062,.066,.062,shirt)
- rod(set,elbow,wrist,.062,shirt,.046)
- rod(set,new T.Vector3(...wrist).lerp(new T.Vector3(...elbow),.16).toArray(),wrist,.051,shirt,.049)
+ cutSleeve08(set,shirt,shoulder,elbow,wrist,.072,.047)
+ rod(set,new T.Vector3(...wrist).lerp(new T.Vector3(...elbow),.15).toArray(),wrist,.051,shirt,.048)
  const hand=group(set,...palm)
  hand.rotation.set(i?.28:.12,i?0:.32,i?-.08:.13)
  egg(hand,0,0,-.018,.042,.024,.062,skin)
@@ -196,6 +177,8 @@ function restoreLakeside(graduate){
  const s=i?-1:1
  rod(hand,[s*.025,0,-.029],[s*.055,-.018,.024],.016,skin,.012)
  })
+ const headFill=new T.PointLight(0xffdfbc,.35,1.3)
+ headFill.position.set(.56,1.46,.77);set.add(headFill)
  const face=rig.head.children[0]
  face.geometry=face.geometry.clone()
  const pos=face.geometry.attributes.position,rest=pos.array.slice()

@@ -8,9 +8,10 @@ function journal(number=5){
  const photos=[firstPrint,lastPrint]
  const count=photos.filter(p=>p.found).length
  let pictures=photos.map((p,i)=>{
-  const photo=p.found?`<g data-entry="${i+1}"><rect x="4" y="6" width="216" height="236" fill="#382520" opacity=".37"/><rect width="216" height="236" fill="#eee7d6"/><image href="${assets['memory'+(i+1)]}" x="8" y="8" width="200" height="190" preserveAspectRatio="xMidYMid slice"/><text x="108" y="222" font-size="21" text-anchor="middle">${i?'У забора':'Все вместе'}</text></g>`:
-  '<rect width="216" height="236" fill="none" stroke="#735640" stroke-dasharray="6 4"/>'
-  return `<g transform="translate(${i?279:86} ${i?277:141}) rotate(${i?6:-5} 108 118)">${photo}</g>`
+  const lines=i?['А он всё спрашивал,','где мы.']:['Мы его тогда всей','толпой поймали.']
+  const photo=p.found?`<g data-entry="${i+1}"><rect x="3" y="5" width="211" height="196" fill="#27180e" opacity=".38"/><rect width="211" height="196" fill="#eee7d6"/><image href="${assets['memory'+(i+1)]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid meet"/><g class="handwriting" text-anchor="middle" font-size="13" fill="#282523">${lines.map((line,j)=>`<text x="105" y="${165+17*j}">${line}</text>`).join('')}</g></g>`:
+  '<rect width="211" height="196" fill="none" stroke="#735640" stroke-dasharray="6 4"/>'
+  return `<g transform="translate(${i?295:74} ${i?322:117}) rotate(${i?4:-4} 105 98)">${photo}</g>`
  }).join('')
  const src=got?honeyPhoto().match(/src="([^"]+)"/)?.[1]:null
  pictures+=`<g text-anchor="middle" class="handwriting">

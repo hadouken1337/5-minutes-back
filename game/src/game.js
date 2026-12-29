@@ -2,6 +2,7 @@
 const $=s=>document.getElementById(s),c=$('screen3d'),gl=c.getContext('webgl2',{antialias:true,alpha:false}),panel=$('panel')
 if(!gl){panel.textContent='Включи аппаратное ускорение в Chrome или Edge и перезапусти браузер.';throw Error('WebGL2')}
 const photo='data:image/jpeg;base64,@@pep.jpg@@',caption='В этом месте бывали самые культовые личности, даже сам Адо.....'
+const pepShift=back47?1.06:0
 const vertexShader=`
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 norm;
@@ -25,8 +26,8 @@ void main(){
  k=4.;
  }
  vec3 axis=vec3(.896,0.,-.444);
- vec3 elbow=vec3(-1.862,1.165,-2.008);
- vec3 shoulder=vec3(-1.91,1.451,-2.009);
+ vec3 elbow=vec3(-1.862+${pepShift.toFixed(2)},1.165,-2.008);
+ vec3 shoulder=vec3(-1.91+${pepShift.toFixed(2)},1.451,-2.009);
  for(int j=0;j<2;j++){
  vec3 joint=j==0?elbow:shoulder;
  float angle=-offer*(j==0?1.13*(1.-smoothstep(1.105,1.245,position.y)):.48*(1.-smoothstep(1.37,1.515,position.y)));
@@ -49,7 +50,7 @@ void main(){
  }
  if(kind==4.||kind==9.||(kind>=12.&&kind<=15.)){
  if(kind==9.||kind==12.||(kind==14.&&position.y>1.585)){
- vec2 pivot=vec2(-2.134,-1.907);
+ vec2 pivot=vec2(-2.134+${pepShift.toFixed(2)},-1.907);
  if(kind==9.)p.y-=say*.006*(1.-smoothstep(1.628,1.653,p.y))*smoothstep(1.57,1.619,p.y)*smoothstep(.52,.96,col.r);
  float forwardDepth=dot(p.xz-pivot,vec2(.444,.896));
  float jaw=smoothstep(.047,.075,forwardDepth);
@@ -74,7 +75,11 @@ in vec3 p,n,col;in float k;in vec2 st;
 uniform vec3 eye,look;
 uniform float draw,say,offer,clockSec,low,light,done,focus,t,found;
 uniform sampler2D portrait,contactMap,wallsAO,surfaces,details,faceMap,ghost;
-uniform float bright;
+uniform float bright,sceneRound;
+float soft08(vec2 d,vec2 span){
+ vec2 q=abs(d)/span;
+ return 1.-smoothstep(.42,1.18,dot(q,q));
+}
 out vec4 outColor;
 float hash(vec2 v){vec3 a=fract(v.xyx*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float noise(vec2 v){vec2 b=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(hash(b),hash(b+vec2(1,0)),f.x),mix(hash(b+vec2(0,1)),hash(b+1.),f.x),f.y);}
@@ -270,8 +275,10 @@ void main(){
  float dust=.88+.09*(grain-.5)+.24*(chips-.5)+.21*broad;
  if(m==5||m==8){
  float paint=1.-smoothstep(1.34,1.35,p.y+.025*(chips-.5)+.021*(broad-.5));
- base=m==8?col:mix(vec3(.74,.698,.61),vec3(.105,.302,.277),paint);
- float threshold=m==8?.21:mix(.243,.347,paint);
+ base=m==8?col:mix(vec3(.74,.698,.61),vec3(.066,.291,.284),paint);
+ float threshold=m==8?.21:mix(.254,.388,paint)+.043*foot;
+ threshold+=.039*paint*smoothstep(.57,.84,noise(v*vec2(1.8,4.7)))+.045*paint*exp(-abs(p.y-.68)*8.);
+ if(m==5)base*=mix(vec3(1.),vec3(.79,1.07,1.17),paint);
  float runs=noise(v*vec2(13.,3.7)+.62*fines);
  base*=1.-.16*smoothstep(.33,.79,runs)*(.3+.7*wear);
  base*=.97+.1*(fines-.45);
@@ -295,7 +302,7 @@ void main(){
  }else{
  base*=.82+.19*broad;
  if(p.y<.03){
- base*=.87+.21*noise(v*3.5)+.14*(chips-.5);
+ base*=.77+.22*noise(v*3.5)+.14*(chips-.5);
  base*=1.-.52*exp(-length((p.xz-vec2(.18,-1.96))*vec2(1.4,2.7)));
  }}
  base*=dust;
@@ -355,10 +362,10 @@ void main(){
  float atten=(.205+1.12*max(0.,dot(surface,normalize(l))))/(1.+dot(l,l)*.52);
  // Soft projection of Pep and shelf from the pendant bulb
  vec3 lampPos=vec3(0,2.12,-.1);
- float f=clamp(dot(vec2(-2.12,-1.82),-l.xz)/max(dot(l.xz,l.xz),.001),0.,1.);
+ float f=clamp(dot(vec2(-2.12+${pepShift.toFixed(2)},-1.82),-l.xz)/max(dot(l.xz,l.xz),.001),0.,1.);
  vec3 proj=lampPos-l*f;
  float rad= mix(.24,.105,smoothstep(1.34,1.53,proj.y));
- float shadow=(1.-smoothstep(rad-.06,rad+.19,distance(proj.xz,vec2(-2.12,-1.92))))*(1.-smoothstep(1.775,1.945,proj.y));
+ float shadow=(1.-smoothstep(rad-.06,rad+.19,distance(proj.xz,vec2(-2.12+${pepShift.toFixed(2)},-1.92))))*(1.-smoothstep(1.775,1.945,proj.y));
  if(m==5||m==6)atten*=1.-.86*shadow;
 
  vec3 h=vec3(3.35,2.18,1.5)-p;
@@ -374,6 +381,27 @@ void main(){
  if(m==6)lit*=.6+.4*smoothstep(0.,1.13,corners);
  }
  if(m==18)lit*=1.24;
+ if(sceneRound>.5){
+  if(m==5&&p.z< -2.985&&p.z> -3.015){
+   float shadow08=.36*soft08(p.xy-vec2(.94,.39),vec2(2.17,.37));
+   for(int i=0;i<2;++i){
+    vec2 d=p.xy-vec2(i==0?.14:1.75,1.);
+    shadow08+=.42*soft08(d,vec2(.39,.58))+.24*soft08(d-vec2(0.,.26),vec2(.207,.241));
+   }
+   if(sceneRound>5.5)shadow08+=.28*soft08(p.xy-vec2(-2.39,.9),vec2(.64,1.1));
+   lit*=1.-min(.68,shadow08);
+  }
+  if(m==5&&abs(p.x)>2.98){
+   if(p.x>0.&&sceneRound>=4.)lit*=1.-.55*soft08(p.zy-vec2(-.28,.6),vec2(1.7,.76));
+   if(p.x<0.&&sceneRound>=2.)lit*=1.-.53*soft08(p.zy-vec2(2.02,.52),vec2(sceneRound>=3.?1.39:.64,.76));
+  }
+  if(m==6&&p.y<.03){
+   float shade08=.52*soft08(p.xz-vec2(.94,-2.62),vec2(2.17,.59));
+   if(sceneRound>=4.)shade08+=.56*soft08(p.xz-vec2(2.46,-.24),vec2(.85,1.67));
+   if(sceneRound>=2.)shade08+=.59*soft08(p.xz-vec2(-2.35,2.1),vec2(.81,sceneRound>=3.?1.54:.71));
+   lit*=1.-min(.74,shade08);
+  }
+ }
  if(m==5||m==6||m==11||m==18){
  float falloff=1./(1.+.39*dot(p.xz,p.xz));
  lit+=vec3(.36,.215,.126)*warm*falloff*exp(-abs(p.y-.52)*.79);
@@ -396,7 +424,7 @@ void main(){
  lit*=.57+.43*smoothstep(.06,.126,length(p.xz-vec2(2.83,-2.381)));
  }
  if(m==6&&p.y<.03){
- float shoes=min(length((p.xz-vec2(-2.2,-1.92))*vec2(1.5,.75)),length((p.xz-vec2(-1.91,-1.86))*vec2(1.5,.75)));
+ float shoes=min(length((p.xz-vec2(-2.2+${pepShift.toFixed(2)},-1.92))*vec2(1.5,.75)),length((p.xz-vec2(-1.91+${pepShift.toFixed(2)},-1.86))*vec2(1.5,.75)));
  lit*=.52+.48*smoothstep(.04,.21,shoes);
  float pool=exp(-length((p.xz-vec2(.12,-.57))*vec2(.78,.65)));
  lit+=vec3(.63,.39,.2)*pool*light;
@@ -406,7 +434,7 @@ void main(){
  float dist=distance(eye,p);
  if(m==6&&p.y<.03){
  lit*=.48+.52*smoothstep(0.,.48,min(3.-abs(p.x),3.-abs(p.z)));
- lit*=.33+.67*smoothstep(.04,.58,length((p.xz-vec2(-2.12,-1.92))*vec2(1.,1.4)));
+ lit*=.33+.67*smoothstep(.04,.58,length((p.xz-vec2(-2.12+${pepShift.toFixed(2)},-1.92))*vec2(1.,1.4)));
  }
  if(p.z< -3.001)lit*=.91-.69*smoothstep(0.,.44,-3.-p.z);
  if(m==11)lit+=vec3(.38,.43,.48)*pow(max(0.,dot(reflect(normalize(p-eye),n),normalize(l))),12.)*(.25+light);
@@ -441,7 +469,7 @@ void main(){
  float occlusion=.65+.35*smoothstep(.01,.24,p.y);
  vec3 albedo=col;
  if(m==15||m==13){
- vec3 local=p-vec3(-2.138,0.,-1.92);
+ vec3 local=p-vec3(-2.138+${pepShift.toFixed(2)},0.,-1.92);
  float x=dot(local.xz,vec2(.896,-.444)),y=p.y;
  vec2 cloth=vec2(x+.38*local.z,y);
  float sideWeight=smoothstep(.35,.8,abs(dot(N.xz,vec2(.896,-.444))));
@@ -549,7 +577,8 @@ void main(){
  if(p.z>3.01){
  float mist=noise(p.xy*1.36+vec2(t*.079,t*.033)+p.z*.33)*.16+noise(p.xy*2.7-t*.052)*.06;
  float fog=1.-exp(-(p.z-3.)*(.54+mist));
- rgb=mix(rgb,vec3(.43,.505,.53)*(.65+.4*mist+.24*p.y+.19*light),fog);
+ if(sceneRound>.5)rgb=mix(rgb*vec3(.5,.53,.57),vec3(.016,.023,.025),smoothstep(.0,.89,fog));
+ else rgb=mix(rgb,vec3(.43,.505,.53)*(.65+.4*mist+.24*p.y+.19*light),fog);
  }
  if(m==4||m==9||(m>=12&&m<=15))rgb*=mix(vec3(1.),vec3(1.01,.968,.935),done);
  float grey=dot(rgb,vec3(.26,.64,.10));
@@ -659,7 +688,7 @@ function wire(path,r,col,segments=32,mat=0){
 wire(t=>[-2.92+5.86*t,2.42-.192*sin(2*Math.PI*t)**2,-2.94],.012,'272220')
 wire(t=>[-2.92+5.86*t,2.44-.12*sin(2*Math.PI*t)**2,-2.92],.007,'534737')
 wire(t=>[-2.92,2.3-.26*sin(Math.PI*t),-2.94+5.88*t],.014,'332e27')
-wire(t=>[-2.92*t,2.676-.078*sin(Math.PI*t)-.46*t**7,-.1-.58*t],.013,'27211e')
+wire(t=>[-2.92*t,2.664-.078*sin(Math.PI*t)-.397*t*t,-.1-.58*t],.013,'27211e')
 for(let x of [-2.64,-2.48]){
  const pipe=(y,h,r)=>wire(t=>[x,y+h*t,-2.79],r,'756654',1,11)
  pipe(1.97,.74,.044)
@@ -692,7 +721,7 @@ box(-1.88,1.23,-2.905,.06,.082,.009,'342e28')
 box(-1.88,1.23,-2.898,.053,.075,.014,'c3ac89')
 box(-1.88,1.206,-2.89,.052,.026,.004,'ab9273')
 for(let y of [1.177,1.283])ball(-1.88,y,-2.906,.004,.004,.003,'634938',11)
-wire(t=>[-2.947,1.32+.234*cos(6.28*t),.6+.189*sin(6.28*t)],.025,'725940',48)
+wire(t=>[-2.947,1.47+.182*cos(6.28*t),.082+.168*sin(6.28*t)],.025,'725940',48)
 // Rubble, peeling plaster, scraps
 let seed=518
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -733,6 +762,7 @@ for(let i=0;i<125;i++){
   let [u,v]=[[-.73,-.13],[-.41,-.36],[-.03,-.39],[.33,-.39],[.65,-.42],[-.56,.1],[-.29,.21],[.13,.26],[.55,.14],[.81,-.12],[-.74,.45],[-.39,.32],[-.02,.61],[.68,.22]][i]
   x=.16+u+(x-.16)*.09;z=-1.98+v+(z+1.98)*.19
  }
+ if(pile){x=x*.59-.67;z=-1.52+(z+1.98)*.62}
  chip(x,z,brick?.083+rand()*.072:.015+rand()*.053,brick?.07+rand()*.085:.005+rand()*.023,brick?['844b39','65372c','965742'][i%3]:['98907f','a79a87','615b51','645349'][i%4])
 }
 for(let [x,z] of [[-1.6,-2.32],[2,-1.65],[-2.43,.34]])chip(x,z,.122,.009,'b4a88c')
@@ -867,7 +897,7 @@ function pep(x,y,z){
  let lean=Math.max(0,Math.min(1,(y-.35)/1.07))
  x+=.057*(1-lean)-.018*lean;z+=.042*Math.max(0,y-1.08);y-=.056*x*lean
  if(y>1.45){x-=.037*(y-1.45);y+=.043*x*Math.min(1,(y-1.45)*14)}
- y+=.135*Math.min(1,Math.max(0,(y-.1)/1.34));return [-2.12+x*cos(turn)+z*sin(turn),y,-1.92+z*cos(turn)-x*sin(turn)]
+ y+=.135*Math.min(1,Math.max(0,(y-.1)/1.34));return [-2.12+pepShift+x*cos(turn)+z*sin(turn),y,-1.92+z*cos(turn)-x*sin(turn)]
 }
 // Smooth section normals, with a different fabric profile at each seam.
 function loft(rows,hex,mat=4,count=24,shape=null){
@@ -919,8 +949,8 @@ for(let s of [-1,1]){
  const sleeve=(y,w,d,x,z)=>arm(y,w,d,x,z)
  loft([sleeve(.796,.048,.052,.259,.109),sleeve(.8,.055,.061,.259,.109),sleeve(.846,.054,.062,.26,.09),
  sleeve(.997,.061,.071,.267,.024),sleeve(1.041,.065,.076,.268,.004),sleeve(1.061,.06,.073,.267,.002),
- sleeve(1.09,.064,.076,.266,0),sleeve(1.255,.072,.089,.242,0),sleeve(1.301,.071,.09,.233,0),
- sleeve(1.33,.06,.077,.222,0),sleeve(1.347,.043,.062,.209,0),sleeve(1.352,.002,.003,.195,0)],
+ sleeve(1.09,.064,.076,.266,0),sleeve(1.255,.072,.089,.242,0),sleeve(1.301,.068,.09,.221,0),
+ sleeve(1.33,.054,.077,.204,0),sleeve(1.347,.039,.062,.184,0),sleeve(1.352,.002,.003,.195,0)],
  '484748',15,40,([x,y,z],a,i)=>{let crease=.006*sin(2.4*i+2*a)*Math.exp(-((y-1.04)**2)/.012);return [x+crease*sin(a),y,z+crease*cos(a)]})
  if(s===1){
  for(let i=armStart+9;i<verts.length;i+=12)verts[i]+=100
@@ -931,8 +961,11 @@ for(let s of [-1,1]){
  ball(...paper(1),.005,.004,.005,'715337',118)
  }
 }
-const coat=[[.585,.195,.141],[.587,.225,.161],[.608,.226,.161],[.87,.222,.16],[1.019,.219,.159],[1.103,.218,.16],[1.249,.226,.165],[1.314,.251,.148],[1.34,.246,.136],[1.353,.208,.119],[1.369,.115,.095],[1.381,.074,.078]]
-function wool([x,y,z],a){return [x+.002*sin(a*11+y*5),y+.003*cos(3*a),z+.003*sin(a*9+y*4)]}
+const coat=[[.585,.195,.141],[.587,.225,.161],[.608,.226,.161],[.87,.222,.16],[1.019,.219,.159],[1.103,.218,.16],[1.249,.226,.165],[1.302,.237,.15],[1.335,.225,.134],[1.354,.183,.118],[1.369,.115,.095],[1.381,.074,.078]]
+function wool([x,y,z],a){
+ const drape=.003*sin(a*9+y*4)+.0035*sin(a*5-y*19)*Math.exp(-((y-.88)**2)*8)
+ return [x+drape*sin(a),y+.002*cos(3*a),z+drape*cos(a)]
+}
 loft(coat,'484748',15,80,wool)
 function chest(x,y,lift=0){
  let i=coat.findIndex(r=>r[0]>=y),[h,w,d]=coat[i-1],r=coat[i],t=(y-h)/(r[0]-h)
@@ -1190,7 +1223,7 @@ const renderer=new THREE.WebGLRenderer({canvas:c,context:gl,antialias:true})
 renderer.autoClear=false
 const camera=new THREE.Camera(), world=new THREE.Scene(), wrist=new THREE.Scene(),puff=new THREE.Scene()
 const params={}
-for(const key of 'draw offer say aspect t headYaw lift clockSec low light done focus found bright'.split(' '))params[key]={value:0}
+for(const key of 'draw offer say aspect t headYaw lift clockSec low light done focus found bright sceneRound'.split(' '))params[key]={value:0}
 for(const key of ['look','eye','right','up'])params[key]={value:new THREE.Vector3()}
 function mask(bytes,w,h){
  const tex=new THREE.DataTexture(bytes,w,h,THREE.RedFormat)
@@ -1228,7 +1261,7 @@ batch(world,0,wristStart)
 batch(wrist,wristStart,puffStart-wristStart)
 batch(puff,puffStart,hqStart-puffStart)
 const hqScene=new THREE.Scene();batch(hqScene,hqStart,verts.length/12-hqStart)
-const keys=new Set(),eye=[0,1.58,1.75],targets=[[0,2.145,-.1,.16],[-1.14,1.48,-2.94,.225],[2.59,1.818,-1.92,.15],[-2.12,1.44,-1.92,.43]]
+const keys=new Set(),eye=[0,1.58,1.75],targets=[[0,2.145,-.1,.16],[-1.14,1.48,-2.94,.225],[2.59,1.818,-1.92,.15],[-2.12+pepShift,1.44,-1.92,.43]]
 let yaw=0,pitch=.12,mode='start',lamp=false,found=0,focus=0,elapsed=0,until=0,last=0,light=0,done=0,ctx
 const ready=()=>lamp&&found===3
 const tracks={bedtime47:"@@bedtime47.wav@@","music": "@@duna.mp3@@", "hello": "@@hello.mp3@@", "go": "@@go.mp3@@", "bulb": "@@bulb.mp3@@", "frameHint": "@@frameHint.mp3@@", "shelf": "@@shelf.mp3@@"}
@@ -1397,14 +1430,14 @@ function speak(key){
 function soundFrame(dt,travel){
  if(!mix)return
  const t=ctx.currentTime,dx=AX-eye[0],dz=4.4-eye[2],d=Math.hypot(dx,dz)
- const pepD=Math.hypot(eye[0]+2.12,eye[2]+1.92)
+ const pepD=Math.hypot(eye[0]+2.12-pepShift,eye[2]+1.92)
  const pan=(x,z)=>Math.max(-1,Math.min(1,(x*cos(yaw)+z*sin(yaw))/Math.max(.1,Math.hypot(x,z))))
  if(!hq&&!greeted&&pepD<1.78&&clips.hello&&conversation<0&&voiceUntil<t){speak('hello');greeted=true}
  const speaking=t<voiceUntil
  say=speaking?.18+.8*Math.sin(t*15)**2:0
  mix.pan.pan.setTargetAtTime(.74*pan(dx,dz),t,.08)
  const speaker=returned&&actor===3?midSeat.root.position:returned&&actor===2?seatedZema.root.position:returned&&actor>=0?pair[actor].p.position:null
- mix.voice.pan.setTargetAtTime(hq?0:.64*pan((speaker?.x??-2.12)-eye[0],(speaker?.z??-1.92)-eye[2]),t,.05)
+ mix.voice.pan.setTargetAtTime(hq?0:.64*pan((speaker?.x??-2.12+pepShift)-eye[0],(speaker?.z??-1.92)-eye[2]),t,.05)
  mix.wall.frequency.setTargetAtTime(440+1650/d,t,.18)
  mix.music.gain.setTargetAtTime((muted||hq?0:.45/(1+d*.55))*(speaking?.27:1),t,.15)
  walked+=travel
@@ -1547,6 +1580,10 @@ function enterExplore(flat,pipes=false,mid=false,night=false){
 }
 c.onmousedown=e=>{if(mode==='play'&&e.button===0)exploration?.click?.()}
 let shoreActive=false,nagSeat=null,nagEgg=false,nagLine=-1,nagNext=0,nagNear=false
+if(globalThis.location?.hash==='#after47'){
+ panel.innerHTML='<small>07 / 47 КВАРТИРА</small><h1>С возвращением</h1><p>Нажми, чтобы вернуться в подвал</p>'
+ panel.dataset.court='2'
+}
 if(globalThis.location?.hash==='#afterYard'){
  panel.innerHTML='<small>06 / ДВОР ЛЁХИ</small><h1>Завтра выйдешь?</h1><p>Нажми, чтобы вернуться в подвал</p>'
  panel.dataset.court='1'
@@ -1556,10 +1593,11 @@ if(globalThis.location?.hash==='#kostya'){
  panel.replaceChildren(document.getElementById('bedroom'))
  const gate=panel.firstElementChild
  gate.id='startKostya'
- gate.innerHTML='<small>07 / 5 МИНУТ НАЗАД</small><h1>Хата Костяна</h1><p>Нажми, чтобы войти</p>'
+ gate.innerHTML='<small>07 / 5 МИНУТ НАЗАД</small><h1>47 квартира</h1><p>Нажми, чтобы войти</p>'
  gate.style.cssText='color:inherit;background:none;border:0;cursor:pointer'
 }
 panel.onclick=e=>{
+ if(mode==='start'&&e.target.id==='home47'){location.hash='after47';location.reload();return}
  if(mode==='start'&&(e.target.id==='homeYard'||panel.dataset?.court)){
   delete panel.dataset.court;startCourtReturn();return
  }
@@ -1627,7 +1665,7 @@ function finish(){
  overlay('start','<small>УРОВЕНЬ 5</small><h1>Набережная</h1>Нажми, чтобы войти')
  $('fade').style.opacity=0;return
  }
- if(afterCourt){
+ if(afterCourt&&!back47){
  watchStart=null;ctx?.suspend()
  enterKostya();return
  }
@@ -1657,6 +1695,7 @@ window.onkeydown=e=>{
  }
  if(midPC){if(k==="KeyE"||k==="Escape")midPC();return}
  if(mode==='play'&&exploration?.locked?.()&&k!=='Escape'&&k!=='KeyE')return
+ if(diary47.key(k))return
  if(exploration?.pipes ? (mode==='play'&&k!=='Tab'?exploration.key(k):handle(k)) : exploration ? mode==='play'&&exploration.key(k) : handle(k))return
  if(k==='Escape'){pause();document.exitPointerLock();return}
  if(mode==='album'&&k==='KeyE'&&(found&1)){view(false,true);return}
@@ -1671,7 +1710,7 @@ window.onkeydown=e=>{
  keys.add(k)
  if(k==='Tab')view(true)
  if(k!=='KeyE')return
- if(afterCourt&&reply<courtLines.length)return
+ if(afterCourt&&(reply<homeLines().length||back47))return
  if(nagSeat&&!afterCourt){
   if(nagNear&&!nagEgg&&nagLine<0){nagEgg=true;nagLine=4;nagNext=elapsed}
   return
@@ -1696,7 +1735,7 @@ let headYaw=0,conversation=-1,offer=0,say=0
 function frame(ms){
  if(shoreActive){last=ms;requestAnimationFrame(frame);return}
  const dt=Math.min(.05,(ms-last)/1000);last=ms
- const id=exploration?.id??(hq?"shtab":returned?["","homeHQ","homePipes","homeMidy","homeNab","homeNab"][rounds]:"start")
+ const id=exploration?.id??(hq?"shtab":returned?["","homeHQ","homePipes","homeMidy","homeNab","homeNab","homeNab"][rounds]:"start")
  const native=!low&&retro04Clear(id),ratio=window.devicePixelRatio||1
  let w=native?Math.round(innerWidth*ratio):Math.round(Math.min(innerWidth*(low?.78:1),low?1280:1920)),h=native?Math.round(innerHeight*ratio):Math.round(w*innerHeight/innerWidth)
  if(c.width!==w||c.height!==h){renderer.setSize(w,h,false)}
@@ -1709,7 +1748,7 @@ function frame(ms){
  if(ms-stamp>=700){$('perf').textContent=Math.round(1000*frames/(ms-stamp))+' FPS · '+w+'×'+h;stamp=ms;frames=0}
  }
  elapsed+=dt
- const dxPep=eye[0]+2.12,dzPep=eye[2]+1.92
+ const dxPep=eye[0]+2.12-pepShift,dzPep=eye[2]+1.92
  const bearing=Math.atan2(dxPep,dzPep)-turn
  const delta=Math.atan2(sin(bearing),cos(bearing))
  const targetYaw=Math.max(-.51,Math.min(.51,delta))*Math.min(1,Math.max(0,(Math.PI-Math.abs(delta))/.62))
@@ -1717,7 +1756,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72*(down('ShiftLeft','ShiftRight')?1.25:1)/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(nagSeat&&x>1.59&&z>-1.68&&z<1.78)return false;if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12,z+1.92)>.54}
+ function free(x,z){if(returned&&z>=2.48)return Math.abs(x-AX)<.46&&z<6.64;if(back47&&x< -1.72&&z< -.79)return false;if(nagSeat&&x>1.59&&z>-1.68&&z<1.78)return false;if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12-pepShift,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x
@@ -1754,7 +1793,7 @@ function frame(ms){
  if(exploration){exploration.draw(w,h,look);requestAnimationFrame(frame);return}
  for(let [name,v] of Object.entries({eye,right:[b,0,a],up:[-a*s,q,b*s],look}))params[name].value.fromArray(v)
  for(let [name,v] of Object.entries({aspect:w/h,offer,say,headYaw,low:+low,light,done,focus,found:returned?7:found,t:elapsed}))params[name].value=v
- params.bright.value=lit;renderer.clear();renderer.render(hq?hqScene:world,camera);if(hq)drawExtra(w,h,look);else if(returned)drawHome(w,h,look)
+ params.sceneRound.value=returned&&!hq?rounds:0;params.bright.value=lit;renderer.clear();renderer.render(hq?hqScene:world,camera);if(hq)drawExtra(w,h,look);else if(returned)drawHome(w,h,look)
  if(watchStart!==null){
  let sec=(ms-watchStart)/1000
  if(sec>=2.3&&sec<5.96){
@@ -1936,10 +1975,14 @@ const pipesLegends=[
 ]
 function printHQ(i){
  const lines=(page===4?shoreLegends:page===3?midLegends:page===2?pipesLegends:legends)[i]
- const compact=lines.length===3
- return `<rect x="3" y="5" width="211" height="196" fill="#27180e" opacity=".38"/>
- <rect width="211" height="196" fill="#eee7d6"/>
- <image href="${(page===4?shorePics:page===3?midPics:page===2?yardPics:pics)[i]}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid ${page>=2?'meet':'slice'}"/>
+ return journalPrint((page===4?shorePics:page===3?midPics:page===2?yardPics:pics)[i],lines,page>=2)
+}
+function journalPrint(src,lines,fit=true){
+ const height=196+Math.max(0,lines.length-3)*14
+ const compact=lines.length>=3
+ return `<rect x="3" y="5" width="211" height="${height}" fill="#27180e" opacity=".38"/>
+ <rect width="211" height="${height}" fill="#eee7d6"/>
+ <image href="${src}" x="8" y="8" width="195" height="137" preserveAspectRatio="xMidYMid ${fit?'meet':'slice'}"/>
  <g class="handwriting" text-anchor="middle" font-size="${compact?12:13}" fill="#282523">
  ${lines.map((line,j)=>`<text x="105" y="${compact?159+14*j:165+17*j}">${line}</text>`).join('')}</g>`
 }

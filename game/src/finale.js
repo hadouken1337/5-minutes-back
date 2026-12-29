@@ -484,9 +484,10 @@ function wake47(final){
    [14.5,'late','13:37?! Блядь, я проспал операцию! Надо на работу!']
   ]
   let next=0
+  const leaveAt=()=>Math.max(20.25,14.5+(clips.late47?.duration||0)+.18)
   hand.visible=false
   ch.action=()=>{
-   if(ch.stage!=='wake'||ch.time<20.25)return
+   if(ch.stage!=='wake'||ch.time<leaveAt())return
    ch.set('leave',true)
    ch.line('keys','Ключи, ключи… Да вот же они, блядь!')
   }
@@ -513,7 +514,7 @@ function wake47(final){
     const [,id,text]=morning[next++]
     ch.line(id,text)
    }
-   if(t>=20.25)$('prompt').textContent='E — ехать на работу'
+   if(t>=leaveAt())$('prompt').textContent='E — ехать на работу'
   }
   return
  }
@@ -539,7 +540,7 @@ function wake47(final){
  function endMission(){
   ch.set('complete',true)
   ctx?.suspend()
-  overlay('end','<small>5 МИНУТ НАЗАД</small><h1>Миссия завершена</h1><p>Сначала</p>')
+  location.replace(location.pathname+location.search+'#after47');location.reload()
   panel.style.background='#000'
   document.exitPointerLock()
  }

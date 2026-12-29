@@ -299,14 +299,18 @@ function ward47(){
   return !blocked.some(([a,b,w,d])=>Math.abs(a-x)<w&&Math.abs(b-z)<d)
  }
  const toldOff=()=>reactionIndex===surgeonReaction.length&&ch.time>=reactionEnd
+ const photo=keepsake47(scene,2,0,1.43,-2.945,0)
+ const atPhoto=()=>scope('release')&&!photo.taken&&near(0,-2.945,1.52)
  function prompt(){
+  if(atPhoto())return 'забрать фотографию с решётки'
   if(scope('start')&&ordered>=0&&ch.time>=readyAt&&near(steps[task][0],steps[task][1],1.05))return steps[task][2]
   if(scope('exit')&&toldOff()&&near(0,.2))return 'открыть дверь в суд'
   if(scope('cell')&&near(-3.55,-13.15))return 'приподнять крышку бачка'
-  if(scope('file')&&near(-3.55,-13.15))return 'взять напильник'
+  if(photo.taken&&scope('file')&&near(-3.55,-13.15))return 'взять напильник'
   if(scope('bars')&&near(0,-14.5))return 'подойти к решётке'
  }
  ch.action=()=>{
+  if(atPhoto()){photo.take();return}
   if(!prompt())return
   fx(1060,.17,.09)
   if(scope('start')){
@@ -320,7 +324,7 @@ function ward47(){
     breath=elapsed;fx(630,.7,.12)
     if(++breaths<3)return
    }
-   if(task===5)carry(syringe)
+   if(task===5){carry(syringe);diary47.syringe=true;rustle()}
    if(++task===steps.length){
     shotOrigin={x:eye[0],z:eye[2],yaw,pitch}
     ch.set('injecting',true)
@@ -391,6 +395,13 @@ function ward47(){
    position47(0,-1.3,0,0)
    ch.title='Зал суда';ch.set('sentence',true);$('hud').className='cinema47'
   }else if(scope('sentence','release')){
+   if(!photo.taken){
+    if(scope('sentence')){
+     turn=hearing.length;until=-1
+     ch.set('release');$('hud').className=''
+    }
+    return
+   }
    turn=hearing.length;until=-1
    exit.rotation.y=0;gate.position.z=-2.34;cell.position.x=-4.13
    ch.line(null,'',.01)
@@ -504,10 +515,11 @@ function ward47(){
   if(scope('sentence','release'))hearingTick(dt)
   if(scope('court','sentence','release'))watchGallery47(gallery,elapsed,reaction,clock-reactionStart,until-clock)
   if(scope('release')){
+   photo.show()
    ch.camera.fov=69
-   gate.position.z=Math.max(-2.34,gate.position.z-dt*2.1)
+   if(photo.taken)gate.position.z=Math.max(-2.34,gate.position.z-dt*2.1)
    cell.position.x=Math.min(-2.43,cell.position.x+dt*2.1)
-   help='Иди налево и вдоль перил к камере № 47'
+   help=photo.taken?'Иди налево и вдоль перил к камере № 47':'Забери фотографию с решётки перед собой'
    if(eye[2]<-10.65)enterCell()
   }
   if(scope('cell','file','bars','saw','escape','departure'))cell.position.x=Math.max(-4.13,cell.position.x-dt*6)

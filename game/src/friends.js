@@ -14,7 +14,7 @@ const rib=fabricMap('data:image/jpeg;base64,@@cottonNormal.jpg@@')
 function suiting(color,map,normalMap,strength){
  return new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(strength,strength),roughness:.86,side:T.DoubleSide})
 }
-const cloth=suiting(0x4c4c54,suitWool,weave,.52)
+const cloth=suiting(0x414148,suitWool,weave,.52)
 const trim=suiting(0x73717a,suitWool,weave,.42)
 const linen=suiting(0xfffcf6,poplin,rib,.29)
 const flesh=new T.MeshStandardMaterial({color:0xad7c65,roughness:.88})
@@ -43,7 +43,7 @@ function tailor(p,rows,m){
  const [y,w,d,z=0,x=0]=rows[i],a=6.2831853*u
  const len=rows[rows.length-1][0]-rows[0][0],tension=Math.min(1,Math.abs(len)*5,w*14,d*16)*sin(Math.PI*v)
  const fold=sin(5*a+39*v+2*cos(a*3+v*8))
- const bend=tension*(.0028*sin(7*a+v*13)+.0023*fold-.0024*Math.max(0,fold)**6+.0013*cos(12*a-v*17))
+ const bend=tension*(.0042*sin(7*a+v*13)+.0023*fold-.0024*Math.max(0,fold)**6+.0013*cos(12*a-v*17))
  return [x+(w+bend)*sin(a),y,z+(d+bend)*cos(a),u*(len>.6?2:1),(y-rows[0][0])*2]
  })
 }
@@ -224,20 +224,13 @@ function portrait3(parent,big,zema=false){
  for(let i=0;i<1050;i++){
  const a=(i/1050-.5)*6.283,front=clamp(cos(a)*1.6),start=line(a)-rand()*6,extra=rand(),curl=rand()-.5
  ribbon((t,w,d)=>{
- const b=a+w+(andy?.13*sin(3*a)*t:big?.53*sin(a)*t:(.67*front+.23*sin(a))*t)+curl*.08*sin(4*t)
- const y=start+(119-start)*sin(t*1.57),[x,,z]=shape(y,b)
- const puff=(1+extra*3+(andy?4:big?5:10)*front*sin(Math.PI*t)+sin(4*t)*curl*2)*(d===0?1:.82)
+ const b=a+w+(andy?.13*sin(3*a)*t:big?.18*sin(a)*t:(.67*front+.23*sin(a))*t)+curl*.08*sin(4*t)
+ const y=start+((big?117:119)-start)*sin(t*1.57),[x,,z]=shape(y,b)
+ const puff=(big?4+5*t:1)+ (extra*3+(andy?4:big?5:10)*front*sin(Math.PI*t)+sin(4*t)*curl*2)*(d===0?1:.82)
  return [(x+sin(b)*puff*(1-t))*.001,(y+puff*t)*.001,(z+cos(b)*puff*(1-t)-t*8)*.001]
  },.012+rand()*.028,(andy?.148:big?.062:.033)*(.45+rand()*1.25))
  }
- if(big){
- egg(head,0,.099,-.101,.044,.036,.048,0x382417)
- for(let i=0;i<210;i++){
- const a=rand()*6.28,r=.044+rand()*.005
- ribbon((t,w,d)=>{let b=a+w+1.6*t,q=t*3.14
- return [r*cos(b)*sin(q),.099+r*.84*cos(q),-.101+r*sin(b)*sin(q)]},.05,.03+rand()*.074)
- }
- }else for(let i=0;i<260;i++){
+ if(big){bun08(head,ribbon,rand)}else for(let i=0;i<260;i++){
  const a=rand()*1.85-1.05,dy=rand()*9
  ribbon((t,w,d)=>{
  const b=a+(andy?.07:.55)*t+w,y=line(a)-dy+43*t-(andy?4:11)*sin(4*t),[x,,z]=shape(y,b)
@@ -357,7 +350,7 @@ function fingers(p,wrist,d,angle,pose){
 // without flipping when the forearm crosses the chest.
 function sleeve(p,a,b,c,forward=0){
  const A=new T.Vector3(...a),B=new T.Vector3(...b),C=new T.Vector3(...c)
- const start=A.clone().lerp(B,-.225),end=C.clone().lerp(B,.07)
+ const start=A.clone().lerp(B,-.195),end=C.clone().lerp(B,.07)
  const curve=new T.CatmullRomCurve3([start,A,A.clone().lerp(B,.72).add(new T.Vector3(0,0,forward)),B,B.clone().lerp(C,.24),end])
  const frames=curve.computeFrenetFrames(84,false)
  const bend=curve.getLengths(200)[120]/curve.getLength()
@@ -366,10 +359,10 @@ function sleeve(p,a,b,c,forward=0){
  const angle=u*6.2831853,s=sin(angle),h=cos(angle)
  const axis=frames.normals[j].clone().multiplyScalar(h).addScaledVector(frames.binormals[j],s)
  const f=t-bend+.046*h+.014*sin(angle*2+1)
- const wave=sin(110*f+1.6*s)*Math.exp(-f*f*65)*(.6+.4*s)
+ const wave=sin(93*f+1.6*s)*Math.exp(-f*f*65)*(.6+.4*s)
  const pull=sin(84*t+4*h)*Math.exp(-((t-.8)**2)*50)
  const cap=Math.sqrt(Math.max(.003,1-Math.max(0,1-t/.117)**2))
- const radius=(.079-.027*t+.003*sin(5*angle+6*t)+.0065*wave+.0025*pull+.002*cos(3*angle-3*t))*cap
+ const radius=(.071-.021*t+.003*sin(5*angle+6*t)+.0065*wave+.0025*pull+.002*cos(3*angle-3*t))*cap
  const q=curve.getPointAt(t).addScaledVector(axis,radius)
  const light=.91+.24*wave+.08*pull-.36*Math.exp(-((t-.982)**2)*90000)-.24*Math.exp(-((t-.138)**2)*25000)
  cols.push(light,light,light)
@@ -402,7 +395,7 @@ function friend(big){
  egg(p,foot,.026,z+.044,.08,.025,.156,0x151416).rotation.y=d*.15
  egg(p,foot,.006,z+.028,.123,.004,.201,new T.MeshBasicMaterial({color:0x080708,transparent:true,opacity:.57}))
  }
- const rows=[[.794,.18,.129],[.811,.185,.13],[.936,.186,.134],[1.11,.16,.108],[1.23,.17,.117],[1.36,.196,.129],[1.431,.22,.11],[1.47,.209,.097],[1.49,.162,.083],[1.516,.074,.069],[1.516,.003,.003]]
+ const rows=[[.794,.18,.129],[.811,.185,.13],[.936,.186,.134],[1.11,.16,.108],[1.23,.17,.117],[1.36,.196,.129],[1.414,.219,.117],[1.461,.203,.099],[1.49,.149,.087],[1.516,.074,.069],[1.516,.003,.003]]
  tailor(torso,rows,cloth)
  rod(torso,[0,1.435,0],[0,1.626,.019],.067,flesh,.06)
  tailor(torso,[[1.49,.072,.076,.008],[1.515,.071,.071,.009],[1.533,.066,.066,.009]],linen)

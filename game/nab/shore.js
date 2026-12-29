@@ -456,7 +456,7 @@ const nagPrint=texture((c,w,h)=>{
  c.fillStyle='#b30f26';c.fillRect(0,0,w,h)
  c.fillStyle='#edc46f';c.fillRect(0,6,w,2);c.fillRect(0,h-8,w,2)
  c.font='italic bold 78px Georgia';c.textAlign='center'
- c.fillText('Выпускник 2016',w/2,90,w-36)
+ c.fillText('Выпускник 2016',w*.455,90,w*.787)
 },768,132)
 const nagRibbon=new T.MeshLambertMaterial({map:nagPrint})
 function nagSculpt(v,a,b){
@@ -563,10 +563,10 @@ function pupil(seated=false,role='student'){
  const headGroup=head(g,role);g.userData.head=headGroup
  headGroup.rotation.x=seated?.16:0
  const folds=(v,a,b)=>{
- const t=.005*Math.cos(8*a+v[1]*16)+.003*Math.sin(14*a-v[1]*22)
+ const t=.006*Math.cos(8*a+v[1]*16)+.004*Math.sin(52*v[1]+a*3)*Math.exp(-((v[1]-1.06)**2)*68)+.003*Math.sin(14*a-v[1]*22)
  v[2]+=b*t;v[0]+=Math.sin(a)*t
  }
- form('shirt',[[.89,.164,.115],[.955,.18,.123],[.974,.175,.119],[.99,.192,.135],[1.018,.186,.126],[1.04,.191,.132],[1.09,.183,.127],[1.18,.185,.126],[1.285,.204,.137],[1.373,.218,.13],[1.419,.221,.106],[1.456,.19,.085],[1.479,.078,.073],[1.48,0,0]],shirt,g,folds)
+ form('shirt',[[.89,.164,.115],[.955,.18,.123],[.974,.175,.119],[.99,.192,.135],[1.018,.186,.126],[1.04,.191,.132],[1.09,.183,.127],[1.18,.185,.126],[1.285,.204,.137],[1.373,.218,.13],[1.416,.217,.113],[1.451,.185,.092],[1.479,.078,.073],[1.48,0,0]],shirt,g,folds)
  form('neck',[[1.42,.086,.079],[1.48,.065,.063],[1.54,.063,.058],[1.582,.073,.065]],skin,g)
  oval(pants,0,.919,0,.186,.121,.131,g)
  form('belt',[[.94,.184,.131],[.978,.183,.13]],0x251f1e,g)
@@ -605,7 +605,7 @@ function pupil(seated=false,role='student'){
  if(role==='nag'&&s===1){v[3]=1-t;v[4]=.5-v[0]/.11}
  v[0]+=.152-.304*t
  const radius=.192+.02*Math.sin(t*PI)
- v[2]+=s*(.012+(.129+.012*Math.sin(t*PI))*Math.sqrt(Math.max(.12,1-(v[0]/radius)**2)))
+ v[2]+=s*(.022+.033*(1-Math.min(1,t*4))+(.129+.012*Math.sin(t*PI))*Math.sqrt(Math.max(.12,1-(v[0]/radius)**2)))
  })
  }
  g.userData.tail=box(cloth('#bf1328'),.173,.828,.115,.076,.222,.012,g);g.userData.tail.rotation.z=.12

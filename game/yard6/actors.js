@@ -20,22 +20,56 @@ function identity(g,j){
  }
  rod(face,[-.009,.035,.128],[.009,.035,.128],.003,coal)
  }else if(j===2){
- const fabric=tex('cotton',0xca4938)
- const points=[],indices=[],uv=[],edge=[]
- for(let k=0;k<=36;k++){
- let t=(k/36-.5)*pi*1.77,v=cos(t),x=.131*sin(t),y=.055+.175*v,z=.087-.075*Math.max(0,-v)**2
- edge.push(V(x,y,z))
- for(let i=0;i<=12;i++){
- let u=i/12,scale=1+.09*sin(u*pi*2)-.82*u**3+.022*cos(t*9+u*5)
- points.push(x*scale,.04+(y-.04)*scale-.048*u,z-.265*u)
- uv.push(k/36,u)
- if(i&&k){let n=k*13+i;indices.push(n,n-13,n-14,n,n-14,n-1)}
+ // Cut the two hood panels from Red's original rear jacket atlas.
+ const atlas=d.body.children.find(o=>o.isMesh).material.map
+ // Keep Red's atlas, skin and pivot hierarchy. Fit once before cloning.
+ for(const id of ['Chest','ArmL','ArmR','ElbowL','ElbowR','ThighL','ThighR']){
+  const part=d.model.getObjectByName(id).children.find(o=>o.isMesh)
+  if(part.geometry.userData.fitted08)continue
+  const geo=part.geometry,v=geo.attributes.position
+  for(let n=0;n<v.count;n++){
+   const x=v.getX(n),y=v.getY(n),z=v.getZ(n),chest=id==='Chest',side=id.endsWith('L')?1:-1
+   const a=Math.atan2(x,z)
+   const mask=chest?Math.exp(-(((y-.132)/.125)**2)):Math.sin(Math.PI*T.MathUtils.clamp(-y/.27,0,1))**2
+   const ripple=mask*(.0046*sin(87*y+2.2*sin(a))+.0028*sin(37*y+4*a))
+   const slope=id.startsWith('Arm')?T.MathUtils.smoothstep(y,-.05,.066):0
+   v.setXYZ(n,x+sin(a)*ripple-side*slope*.021,y-slope*.012,z+cos(a)*ripple)
+  }
+  geo.userData.fitted08=true;geo.computeVertexNormals()
  }
+ const fabric=new T.MeshStandardMaterial({map:atlas,roughness:.94,side:T.DoubleSide})
+ const rows=[
+ [-.17,.126,.118,-.029,2.95],[-.132,.149,.143,-.035,2.68],
+ [-.106,.151,.149,-.033,2.38],[-.063,.143,.151,-.027,2.30],
+ [.012,.146,.157,-.019,2.38],[.092,.147,.162,-.012,2.43],
+ [.145,.135,.153,-.004,2.49],[.184,.114,.133,.003,2.61],
+ [.213,.082,.101,.006,2.82],[.232,.044,.058,.007,3.14159],[.238,.001,.001,.007,pi]]
+ const tracks=rows[0].map((_,i)=>new T.SplineCurve(rows.map((r,j)=>new T.Vector2(j,r[i]))))
+ const pos=[],uv=[],idx=[],rim=[],welt=[]
+ for(let j=0;j<=48;j++){
+  const t=j/48,[y,w,depth,z0,angle]=tracks.map(tr=>tr.getPoint(t).y)
+  for(let i=0;i<=72;i++){
+   const a=(i/36-1)*angle,f=Math.abs(i/36-1)
+   const crease=(.009*sin(35*t+3*cos(a*2)+a)+.004*sin(64*t+a*4))*Math.exp(-((t-.21)**2)/.032)
+   const radius=1+(crease+.0035*sin(a*8+t*4)+.003*cos(a*13-t*5))*(1-t)/.15
+   const pt=V(w*sin(a)*radius,y+.004*sin(a*3)*(1-t),z0-depth*cos(a)*radius)
+   pos.push(...pt.toArray())
+   uv.push(.282+.419*f,.719-.098*t)
+   if(!i)rim.unshift(pt)
+   if(i===72)rim.push(pt)
+   if(i===36)welt.push(pt)
+   if(i&&j){const k=j*73+i;idx.push(k-74,k-1,k,k-74,k,k-73)}
+  }
  }
  const geo=new T.BufferGeometry()
- geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
+ geo.setIndex(idx);geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
  mesh(hats,geo,fabric)
- mesh(hats,new T.TubeGeometry(new T.CatmullRomCurve3(edge),36,.008,7),tex('cotton',0xa73529))
+ for(const [path,r] of [[rim,.006],[welt,.0025]]){
+  const seam=new T.TubeGeometry(new T.CatmullRomCurve3(path),path.length*2,r,8)
+  const st=seam.attributes.uv
+  for(let i=0;i<st.count;i++)st.setXY(i,.32+.33*st.getX(i),.71+.012*st.getY(i))
+  mesh(hats,seam,fabric)
+ }
  for(let child of face.children)if(child.children.some(c=>c.geometry?.type==='TorusGeometry'))child.position.z-=.012
  }else{
  const [id,w,y,z,depth]=({0:[7,1.19,.011,.014,1.24],1:[5,1.15,-.007,.003,1.13],3:[9,1.12,-.009,.008,1.19]})[j]

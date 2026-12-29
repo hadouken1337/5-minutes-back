@@ -1,15 +1,10 @@
 // Plan in metres. North is -Z. The two panoramas face north and east respectively.
 function buildApartment(night=false,nightmare=false){
  const scene=new T.Scene(),obstacles=[],half=Math.PI/2
+ scene.background=new T.Color(0x162338)
  const cream=0xd7c5ad,wood=0x9c5e38,trim=0x472722,steel=0x868789,ink=0x201e24
  let parent=scene
  const b=(...args)=>cube(parent,...args)
- function solid(x,y,z,w,h,d,m){
-  const pos=parent.localToWorld(new T.Vector3(x,0,z))
-  const [width,depth]=parent.rotation.y?[d,w]:[w,d]
-  obstacles.push([pos.x,pos.z,width/2+.21,depth/2+.21])
-  return b(x,y,z,w,h,d,m)
- }
  const glow=color=>new T.MeshBasicMaterial({color})
  // Sample wall finishes and prints in the panoramas' 650px preview coordinates.
  function panorama(url){
@@ -42,23 +37,15 @@ function buildApartment(night=false,nightmare=false){
  const shadow=canvas2(128,128)
  for(let i=0;i<32;i++){shadow.fillStyle='#0000000a';shadow.beginPath();shadow.arc(64,64,63-i,0,Math.PI*2);shadow.fill()}
  const ao=new T.MeshBasicMaterial({map:new T.CanvasTexture(shadow.canvas),transparent:true,depthWrite:false})
- function floor(x,z,w,d,dark){
-  const ctx=canvas2(1024,1024)
-  for(let i=0;i<32;i++)for(let j=-1;j<4;j++){
-   const a=i*32,c=j*256+(i*83)%256
-   ctx.fillStyle='hsl('+(dark?19:31)+',38%,'+((dark?33:61)+Math.random()*9)+'%)'
-   ctx.fillRect(a,c,32,256)
-   for(let k=0;k<110;k++){
-    ctx.fillStyle=k%2?'#4421131a':'#ffe6b814';ctx.fillRect(a+Math.random()*31,c+Math.random()*210,1,Math.random()*46)
-   }
-  }
-  const map=new T.CanvasTexture(ctx.canvas);map.colorSpace=T.SRGBColorSpace
-  print(x,0,z,w,d,new T.MeshStandardMaterial({map,roughness:.55})).rotation.x=-half
-  b(x,2.77,z,w,.14,d,cream)
+ function floor(x,z,w,d){
+  const ceiling=new T.MeshStandardMaterial({color:0x82766c,roughness:1})
+  b(x,2.77,z,w,.14,d,ceiling)
  }
- floor(2.625,4.075,5.25,5.25,false)
- floor(1.15,7.8,2.3,2.2,true)
- floor(4.55,8.575,4.5,3.75,true)
+ floor(2.625,4.075,5.25,5.25)
+ floor(1.15,7.8,2.3,2.2)
+ floor(4.55,8.575,4.5,3.75)
+ const kettle=group(scene,5.06,1.12,9.94)
+ const finish47=loadFlatGLB47(scene,kettle)
  const plaster=canvas2(256,256)
  plaster.fillStyle='#d5c6ab';plaster.fillRect(0,0,256,256)
  for(let i=0;i<24000;i++){
@@ -68,14 +55,40 @@ function buildApartment(night=false,nightmare=false){
  const paper=new T.CanvasTexture(plaster.canvas)
  paper.colorSpace=T.SRGBColorSpace;paper.wrapS=paper.wrapT=T.RepeatWrapping;paper.repeat.set(5,2)
  const cloth=color=>new T.MeshStandardMaterial({color,map:paper,bumpMap:paper,bumpScale:.035,roughness:1})
- const paint=new T.MeshStandardMaterial({map:paper,bumpMap:paper,bumpScale:.011})
- function wall(x,z,w,d,m=paint){
-  b(x,1.35,z,w,2.7,d,m)
+ // The wallpaper has uniform world-space texel density on split walls.
+ const paint=finish47.paper.clone()
+ paint.vertexColors=false
+ function wall(x,z,w,d,m=paint,opening=null){
+  function section(a,z0,width,depth,y=1.35,h=2.7){
+   let mat=m
+   if(m===paint){
+    mat=paint.clone()
+    // Continuous wallpaper across lintel, sill and returns. Reuse the same image.
+    mat.map=mat.bumpMap=paint.map.clone()
+    const length=Math.max(width,depth)
+    mat.map.repeat.set(length/1.28,h/1.28)
+    mat.map.offset.set(((w>d?a:-z0)-length/2)/1.28,(y-h/2)/1.28)
+    mat.map.needsUpdate=true
+   }
+   b(a,y,z0,width,h,depth,mat)
+  }
+  if(opening===null)section(x,z,w,d)
+  else{
+   const along=w>d,center=along?x:z,length=along?w:d
+   function span(lo,hi,y,h){
+    const mid=(lo+hi)/2
+    section(along?mid:x,along?z:mid,along?hi-lo:w,along?d:hi-lo,y,h)
+   }
+   span(center-length/2,opening-.9)
+   span(opening+.9,center+length/2)
+   span(opening-.9,opening+.9,.405,.81)
+   span(opening-.9,opening+.9,2.55,.3)
+  }
   b(x,.058,z,w+.045,.116,d+.045,trim)
   b(x,2.65,z,w+.04,.1,d+.04,cream)
  }
- wall(2.625,1.4,5.35,.1);wall(-.05,5.2,.1,7.5)
- wall(5.3,4.075,.1,5.25);wall(6.85,8.575,.1,3.85)
+ wall(2.625,1.4,5.35,.1,paint,2.33);wall(-.05,5.2,.1,7.5)
+ wall(5.3,4.075,.1,5.25,paint,3.98);wall(6.85,8.575,.1,3.85,paint,8.19)
  wall(.53,8.95,1.16,.1);wall(2.21,8.95,.28,.1)
  wall(4.55,10.5,4.6,.1,0x964934)
  wall(.5,6.7,1,.14);wall(4.5,6.7,4.6,.14)
@@ -282,107 +295,18 @@ function buildApartment(night=false,nightmare=false){
  mural(5.244,5.914,1.42,-half,0,corner)
  mural(3.799,6.624,2.89,Math.PI,corner,1)
  print(4.21,1.87,1.46,1.38,1.05,photos)
- const moon=glow(0x263957),lace=new T.MeshStandardMaterial({color:0xddcbbd,transparent:true,opacity:.43,side:T.DoubleSide})
- function windowAt(x,z){
-  b(x,1.61,z,1.83,1.6,.05,moon)
-  for(let i=0;i<34;i++)b(x+Math.random()*1.7-.85,1+Math.random()*.61,z+.03,.043,.063,.01,glow(i%4?0x39435c:0xe69754))
-  for(let u of [-.9,.26,.9])b(x+u,1.61,z+.07,.065,1.65,.08,cream)
-  for(let y of [.81,2.03,2.4])b(x,y,z+.065,1.86,.06,.09,cream)
-  b(x,.8,z+.13,2,.07,.28,cream)
-  for(let i=0;i<12;i++)b(x-.54+i*.091,.42,z+.1,.079,.62,.18,cream)
-  for(let i=0;i<32;i++){
-   const side=i<5||i>26
-   print(x+(i-15.5)*.068,1.6,z+.23,.104,1.91,side?(x<5?0xb95b58:0x8c4c32):lace,i%2?.82:-.82)
-  }
+ // Original collision envelopes in world coordinates, independent of decorative bevels.
+ for(const [x,z,w,d] of [
+  [.58,4.27,1.03,2.32],[.3,2.73,.6,.64],[.3,5.81,.6,.64],[.57,1.82,1.08,.66],
+  [1.32,2.37,.46,.44],[4.66,3.95,.69,1.18],[3.79,6.13,2.76,.98],[4.71,5.19,.92,.91],
+  [2.4,2.04,1.13,.69],[4.16,1.96,1.8,.82],[4.715,2.85,.69,.97],[4.08,2.84,.54,.57],
+  [3.06,10.09,1.34,.72],[2.63,9.67,.55,.23],[2.72,9.345,.73,.427],
+  [5.26,10.09,3.05,.72],[2.75,8.85,.76,.56],[5.23,7.2,1.62,.79],[6.3,7.2,.42,.43],[4.18,7.2,.42,.43]
+ ])obstacles.push([x,z,w/2+.21,d/2+.21])
+ for(let i=0;i<8;i++){
+  const pic=print(.72+.18*sin(i),1.45+.071*i,2.19,.083,.061,finish(room,247+i%2*8,90+i*4,7,5))
+  pic.rotation.z=.36*sin(i)
  }
- windowAt(2.33,1.47)
- parent=group(scene,5.23,0,3.98);parent.rotation.y=-half;parent.scale.x=.84
- windowAt(0,0)
- parent=scene
- function table(x,z,w,d,h,m){
-  solid(x,h,z,w,.075,d,m)
-  for(let i of [-1,1])for(let j of [-1,1])b(x+i*(w/2-.069),h/2,z+j*(d/2-.069),.054,h,.054,trim)
- }
- // Inflated cloth surfaces with a pinched seam and soft corners.
- function pillow(x,y,z,w,h,d,m){
-  const geo=new T.SphereGeometry(1,40,28),pos=geo.attributes.position
-  const soft=v=>Math.sign(v)*Math.pow(Math.abs(v),.61)
-  for(let i=0;i<pos.count;i++){
-   const u=soft(pos.getX(i)),v=soft(pos.getY(i)),t=pos.getZ(i)
-   const puff=t*(1+.08*cos(8*u)*cos(5*v))
-   pos.setXYZ(i,u*w*.5,v*h*.5,d*.5*(puff+.19*u*v-.08*v*v))
-  }
-  geo.computeVertexNormals()
-  return mesh(parent,geo,m,x,y,z)
- }
- // Sofa bed, cupboards, soft furnishings and shelves.
- parent=group(scene,0,0,1.28)
- solid(.58,.24,2.99,1.03,.44,2.32,cloth(0xb77b72))
- for(let z of [2.28,3,3.72]){
-  b(.2,.79,z,.27,.68,.709,cloth(0xd2887c)).rotation.z=.14
-  for(let u of [-.17,.17])egg(parent,.338,.79,z+u,.016,.028,.028,trim)
- }
- b(1.09,.24,3,.035,.23,2,cloth(0xb77964))
- for(let z of [1.87,4.11])b(.57,.48,z,1.05,.42,.18,0x855045)
- b(.71,.49,3,.84,.12,2,finish(room,201,187,39,19,3,7))
- for(let i of [0,1]){
-  const cushion=pillow(.56,.74,2.26+i*1.42,.62,.49,.28,cloth(i?0xdf9585:0x433e48))
-  cushion.rotation.set(.05,half-.1,-.45)
- }
- for(let z of [1.45,4.53]){
-  solid(.3,1.19,z,.6,2.38,.64,trim)
-  b(.609,1.19,z,.034,2.27,.58,cloth(0xe4b88e));b(.64,1.08,z,.045,.24,.033,0xb89154)
- }
- for(let y of [1.66,2.04,2.38]){
-  b(.2,y,3,.4,.055,2.55,trim)
-  for(let j=0;j<12;j++)b(.25,y+.14,1.86+j*.091,.18,.18+Math.random()*.12,.079,[wood,ink,cream,0x503737][j%4])
- }
- // The tall corner wardrobe and the slatted chair beside the television.
- parent=scene
- solid(.57,1.17,1.82,1.08,2.34,.66,trim)
- for(let x of [.32,.83]){
-  b(x,1.17,2.16,.49,2.26,.04,cloth(0xe9c098))
-  b(x+(x<.5?.185:-.185),1.03,2.202,.024,.22,.035,0x89643b)
- }
- for(let i=0;i<8;i++)b(.72+.18*sin(i),1.45+.071*i,2.19,.065,.052,.009,[ink,trim,wood][i%3]).rotation.z=i
- for(let x of [.26,.72])b(x,2.45,1.87,.4,.21,.45,x<.5?ink:0x684d40)
- table(1.32,2.37,.46,.44,.47,0x8c4231)
- for(let dx of [-.2,.2])b(1.32+dx,.73,2.18,.047,.57,.047,wood)
- for(let y of [.68,.82,.96])b(1.32,y,2.18,.42,.077,.035,wood)
- b(1.32,.526,2.39,.33,.045,.23,0x326443).rotation.y=.19
- // Small table next to the return of the computer desk.
- table(4.66,3.95,.69,1.18,.765,wood)
- for(let i=0;i<4;i++)b(4.66,.814+i*.025,4.34,.37,.023,.24,i%2?0x395c44:cream).rotation.y=.11*i
- function bottle(x,z,h,color,label){
-  rod(scene,[x,.804,z],[x,.804+h*.7,z],.05,color)
-  rod(scene,[x,.804+h*.7,z],[x,.804+h*.82,z],.05,color,.021)
-  rod(scene,[x,.804+h*.82,z],[x,.804+h,z],.021,color)
-  rod(scene,[x,.804+h,z],[x,.824+h,z],.023,label)
-  rod(scene,[x,.852,z],[x,.852+h*.31,z],.051,label)
- }
- bottle(4.75,3.61,.34,0x4c2916,cream);bottle(4.48,3.86,.31,0x376074,0x365782)
- bottle(4.82,4.04,.27,0x2a211c,0xa62723);bottle(4.71,3.83,.38,0x364727,cream)
- rod(scene,[4.49,.806,4.12],[4.49,.916,4.12],.052,steel)
- // Charcoal sectional, long side along the wall beside the bedroom door.
- const denim=cloth(0x363951),velvet=cloth(0x222334)
- solid(3.79,.235,6.13,2.76,.43,.98,velvet)
- solid(4.71,.23,5.19,.92,.44,.91,velvet)
- b(3.79,.686,6.51,2.76,.53,.2,denim)
- b(5.07,.675,5.62,.2,.56,1.77,denim)
- b(2.51,.56,6.11,.2,.35,.95,denim)
- for(let x of [3.01,3.81,4.61])b(x,.485,6.015,.785,.145,.75,denim)
- b(4.66,.485,5.185,.79,.145,.88,denim)
- for(let x of [2.94,4.49]){
-  const cushion=pillow(x,.758,6.22,.61,.52,.28,cloth(x<4?0x817071:0x5c6170))
-  cushion.rotation.set(.29,.11,x<4?.19:-.21)
- }
- const blanket=cloth(0x877466)
- b(3.76,.571,6,.66,.037,.77,blanket)
- b(3.76,.37,5.62,.66,.42,.04,blanket)
- for(let x of [3.49,3.55,3.97,4.03]){
-  b(x,.593,6,.024,.009,.77,cream);b(x,.37,5.595,.024,.42,.009,cream)
- }
- b(1.136,.398,4.32,.027,.31,1.09,finish(room,201,187,39,19,4,1))
  const briefs=nightmare?null:sofaBriefs47(scene,cloth,()=>story?.locked()||story?.outside())
  // CRT and desk.
  const ring=new Image()
@@ -426,46 +350,18 @@ function buildApartment(night=false,nightmare=false){
   picture.needsUpdate=true
  }
  parent=group(scene,.28,0,1.45)
- solid(2.12,.19,.59,1.13,.37,.69,wood)
- b(2.12,.71,.6,.86,.67,.55,steel);b(2.12,.72,.883,.74,.54,.035,new T.MeshBasicMaterial({map:picture})).name="ring-tv"
- table(3.88,.51,1.8,.82,.77,wood)
- table(4.435,1.4,.69,.97,.77,wood)
- for(let y of [1.32,1.73])b(4.59,y,1.43,.45,.045,.86,wood)
- for(let z of [1.03,1.83])b(4.75,1.28,z,.07,.95,.05,wood)
- for(let i=0;i<6;i++)b(4.56,1.47,1.16+i*.064,.24,.25,.056,[ink,wood,trim][i%3])
- // Printer, feed tray and a partly ejected page.
- b(3.293,.918,.49,.5,.21,.4,ink)
- b(3.293,1.04,.49,.49,.045,.4,steel)
- b(3.293,1.116,.315,.29,.19,.021,cream).rotation.x=-.22
- b(3.293,.868,.707,.34,.047,.047,0x08070b)
- b(3.293,.856,.781,.234,.008,.16,cream)
- b(3.484,.982,.696,.027,.012,.014,glow(0x9fe278))
- b(3.91,.92,.4,.09,.3,.1,ink);b(3.91,1.18,.4,.72,.47,.08,ink)
+ const tube=new T.PlaneGeometry(.74,.54,24,16),verts=tube.attributes.position
+ for(let i=0;i<verts.count;i++)verts.setZ(i,.03*(1-(verts.getX(i)/.37)**2)*(1-(verts.getY(i)/.27)**2))
+ tube.computeVertexNormals()
+ mesh(parent,tube,new T.MeshBasicMaterial({map:picture}),2.12,.72,.89).name='ring-tv'
+ const sheen=new T.MeshStandardMaterial({color:0x242737,transparent:true,opacity:.14,roughness:.18,depthWrite:false})
+ mesh(parent,tube,sheen,2.12,.72,.891)
+ b(3.484,.982,.706,.027,.012,.014,glow(0x9fe278))
  const screen=new T.MeshBasicMaterial({map:snow})
- b(3.91,1.18,.445,.66,.4,.012,screen).name="computer-noise";b(3.91,.83,.76,.53,.04,.18,ink)
- b(4.55,1.05,.46,.31,.52,.52,ink)
- solid(3.8,.49,1.39,.54,.12,.57,ink)
- b(3.8,.956,1.682,.47,.89,.124,ink).rotation.x=.12
- b(3.8,1.315,1.666,.34,.15,.13,cloth(0x614040))
- for(let side of [-1,1]){
-  b(3.8+side*.208,.953,1.686,.057,.79,.14,0x753334).rotation.x=.12
-  b(3.8+side*.273,.65,1.38,.034,.29,.044,steel)
-  b(3.8+side*.273,.79,1.38,.071,.044,.32,ink)
- }
- rod(parent,[3.8,.06,1.39],[3.8,.48,1.39],.05,steel)
- for(let a=0;a<6;a++){
-  const x=3.8+.33*cos(a),z=1.39+.33*sin(a)
-  rod(parent,[3.8,.1,1.39],[x,.058,z],.03,ink)
-  egg(parent,x,.045,z,.042,.045,.04,ink)
- }
- // Analogue controls, cassette deck, computer peripherals.
- b(2.12,.19,.945,.94,.25,.02,trim)
- b(2.12,.24,.973,.61,.104,.08,ink)
- b(2.08,.25,1.016,.36,.012,.008,steel)
+ b(3.91,1.18,.445,.66,.4,.012,screen).name="computer-noise"
  const standby=glow(0xfe3d1c)
- b(2.36,.26,1.018,.025,.013,.01,standby)
- for(let i=0;i<6;i++)b(2.17+i*.048,.412,.881,.034,.02,.02,ink)
- b(2.49,.41,.884,.018,.014,.01,standby)
+ b(2.36,.177,.935,.025,.013,.01,standby)
+ b(2.49,.41,.888,.018,.014,.01,standby)
  for(let j=0;j<2;j++)b(4.55,1.14+j*.08,.728,.272,.058,.02,0x3f3c3a)
  b(4.63,.98,.726,.021,.022,.01,glow(0x87ff9a))
  egg(parent,4.29,.854,.75,.049,.036,.071,ink)
@@ -477,7 +373,7 @@ function buildApartment(night=false,nightmare=false){
  }
  // Kitchen counter, stove, extractor and fridge.
  parent=group(scene,7.8,0,1.2);parent.rotation.y=-half
- windowAt(6.99,1.02)
+
  print(5.58,.54,2.44,2.87,1.08,brick,half)
  // Calendar to the left of the two-tier wooden rack, facing the table.
  const calendar=canvas2(320,286)
@@ -509,80 +405,17 @@ function buildApartment(night=false,nightmare=false){
  b(5.73,1.304,2.201,.03,.398,.177,cloth(0xece3cd))
  for(let y of [1.145,1.18])b(5.748,y,2.201,.01,.018,.178,trim)
  parent=group(scene,7.8,0,1.65);parent.rotation.y=-half
- solid(8.44,.46,2.54,.72,.92,3.05,wood)
- b(8.41,.94,2.55,.78,.06,3.07,steel)
- for(let z of [1.42,2.14,3.58]){
-  for(let y of [.47,1.98]){
-   b(8.47,y,z,.61,.8,.69,0xd3aa80);b(8.15,y,z,.04,.79,.675,0xdaba94)
-   b(8.1,y,z-.24,.055,.17,.028,trim)
-  }
- }
- b(8.06,.5,2.87,.09,.86,.74,steel);b(8,.46,2.87,.04,.52,.59,ink)
- for(let i=0;i<5;i++)rod(parent,[7.98,.8,2.61+i*.13],[8.02,.8,2.61+i*.13],.037,ink)
- b(7.958,.695,2.87,.053,.045,.58,steel)
- for(let i of [-1,1])for(let j of [-1,1])rod(parent,[8.4+i*.16,.97,2.87+j*.16],[8.4+i*.16,.991,2.87+j*.16],.13,ink)
- const kettle=group(scene,5.06,1.12,9.94)
- egg(kettle,0,0,0,.146,.135,.146,steel)
- rod(kettle,[0,.11,0],[0,.14,0],.083,ink)
- rod(kettle,[-.09,0,0],[-.22,.13,0],.054,steel,.032)
- mesh(kettle,new T.TorusGeometry(.117,.017,8,24,Math.PI),ink,0,.09,0)
  const story=night?night47(scene,kettle):null
- b(8.42,1.76,2.87,.74,.12,.76,steel);b(8.61,2.13,2.87,.36,.72,.34,steel)
- // Upper cabinets turn the corner above the sink and meet the fridge.
- b(8.58,1.98,4.675,.42,.8,1.55,0xd3aa80)
- for(let z of [4.185,4.705]){
-  b(8.35,1.98,z,.04,.79,.51,0xdaba94)
-  b(8.312,1.85,z+(z<4.4?.19:-.19),.04,.17,.028,trim)
- }
- b(7.925,1.98,5.235, .89,.8,.43,0xd3aa80)
- for(let x of [7.705,8.15]){
-  b(x,1.98,4.999,.434,.79,.04,0xdaba94)
-  b(x+(x<8?.16:-.16),1.85,4.959,.028,.17,.04,trim)
- }
- // In kitchen coordinates +Z points towards the arch, +X towards the stove wall.
- // The sink is recessed into the corner worktop. The short return meets the fridge.
- solid(8.44,.39,4.74,.72,.78,1.34,wood)
- solid(8.02,.45,5.17,.23,.9,.55,wood)
- b(8.02,.94,5.17,.23,.06,.55,steel)
- for(let z of [4.38,5.04]){
-  b(8.069,.47,z,.042,.82,.636,0xdaba94)
-  b(8.03,.76,z,.033,.031,.18,trim)
- }
- for(let x of [8.102,8.718])b(x,.94,4.74,.144,.06,1.34,steel)
- for(let z of [4.16,5.12])b(8.41,.94,z,.48,.06,z<5?.18:.58,steel)
- b(8.41,.791,4.54,.48,.022,.58,0x44474d)
- for(let x of [8.17,8.65])b(x,.87,4.54,.012,.16,.58,steel)
- for(let z of [4.25,4.83])b(8.41,.87,z,.48,.16,.012,steel)
  rod(parent,[8.4,.802,4.54],[8.4,.808,4.54],.053,ink)
  const pipe=new T.CatmullRomCurve3([[8.71,.98,4.57],[8.71,1.29,4.57],[8.54,1.35,4.57],[8.42,1.26,4.57]].map(v=>new T.Vector3(...v)))
  mesh(parent,new T.TubeGeometry(pipe,18,.023,8,false),0xbabdc2,0,0,0)
  b(8.41,1.005,5.04,.23,.055,.12,0xbaa23b)
- for(let i=0;i<4;i++)rod(parent,[8.23,.971+.022*i,3.85],[8.23,.99+.022*i,3.85],.14,cream)
  parent=group(scene,7.8,0,1.2);parent.rotation.y=-half
- // Drawer unit along the return, between the fridge and sink.
- solid(8.145,.447,5.08,.427,.89,.73,wood)
- b(8.145,.94,5.08,.43,.06,.73,steel)
- for(let y of [.167,.463,.759]){
-  b(8.145,y,4.699,.409,.279,.035,0xdaba94)
-  b(8.145,y+.058,4.667,.186,.025,.038,trim)
- }
  for(let i=0;i<2;i++){
   const x=8.05+.19*i
   rod(parent,[x,.97,5.22],[x,1.17,5.22],.074,i?0x806044:cream)
   rod(parent,[x,1.17,5.22],[x,1.2,5.22],.078,trim)
  }
- solid(7.65,.96,5.05,.56,1.92,.76,steel)
- for(let y of [.4,1.37])b(7.65,y,4.641,.56,y<1?.76:1.13,.061,0xb7af9f)
- for(let y of [.63,1.03])b(7.49,y,4.58,.055,.27,.04,trim)
- for(let i=0;i<4;i++)b(7.46+i*.13,1.41+.19*sin(i*2),4.6,.109,.105,.018,[trim,cream,wood,0x456372][i]).rotation.z=.29*sin(i)
- table(6,2.57,.79,1.62,.76,finish(kitchen,211,206,44,12,4,8))
- for(let z of [1.5,3.62])table(6,z,.43,.42,.44,wood)
- for(let z of [2.54,3.06]){
-  rod(parent,[6,.8,z],[6,.83,z],.17,cream)
-  rod(parent,[5.8,.8,z+.16],[5.8,.95,z+.16],.065,0x88473b)
- }
- rod(parent,[7.35,.84,1.25],[7.35,1.04,1.25],.105,0x77412e)
- for(let i=0;i<13;i++)egg(parent,7.35+.12*sin(i),1.11+.09*cos(i),1.25,.048,.17,.054,0x42633a).rotation.z=sin(i)*-.82
  parent=scene
  for(const [x,z,w,d] of obstacles)if(w>.34)print(x,.007,z,2.8*w,2.8*d,ao).rotation.x=-half
  function hitsDoor(x,z,angle){
@@ -598,7 +431,7 @@ function buildApartment(night=false,nightmare=false){
   if(z>6.7&&Math.abs(x-2.3)<.3&&(z<7.35||z>8.25))return false
   return !hitsDoor(x,z,door.rotation.y)&&!obstacles.some(([a,c,w,d])=>Math.abs(x-a)<w&&Math.abs(z-c)<d)
  }
- const ambient=new T.HemisphereLight(0x8697cd,0x423443,.22),lamp=glow(0x45424a)
+ const ambient=new T.HemisphereLight(0x8697cd,0x423443,.22),lamp=new T.MeshBasicMaterial({map:finish47.light.map})
  scene.add(ambient)
  function point(x,y,z,color,intensity,range){
   const l=new T.PointLight(color,intensity,range,1.8);l.position.set(x,y,z);scene.add(l);return l
@@ -607,26 +440,50 @@ function buildApartment(night=false,nightmare=false){
  scene.traverse(o=>{
   if(!o.isMesh||o.material.transparent||o.material.isMeshBasicMaterial)return
   o.receiveShadow=true
-  o.castShadow=o.parent!==door&&o.parent!==bath&&o.geometry.type!=='PlaneGeometry'
+  o.castShadow=o.parent!==kettle&&o.parent!==door&&o.parent!==bath&&o.geometry.type!=='PlaneGeometry'
  })
  if(renderer.shadowMap)renderer.shadowMap.enabled=true
  const lights=[[2.62,4.03],[4.58,8.41],[1.22,7.87]].map(([x,z])=>{
   rod(scene,[x,2.69,z],[x,2.38,z],.015,trim)
-  egg(scene,x,2.38,z,.18,.13,.18,lamp)
-  const light=point(x,2.19,z,0xffcb91,0,6)
+  const globe=egg(scene,x,2.38,z,.18,.144,.18,lamp)
+  const pos=globe.geometry.attributes.position,colors=[]
+  for(let j=0;j<pos.count;j++){
+   const k=1.05-.49*pos.getY(j)**2
+   colors.push(k,k,k*.88)
+  }
+  globe.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));lamp.vertexColors=true
+  const light=point(x,2.125,z,0xffbf89,0,5.6)
   if(z!==7.87){
    light.castShadow=true
    light.shadow.mapSize.set(512,512)
    light.shadow.camera.near=.08
-   light.shadow.normalBias=.027
+   light.shadow.radius=3
+   light.shadow.normalBias=.012
    light.shadow.bias=-.0003
    light.shadow.autoUpdate=false
    light.shadow.needsUpdate=true
   }
   return light
  })
- point(2.33,1.7,2.1,0x628aff,2.2,4);point(6.2,1.7,8.18,0x609acb,1.6,4)
- point(4.72,1.72,4.24,0x7d89bc,1.9,4)
+ point(2.33,1.7,2.1,0x799ffa,1.55,4);point(6.19,1.46,8.18,0x779fff,1.65,4)
+ point(4.72,1.72,4.24,0x879eca,1.12,4)
+ // Reflections of the large windows in the waxed boards, attenuated by the wood grain.
+ for(const mat of [finish47.floor,finish47.boards]){
+  mat.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 flatPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n flatPosition=(modelMatrix*vec4(position,1.)).xyz;')
+   shader.fragmentShader='varying vec3 flatPosition;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 bounced=reflect(normalize(flatPosition-cameraPosition),vec3(0.,1.,0.));
+    vec3 delta=flatPosition+bounced*1.53/max(.05,bounced.y);
+    vec2 wd=(delta.xz-vec2(2.33,1.45))/vec2(1.13,1.54);
+    vec2 we=(delta.xz-vec2(5.25,3.98))/vec2(1.54,1.13);
+    vec2 wk=(delta.xz-vec2(6.8,8.19))/vec2(1.54,1.13);
+    float sheen=exp(-dot(wd,wd))+exp(-dot(we,we))+exp(-dot(wk,wk));
+    outgoingLight+=vec3(.029,.06,.12)*sheen*min(1.,diffuseColor.r*3.);
+    #include <opaque_fragment>`)
+  }
+ }
+ const tvGlow=point(2.4,.74,2.55,0x9fc1ff,0,1.55)
  const monitor=point(4.2,1.22,2.15,0x748aff,.4,2.4)
  scene.fog=new T.FogExp2(0x080c19,.117)
  // Faint analogue grain is stronger in the unlit apartment.
@@ -674,14 +531,15 @@ function buildApartment(night=false,nightmare=false){
   film.uniforms.frame.value=Math.floor(elapsed*15)%128
   film.uniforms.amount.value=.052-level*.027
   ambient.color.setHex(0x8697cd).lerp(warm,level)
-  ambient.intensity=.22+.72*level
+  ambient.intensity=.22+.31*level
   scene.fog.density=.117-.1*level
-  monitor.intensity=(.45+.16*sin(elapsed*15)*sin(elapsed*2))*(1-level*.85)
+  tvGlow.intensity=lightOn?.23:0
+  monitor.intensity=(.52+.16*sin(elapsed*15)*sin(elapsed*2))*(1-level*.46)
   updateScreens(lightOn)
   story?.tick(dt)
   briefs?.tick(dt)
-  lamp.color.setRGB(.04+level,.04+.85*level,.06+.57*level)
-  lights.forEach((l,i)=>l.intensity=level*[6.4,4.6,1.7][i])
+  lamp.color.setRGB(.04+level,.04+.72*level,.06+.38*level)
+  lights.forEach((l,i)=>l.intensity=level*[8.3,5.3,1.7][i])
  }
  return {nextStage:story?()=>{story.nextStage();if(exploration.title!=='47 квартира')stopTone()}:undefined,stopTone,nearBath,openBath(){ajar=true},get scene(){return story?.outside()?story.white:scene},free,tick,use,toggleAmbience,locked:()=>briefs?.active()||story?.locked(),click(){if(!briefs?.use())story?.click()},outside:story?.outside}
 }

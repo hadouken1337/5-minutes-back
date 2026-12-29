@@ -134,6 +134,7 @@ function night47(scene,kettle){
   track=null
  }
  const locked=()=>['sit','read','stand','clip','fall'].includes(stage)
+ const memory=keepsake47(scene,1,3.215,1.386,8.87,Math.PI/2)
  const glitch=windowGlitch47(scene)
  const outside=()=>stage==='fall'||stage==='white'
  const change=next=>{stage=next;time=0}
@@ -143,14 +144,17 @@ function night47(scene,kettle){
  }
  const near=(x,z,r)=>Math.hypot(x-eye[0],z-eye[2])<r
  const byPC=()=>near(4.08,2.84,1.4)
+ const byPhoto=()=>!memory.taken&&near(3.21,8.87,1.19)&&eye[0]>3.23
  function action(){
+  if(byPhoto())return 'забрать фотографию с холодильника'
   if(stage==='cold'&&near(5.06,9.94,1.48))return 'включить чайник'
   if(stage==='hot'&&near(4.38,9.94,1.52))return 'налить кипяток в стакан'
   if(stage==='ready'&&near(4.38,9.94,1.52))return 'взять чай'
-  if(stage==='carry'&&byPC())return 'сесть за компьютер'
+  if(stage==='carry'&&memory.taken&&byPC())return 'сесть за компьютер'
  }
  function use(){
   if(locked()){click();return true}
+  if(byPhoto()){memory.take();return true}
   if(!action())return false
   if(stage==='cold'){
    change('heating');fx(1200,.2,.13)
@@ -240,10 +244,12 @@ function night47(scene,kettle){
   }
   $('msg').textContent=(!locked()||stage==='clip')&&!outside()&&elapsed<until?'Костян — '+subtitle:''
   $('help').textContent=locked()||!goals[stage]?'':goals[stage]+'   ·   '+$('help').textContent
+  if(stage==='carry'&&!memory.taken)$('help').textContent='Забери фотографию с холодильника на кухне'
   const prompt=action()
   if(locked()||outside()||prompt)$('prompt').textContent=prompt?'E — '+prompt:''
  }
  function nextStage(){
+  if(!memory.taken){note('Сначала забери фотографию с холодильника');return}
   pendingVoice=null;until=0
   if(['intro','cold','heating','hot','pour','ready','carry'].includes(stage)){
    if(track){track.source.onended=null;track.source.stop();track=null}

@@ -460,7 +460,7 @@ const nagPrint=texture((c,w,h)=>{
  c.fillStyle='#b30f26';c.fillRect(0,0,w,h)
  c.fillStyle='#edc46f';c.fillRect(0,6,w,2);c.fillRect(0,h-8,w,2)
  c.font='italic bold 78px Georgia';c.textAlign='center'
- c.fillText('Выпускник 2016',w/2,90,w-36)
+ c.fillText('Выпускник 2016',w*.455,90,w*.787)
 },768,132)
 const nagRibbon=new T.MeshLambertMaterial({map:nagPrint})
 function nagSculpt(v,a,b){
@@ -567,10 +567,10 @@ function pupil(seated=false,role='student'){
  const headGroup=head(g,role);g.userData.head=headGroup
  headGroup.rotation.x=seated?.16:0
  const folds=(v,a,b)=>{
- const t=.005*Math.cos(8*a+v[1]*16)+.003*Math.sin(14*a-v[1]*22)
+ const t=.006*Math.cos(8*a+v[1]*16)+.004*Math.sin(52*v[1]+a*3)*Math.exp(-((v[1]-1.06)**2)*68)+.003*Math.sin(14*a-v[1]*22)
  v[2]+=b*t;v[0]+=Math.sin(a)*t
  }
- form('shirt',[[.89,.164,.115],[.955,.18,.123],[.974,.175,.119],[.99,.192,.135],[1.018,.186,.126],[1.04,.191,.132],[1.09,.183,.127],[1.18,.185,.126],[1.285,.204,.137],[1.373,.218,.13],[1.419,.221,.106],[1.456,.19,.085],[1.479,.078,.073],[1.48,0,0]],shirt,g,folds)
+ form('shirt',[[.89,.164,.115],[.955,.18,.123],[.974,.175,.119],[.99,.192,.135],[1.018,.186,.126],[1.04,.191,.132],[1.09,.183,.127],[1.18,.185,.126],[1.285,.204,.137],[1.373,.218,.13],[1.416,.217,.113],[1.451,.185,.092],[1.479,.078,.073],[1.48,0,0]],shirt,g,folds)
  form('neck',[[1.42,.086,.079],[1.48,.065,.063],[1.54,.063,.058],[1.582,.073,.065]],skin,g)
  oval(pants,0,.919,0,.186,.121,.131,g)
  form('belt',[[.94,.184,.131],[.978,.183,.13]],0x251f1e,g)
@@ -609,7 +609,7 @@ function pupil(seated=false,role='student'){
  if(role==='nag'&&s===1){v[3]=1-t;v[4]=.5-v[0]/.11}
  v[0]+=.152-.304*t
  const radius=.192+.02*Math.sin(t*PI)
- v[2]+=s*(.012+(.129+.012*Math.sin(t*PI))*Math.sqrt(Math.max(.12,1-(v[0]/radius)**2)))
+ v[2]+=s*(.022+.033*(1-Math.min(1,t*4))+(.129+.012*Math.sin(t*PI))*Math.sqrt(Math.max(.12,1-(v[0]/radius)**2)))
  })
  }
  g.userData.tail=box(cloth('#bf1328'),.173,.828,.115,.076,.222,.012,g);g.userData.tail.rotation.z=.12
@@ -1604,23 +1604,7 @@ function restoreLakeside(graduate){
  }
  mat.map=new T.CanvasTexture(weave.canvas);mat.map.colorSpace=T.SRGBColorSpace
  const B=(...a)=>cube(set,...a),C=(...a)=>cushion(set,...a)
- C(0,.226,0,2.39,.33,.92,side)
- for(const s of [-1,1]){
- for(const d of [-1,1])B(1.05*s,.08,d*.33,.084,.16,.084,brown)
- C(s*1.14,.42,0,.184,.41,.95,side)
- C(s*1.14,.63,0,.214,.14,.95,cover)
- rod(set,[s*1.14,.15,.46],[s*1.14,.59,.48],.049,brown,.065)
- }
- for(let i=-1;i<=1;i++){
- const u=i*.705
- const pad=C(u,.44,.078,.707,.14,.784,mat)
- const {position,uv}=pad.geometry.attributes
- for(let k=0;k<position.count;k++)uv.setXY(k,.5+(position.getX(k)-u)/.707,.5+(position.getZ(k)-.078)/.784)
- C(u,.751,-.317,.724,.792,.326,side)
- C(u,.787,-.219,.564,.671,.235,cover)
- for(const s of [-1,1])egg(set,u+.17*s,.794,-.101,.018,.018,.009,0x56493a)
- }
- B(0,.459,.468,2.11,.048,.015,0x947756)
+ fit08(set,'sofa')
  // Art and two canvas respirators suspended on the green door.
  B(-.29,1.56,-.52,1.13,.584,.036,0x261d18)
  sheet(set,-.29,1.56,-.499,1.1,.56,nabDetails.london)
@@ -1701,15 +1685,12 @@ function restoreLakeside(graduate){
  rig.arms.forEach((arm,i)=>{
  arm.visible=false
  const shirt=arm.children[0].material,skin=arm.children[1].material
- const shoulder=[i?.918:.51,1.055,.115]
+ const shoulder=[i?.902:.523,1.047,.113]
  const elbow=i?[1.083,.772,.167]:[.428,.819,.218]
  const wrist=i?[1.103,.747,.406]:[.557,.716,.413]
  const palm=i?[1.106,.738,.471]:[.582,.706,.468]
- rod(set,shoulder,elbow,.078,shirt,.062)
- egg(set,...shoulder,.078,.073,.078,shirt)
- egg(set,...elbow,.062,.066,.062,shirt)
- rod(set,elbow,wrist,.062,shirt,.046)
- rod(set,new T.Vector3(...wrist).lerp(new T.Vector3(...elbow),.16).toArray(),wrist,.051,shirt,.049)
+ cutSleeve08(set,shirt,shoulder,elbow,wrist,.072,.047)
+ rod(set,new T.Vector3(...wrist).lerp(new T.Vector3(...elbow),.15).toArray(),wrist,.051,shirt,.048)
  const hand=group(set,...palm)
  hand.rotation.set(i?.28:.12,i?0:.32,i?-.08:.13)
  egg(hand,0,0,-.018,.042,.024,.062,skin)
@@ -1722,6 +1703,8 @@ function restoreLakeside(graduate){
  const s=i?-1:1
  rod(hand,[s*.025,0,-.029],[s*.055,-.018,.024],.016,skin,.012)
  })
+ const headFill=new T.PointLight(0xffdfbc,.35,1.3)
+ headFill.position.set(.56,1.46,.77);set.add(headFill)
  const face=rig.head.children[0]
  face.geometry=face.geometry.clone()
  const pos=face.geometry.attributes.position,rest=pos.array.slice()

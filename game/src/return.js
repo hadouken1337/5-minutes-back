@@ -12,7 +12,7 @@ const afterPipes=[
  ['afterD','Дэк — Бля, тупые кадеты, вам всегда лишь бы насрать.',0],
  ['afterS','Саня — Да-да, мне там Гусь один раз куртку порвал.',1]
 ]
-const homeLines=()=>afterCourt?courtLines:rounds===3?midLines:rounds>=2?afterPipes:linesHome
+const homeLines=()=>back47?lines47:afterCourt?courtLines:rounds===3?midLines:rounds>=2?afterPipes:linesHome
 let seatedZema
 function nextLine(){
  reply++
@@ -21,7 +21,7 @@ function nextLine(){
  speak(key);actor=who;note(text)
  if(afterCourt){courtStart=ctx.currentTime;courtTurn=[.31,-.76,-.22,-.54,.48][reply]}
  until=elapsed+(clips[key]?.duration||4)
- nextReply=(ctx?.currentTime||0)+(clips[key]?.duration||4)+.2
+ nextReply=(ctx?.currentTime||0)+(clips[key]?.duration||4)+(back47&&reply===3?1.35:.2)
 }
 function homeTick(){
  if(reply>=0&&reply<homeLines().length){
@@ -33,7 +33,7 @@ function homeTick(){
  if(seatedZema)seatedZema.pose(elapsed,actor===2?mouthLevel():0,actor===2?'speak':'relax')
  if(conversation<0){
  say=reply>=0&&reply<homeLines().length&&actor===-1?mouthLevel():0
- $('prompt').textContent=reply===-1&&focus>=4?'E — поговорить':reply===homeLines().length&&focus===4?'E — поговорить с Пепом':''
+ $('prompt').textContent=reply===-1&&focus>=4?'E — поговорить':!back47&&reply===homeLines().length&&focus===4?'E — поговорить с Пепом':''
  }
  friendsPose(elapsed,0)
 }
@@ -104,8 +104,8 @@ function furnish(){
  cube(icon,0,d*.155,.018,.56,.022,.018,0x86552c)
  cube(icon,0,d*.145,.028,.534,.004,.004,0xc59852)
  }
- home.add(new T.HemisphereLight(0xffdfbd,0x866146,.72))
- const bulb=new T.PointLight(0xffc18b,3.6,5);bulb.position.set(.35,2.15,-.54);home.add(bulb)
+ home.add(new T.HemisphereLight(0xffebd8,0x896254,.61))
+ ceiling08()
  pair.forEach(seatFriend)
 }
 function seatFriend({p,torso},i){
@@ -120,23 +120,14 @@ function seatFriend({p,torso},i){
  if(i){
  torso.scale.y=1.045;torso.position.y-=.036
  p.userData.support.visible=arm.visible=false
- sleeve(torso,[.202,1.421,0],[.28,1.127,-.025],[.314,.82,.027])
- const hand=fingers(torso,[.314,.82,.027],-1,0,'sill')
+ sleeve(torso,[.202,1.421,0],[.28,1.127,-.025],[.314,.83,.027])
+ const hand=fingers(torso,[.314,.83,.027],-1,0,'sill')
  hand.rotation.set(-1.51,.19,0)
  sleeve(torso,[-.206,1.415,0],[-.273,1.13,.089],[-.196,1.012,.351])
  const resting=fingers(torso,[-.196,1.012,.351],1,0,'sill')
  resting.rotation.set(-1.27,-.11,0)
  }
- for(const d of [-1,1]){
- const x=d*(i?.208:.136),z=i?.50:.455
- const knee=[x,i?.54:.521,z],foot=x+d*.03,heel=z+(i&&d<0?.21:d>0?.06:-.04)
- limb(p,[d*.09,.563,.015],knee,.103,.086,cloth)
- egg(p,...knee,.086,.088,.087,cloth)
- limb(p,knee,[foot,.079,heel],.084,.066,cloth)
- egg(p,foot,.065,heel+.043,.074,.066,.148,0x27232a).rotation.y=d*.14
- egg(p,foot,.026,heel+.045,.077,.023,.153,0x151416).rotation.y=d*.14
- egg(p,foot,.007,heel+.032,.125,.005,.197,new T.MeshBasicMaterial({color:0x100807,transparent:true,opacity:.53}))
- }
+ fit08(p,i?'broad':'suit')
 }
 function enterReturn(afterYard){
  // Reproduce the completed journal and clock before the normal return.
@@ -169,7 +160,7 @@ function backHome(){
 }
 let hdHome
 function drawHome(w,h,look){
- hdHome??=clearScene(T,renderer,home,["","homeHQ","homePipes","homeMidy","homeNab","homeNab"][rounds])
+ hdHome??=clearScene(T,renderer,home,["","homeHQ","homePipes","homeMidy","homeNab","homeNab","homeNab"][rounds])
  lens.aspect=w/h;lens.updateProjectionMatrix();lens.position.fromArray(eye)
  lens.lookAt(...eye.map((n,i)=>n+look[i]));if(hdHome)hdHome(lens);else renderer.render(home,lens)
 }

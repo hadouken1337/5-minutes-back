@@ -1,5 +1,6 @@
 // North is the balcony. Dimensions in metres, origin at the north-west corner.
 function enterBedroom(wakeTime){
+ if(!wakeTime)diary47.start()
  hq=true;ending=washing=-1;watchStart=null;elapsed=until=focus=0;keys.clear()
  eye.splice(0,3,1.14,1.58,1.14);yaw=2.13;pitch=-.22
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(69,1,.025,16)

@@ -1,3 +1,9 @@
+// Run each large embedded build in its own heap. Forward assertion failures.
+if(process.argv[2]!=='--case'){
+ const cases=process.argv.includes('--basement')?['homeHQ','homePipes']:['bedroom','shtab','homeHQ','homePipes']
+ for(const id of cases) require('node:child_process').execFileSync(process.execPath,[__filename,'--case',id],{stdio:'inherit'})
+ process.exit(0)
+}
 process.chdir(require('path').join(__dirname,'../dist'))
 const param=()=>({value:0,setTargetAtTime(v){this.value=v},cancelScheduledValues:noop,exponentialRampToValueAtTime:noop,linearRampToValueAtTime(v,t){this.ramp=[v,t]},setValueAtTime:noop})
 const starts=[],sources47=[]
@@ -6,8 +12,11 @@ const AudioContext=class{currentTime=1;sampleRate=48000;createGain=node;createSt
 const fs=require('fs'),assert=require('assert'),noop=()=>{},els={},window=global,document={getElementById:id=>els[id]??={style:{},getContext:()=>new Proxy({},{get:(o,k)=>String(k).endsWith("Gradient")?()=>({addColorStop:noop}):()=>true})},exitPointerLock:noop},Image=class{},requestAnimationFrame=noop,innerWidth=800,innerHeight=480,setTimeout=noop
 const THREE={...require('../vendor/three.min.js'),WebGLRenderer:class{render(scene){this.scene=scene} clearDepth(){} setSize(){} clear(){} capabilities={getMaxAnisotropy:()=>1}}}
 const Path2D=class{};document.createElement=()=>({getContext:()=>new Proxy({},{get:(o,k)=>k==="canvas"?{}:k==="createImageData"?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):String(k).endsWith("Gradient")?()=>({addColorStop:noop}):noop}),style:{},animate:()=>({})});document.body={append:noop,animate:noop};THREE.TextureLoader.prototype.load=()=>new THREE.Texture();AudioContext.prototype.suspend=noop
+const location={hash:'',pathname:'/game/index.html',search:'',replace(url){this.next=url},reload(){this.reloaded=true}}
+document.createElementOriginal=document.createElement
+document.createElement=tag=>tag==='figure'?{style:{},remove:noop}:document.createElementOriginal(tag)
 const source=fs.readFileSync("dev.html","utf8").split("<script>")[1].split("</script>")[0]
-for(const id of ['bedroom','shtab','homeHQ','homePipes'])eval(source+`
+for(const id of [process.argv[3]])eval(source+`
 c.requestPointerLock=noop
 panel.onclick({target:{id}})
 assert.equal(mode,'play')
@@ -74,7 +83,8 @@ if(id==='bedroom'){
  step(14);assert.notEqual(monitor47.map,video47)
  assert.equal(current.stopAt,undefined);assert.equal(first.dest.gain.value,.21)
  step(8);assert(els.prompt.textContent.includes('взять чай'))
- press();go(3.38,3.2);press();step(24)
+ press();go(3.91,8.35);press();assert.equal(diary47.bits,1)
+ go(3.38,3.2);press();step(24)
  assert(exploration.locked()&&!els.novel47.hidden)
  assert.equal(playlist().length,4)
  assert.equal(current.stopAt,ctx.currentTime+.35);assert.equal(current.onended,null)
@@ -304,7 +314,7 @@ if(id==='bedroom'){
    if(name==='courtShout')walkTo(0,-1.5)
   }
  }
- stage('release')
+ stage('release');walkTo(0,-2.08);press();assert.equal(diary47.bits,3)
  assert(!exploration.free(0,-3)&&!exploration.free(-2.51,-4)&&!exploration.free(-1.1,-5))
  walkTo(-3.33,-1.5);walkTo(-3.33,-10.9);stage('cell');step(9)
  assert(els.msg.textContent.includes('пожизненное'))
@@ -390,14 +400,15 @@ if(id==='bedroom'){
  assert.equal(exploration.stage,'lastScare')
  assert(els.novel47.hidden&&renderer.scene.getObjectByName('coach47'))
  assert.equal(scareCount(),beforeCreditsScare+1)
- step(13);assert.equal(mode,'end');assert.equal(exploration.stage,'complete')
- assert(panel.innerHTML.includes('Миссия завершена'))
+ step(13);assert.equal(exploration.stage,'complete')
+ assert(location.reloaded&&location.next==='/game/index.html#after47')
  play();enterBedroom()
  const skip47=()=>{window.onkeydown({code:'F8'});step(1)}
  skip47();assert.equal(exploration.title,'47 квартира')
- skip47();step(24);assert(!els.novel47.hidden)
+ go(3.91,8.35);press();assert.equal(diary47.bits,1);skip47();step(24);assert(!els.novel47.hidden)
  skip47();assert(els.novel47.hidden)
  for(const title of ['Белая комната','Машиностроителей','Комната Константина','На работу','Операционная','Зал суда','Камера № 47','Бесконечное лето','Комната Константина']){
+  if(title==='Камера № 47'){skip47();stage('release');position47(0,-2.08,0,-.14);step(2);press();assert.equal(diary47.bits,3)}
   skip47();assert.equal(exploration.title,title)
  }
  skip47();stage('curtain')
