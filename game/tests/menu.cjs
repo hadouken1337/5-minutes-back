@@ -40,6 +40,23 @@ if(id==='dacha'){
   const lamp=exploration.scene.getObjectByName(name)
   assert(lamp.isPointLight&&lamp.intensity>0&&lamp.position.y>1.9)
  }
+ // Both Shift keys double speed, including diagonals. Release restores walking.
+ function stride(){
+  const [x,,z]=eye
+  for(let i=0;i<4;i++)tick()
+  return Math.hypot(eye[0]-x,eye[2]-z)
+ }
+ window.onkeydown({code:'KeyW'})
+ const normal=stride()
+ assert(normal>0)
+ for(const code of ['ShiftLeft','ShiftRight']){
+  window.onkeydown({code})
+  assert(Math.abs(stride()-2*normal)<1e-6)
+  window.onkeyup({code})
+  assert(Math.abs(stride()-normal)<1e-6)
+  window.onkeydown({code:'KeyD'})
+ }
+ keys.clear()
  // The gap is only wide enough to pass in single file.
  walk(-3,15.62);walk(14.2,15.62);walk(6.7,15.62)
  assert(!exploration.free(10,15.43)&&!exploration.free(10,15.81))

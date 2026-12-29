@@ -119,13 +119,14 @@ function free(x,z){
  return !blocks.some(b=>(b.p.visible||b.p===fixtures)&&Math.abs(b.x-x)<b.w/2+.143&&Math.abs(b.z-z)<b.d/2+.144)
 }
 function walk(dt){
- const stride=keys.has('ShiftLeft')||keys.has('ShiftRight')?1.25:1
- let u=+keys.has('KeyW')-keys.has('KeyS'),v=+keys.has('KeyD')-keys.has('KeyA'),d=(mode==='fight'?3.26:1.76)*stride*dt/Math.max(1,Math.hypot(u,v))
+ const running=keys.has('ShiftLeft')||keys.has('ShiftRight')
+ const pace=mode==='fight'?3.26*(running?1.25:1):running?3.52:1.76
+ let u=+keys.has('KeyW')-keys.has('KeyS'),v=+keys.has('KeyD')-keys.has('KeyA'),d=pace*dt/Math.max(1,Math.hypot(u,v))
  let X=position.x+d*(v*cos(yaw)-u*sin(yaw)),Z=position.z-d*(u*cos(yaw)+v*sin(yaw))
  if(free(X,position.z))position.x=X
  if(free(position.x,Z))position.z=Z
  if(['entry','bell','return'].includes(stage))position.y=eyeHeight9-.16*clamp(Math.ceil((3.73-position.x)/.28),0,9)
- if(u||v){if(time>=step){sound('шаги',.127,'walk');step=time+.51/stride}}else stop('walk')
+ if(u||v){if(time>=step){sound('шаги',.127,'walk');step=time+(running?.31:.51)}}else stop('walk')
 }
 const cupboard=group(fixtures,2.3,1.913,.49);box(cupboard,.31,0,0,.638,.781,.04,wood9);box(cupboard,.48,-.25,.04,.205,.026,.034,iron)
 function interact(){
