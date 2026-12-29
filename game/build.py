@@ -39,7 +39,7 @@ template = read("src/template.html")
 # Reuse the yard's facial calibration, including the animated lower jaw.
 speech_src=read("yard6/actors.js")
 speech08=speech_src[speech_src.index("const lipFit="):speech_src.index("const voices6=")]
-source = "function mouth08(head){const V=(...a)=>new T.Vector3(...a),pi=Math.PI;"+speech08+";return fitSpeech(head,2)}\n"+read("pep/clear.js")+"\n"+read("src/scene08.js")+"\n"+read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/bedroom.js") + "\n" + read("src/journal47.js") + "\n" + read("src/furnishing47.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/night47.js") + "\n" + read("src/finale.js") + "\n" + read("src/retro47.js") + "\n" + read("src/sunset47.js") + "\n" + read("src/ward.js") + "\n" + read("src/drive.js") + "\n" + read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
+source = "function mouth08(head){const V=(...a)=>new T.Vector3(...a),pi=Math.PI;"+speech08+";return fitSpeech(head,2)}\n"+read("pep/clear.js")+"\n"+read("src/scene08.js")+"\n"+read("src/game.js").replace("// FRIENDS_MODULE",read("src/friends.js")+"\n"+read("src/zema.js")+"\n"+read("src/return.js")) + "\n" + read("src/zarya.js") + "\n" + read("src/bedroom.js") + "\n" + read("src/journal47.js") + "\n" + read("src/furnishing47.js") + "\n" + read("src/apartment.js") + "\n" + read("src/media47.js") + "\n" + read("src/night47.js") + "\n" + read("src/finale.js") + "\n" + read("src/retro47.js") + "\n" + read("src/sunset47.js") + "\n" + read("src/ward.js") + "\n" + read("src/drive.js") + "\n" + read('src/pipesRift.js')+'\n'+read("src/truby.js") + "\n" + read("src/winter.js") + "\n" + read("src/winterMedia.js")
 midy = root.parent/'уровни'/'уровень 4 хата миды'
 source += '\nconst midEnvelope='+read('src/mouth.json')+';'
 source += '\n'+read('src/midCourt.js')+'\n'+read('src/midy.js')+'\n'+read('src/desktop.js')
@@ -124,6 +124,8 @@ for key, prefix in prefixes.items():
     encoded = base64.b64encode(path.read_bytes()).decode()
     for pos in range(0,len(encoded),600000):
         audio_parts.append("winterClips."+key+(" = " if not pos else " += ")+json.dumps(encoded[pos:pos+600000])+";\n")
+for wav in sorted((root/'assets/pipes').glob('*.wav')):
+    audio_parts.append("winterClips."+wav.stem+" = "+json.dumps(base64.b64encode(wav.read_bytes()).decode())+";\n")
 audio_tags = "<script>const winterClips={}</script>\n"
 chunk = ""
 index = 0

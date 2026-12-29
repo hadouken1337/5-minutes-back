@@ -45,12 +45,12 @@ function winterSound(){
   voiceEnd=ctx.currentTime+(voice?.buffer.duration||0)
   return voice?.buffer.duration
  }
- function update(final,quiet,near){
+ function update(final,quiet,near,fade=0){
   if(near&&breathing){stop(breathing);breathing=null}
   if(final&&song===music){music.pause();song=outro;resume()}
   const talking=ctx.currentTime<voiceEnd
   main.gain.setTargetAtTime(quiet?.13:1,ctx.currentTime,.12)
-  const level=muted||quiet?0:(final?.46:.24)*(talking?.34:1)
+  const level=muted||quiet?0:(1-fade)*(final?.46:.24)*(talking?.34:1)
   song.volume+=(level-song.volume)*.12
  }
  function dispose(){
@@ -58,7 +58,7 @@ function winterSound(){
   for(const player of [music,outro]){player.pause();player.removeAttribute('src');player.load()}
   delay.disconnect();filter.disconnect();main.disconnect()
  }
- return {start,play,speak,spatial,update,dispose,
+ return {start,play,stop,speak,spatial,update,dispose,
   mouth(){
    if(!voice||ctx.currentTime>=voiceEnd)return 0
    const b=voice.buffer,a=b.getChannelData(0),i=Math.max(0,Math.floor((ctx.currentTime-voiceEnd+b.duration)*b.sampleRate))
@@ -100,6 +100,7 @@ function winterPhone(scene){
    status='film';video.currentTime=0;video.style.visibility='visible'
    video.play().catch(()=>{if(status==='film'){note('Не удалось воспроизвести видео');lower()}})
   },
+  stop(){if(status==='film')lower()},
   pause(){video.pause()},
   resume(){if(status==='film')video.play().catch(lower)},
   tick(){

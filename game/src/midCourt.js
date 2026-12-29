@@ -111,11 +111,20 @@ function midCourt(scene){
  for(const [geo,batch] of batches)for(const [mat,items] of batch){
  const obj=new T.InstancedMesh(geo,mat,items.length)
  items.forEach((v,i)=>obj.setMatrixAt(i,v));yard.add(obj);if(geo===leaf)wind.push(obj)}
- const sky=new T.Mesh(new T.SphereGeometry(64,24,16),basic(0xb6bad4));yard.add(sky)
+ const sky=new T.Mesh(new T.SphereGeometry(64,24,16),basic(0xffffff));yard.add(sky)
+ const dome=sky.geometry.attributes.position,colors=[],horizon=new T.Color(0xffbb95),upper=new T.Color(0x788cba)
+ for(let i=0;i<dome.count;i++){
+ const h=Math.min(1,Math.max(0,(dome.getY(i)/64-.07)*2.65))
+ horizon.clone().lerp(upper,h).toArray(colors,i*3)
+ }
+ sky.geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ sky.material.vertexColors=true
+ const evening=new T.Color(0xffdbc9),night=new T.Color(0x829ecf),tint=new T.Color()
  return (k,t,f)=>{yard.visible=f!==-1;yard.rotation.y=k?Math.PI:0;yard.position.set(k?14.72:0,-3.45,k?10.6:0)
  wind.forEach((o,i)=>o.position.x=.042*sin(t*1.75+i))
- for(let batch of batches.values())for(let m of batch.keys()){m.userData.day??=m.color.clone();m.color.copy(m.userData.day).multiplyScalar(m===lit?1:.94-f*.76)}
- sky.material.color.set(0xb6bad4).multiplyScalar(1-.84*f)}
+ tint.copy(evening).lerp(night,f)
+ for(let batch of batches.values())for(let m of batch.keys()){m.userData.day??=m.color.clone();m.color.copy(m.userData.day);if(m!==lit)m.color.multiply(tint).multiplyScalar(.77-f*.51)}
+ sky.material.color.set(0xffffff).lerp(night,f).multiplyScalar(.9-.69*f)}
 }
 
 // Merge only direct fixed meshes after the level finish pass has bevelled them.

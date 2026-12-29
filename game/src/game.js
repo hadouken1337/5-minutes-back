@@ -1564,7 +1564,7 @@ function enterExplore(flat,pipes=false,mid=false,night=false){
   key(k){
    if(area.outside?.())return ['KeyM','KeyE','Tab','KeyT'].includes(k)
    if(flat&&k==='KeyM'){area.toggleAmbience();return true}
-   if(pipes){if(k==='KeyE')area.use();return k==='KeyE'}
+   if(pipes){if(k==='KeyR'&&area.report)return area.report();if(k==='KeyE')area.use();return k==='KeyE'}
    if(k==='KeyE')area.use?.(night)
    return ['Tab','KeyT','KeyE'].includes(k)
   },
@@ -1756,7 +1756,7 @@ function frame(ms){
  const down=(k,l)=>+(keys.has(k)||keys.has(l))
  let f=down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),r=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
  let speed=(ending>=0||washing>=0?0:dt)*1.72*(down('ShiftLeft','ShiftRight')?1.25:1)/Math.max(1,Math.hypot(f,r))
- function free(x,z){if(returned&&z>=2.48)return Math.abs(x-AX)<.46&&z<6.64;if(back47&&x< -1.72&&z< -.79)return false;if(nagSeat&&x>1.59&&z>-1.68&&z<1.78)return false;if(exploration)return exploration.free(x,z);if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12-pepShift,z+1.92)>.54}
+ function free(x,z){if(exploration)return exploration.free(x,z);if(returned&&z>=2.48)return Math.abs(x-AX)<.46&&z<6.64;if(back47&&x< -1.72&&z< -.79)return false;if(nagSeat&&x>1.59&&z>-1.68&&z<1.78)return false;if(hq)return canWalk(x,z);if(midSeat&&x< -1.55&&Math.abs(z-1.28)<.59)return false;if(seatedZema&&cornerBlocked(x,z))return false;if(returned&&((x>-.82&&z< -2.31)||pair.some(({p})=>Math.hypot(x-p.position.x,z-p.position.z-.42)<.59)))return false;return Math.abs(x)<2.7&&z<2.48&&z> -2.57&&!(x>2.32&&z< -1.2)&&Math.hypot(x+2.12-pepShift,z+1.92)>.54}
  let x=eye[0]+(a*f+b*r)*speed,z=eye[2]+(-b*f+a*r)*speed
  const ox=eye[0],oz=eye[2]
  if(free(x,eye[2]))eye[0]=x

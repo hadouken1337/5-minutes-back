@@ -13,7 +13,8 @@ let mode='play',yaw,pitch,elapsed=0,page=0,inspect,until,act,photos=0,item=false
 const fx=()=>{},note=s=>$('msg').textContent=s,c=$('screen'),backHome=()=>home=true,play=()=>mode='play',overlay=m=>mode=m
 const Image=class {},friends=fs.readFileSync('src/friends.js','utf8')
 const g=fs.readFileSync('src/game.js','utf8')
-eval(g.slice(g.indexOf('function group('),g.indexOf('function canvas2('))+g.slice(g.indexOf('function rustle'),g.indexOf('function playSample'))+friends.slice(0,friends.indexOf('function friend('))+fs.readFileSync('src/zema.js','utf8')+fs.readFileSync('src/truby.js','utf8')+fs.readFileSync('src/winter.js','utf8')+fs.readFileSync('src/winterMedia.js','utf8')+`
+const scene08=fs.readFileSync('src/scene08.js','utf8')
+eval(scene08.slice(scene08.indexOf('function cutSleeve08'),scene08.indexOf('function bun08'))+g.slice(g.indexOf('function group('),g.indexOf('function canvas2('))+g.slice(g.indexOf('function rustle'),g.indexOf('function playSample'))+friends.slice(0,friends.indexOf('function friend('))+fs.readFileSync('src/zema.js','utf8')+fs.readFileSync('src/truby.js','utf8')+fs.readFileSync('src/winter.js','utf8')+fs.readFileSync('src/winterMedia.js','utf8')+`
 winterSound=()=>({mouth:()=>0,play(){},speak(k){lines.push(k)},dispose(){}})
 const area=buildTruby()
 function tick(dt=.05){elapsed+=dt;eye[1]=1.58;$('prompt').textContent='';area.tick(dt)}

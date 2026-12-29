@@ -239,10 +239,10 @@ function buildMidy(){
  function solid(x,y,z,w,h,d,m){blocks.push([x,z,w/2+.18,d/2+.18]);return box(x,y,z,w,h,d,m)}
  function action(x,y,z,r,label,fn,ok=()=>true,range=1.88){uses.push({p:new V(x,y,z),r,label,fn,ok,range})}
  function free(x,z){return !locked()&&((x>.18&&x<4.64&&z>.18&&z<5.62)||(x>4.5&&x<5.2&&z>4.33&&z<5.17)||(x>4.98&&x<6.47&&z>4.18&&z<6.84)||(x>5.04&&x<5.86&&z>6.7&&z<7.4)||(x>4.98&&x<8.32&&z>7.16&&z<10.42))&&!blocks.some(([a,b,w,d])=>Math.abs(a-x)<w&&Math.abs(b-z)<d)}
- const hemi=new T.HemisphereLight(0xfff1de,0xd3a281,1.25);scene.add(hemi)
+ const hemi=new T.HemisphereLight(0xd3dcf4,0xb4a49d,.85);scene.add(hemi)
  function light(x,y,z,color,power,range){let l=new T.PointLight(color,power,range);l.position.set(x,y,z);scene.add(l);return l}
- const sun=light(2.2,2.23,2.63,0xffce98,6,7),monitor=light(3.64,1.22,1.25,0x90b9ff,.51,2)
- const hallLamp=light(5.61,2.38,5.63,0xffbe7b,2.1,3.3),kitchenLamp=light(6.6,2.38,8.7,0xffdbac,5,5)
+ const sun=light(2.2,2.23,2.63,0xffe1c4,4.1,7),monitor=light(3.64,1.22,1.25,0x90b9ff,.51,2)
+ const hallLamp=light(5.61,2.38,5.63,0xffddbe,1.55,3.3),kitchenLamp=light(6.6,2.38,8.7,0xffe5cf,3.55,5)
  const wall=midMat('wallMid',6,4,0xe5d3c4),hall=midMat('wallMid',5,4,0xe9d2b6)
  // Repeat an embossed, offset damask motif independently of the wall aspect.
  const emboss=canvas2(512,512)
@@ -303,13 +303,18 @@ function buildMidy(){
  partition(5.725,4,1.85,.09,hall);partition(6.65,5.5,.09,3,hall)
  partition(7.25,7,2.5,.09,hall);partition(5.45,7,1.1,.09,hall,2.44,.52);partition(8.5,8.8,.09,3.6,0x9ca57e)
  const outside=[],court=midCourt(scene)
+ const lightsOn=[true,true,true],shades=[]
+ let roomPower=sun.intensity
+ function seesKitchen(){return eye[2]>7||(eye[0]>=4.8&&cos(yaw)<0)}
  const chrome=new T.MeshStandardMaterial({color:0x958779,metalness:.28,roughness:.26})
  function wire(g,points,r,m){return mesh(g,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(q=>new V(...q))),20,r,7,false),m,0,0,0)}
  for(const [x,z] of [[2.38,2.63],[5.61,5.63],[6.6,8.7]]){
  rod(scene,[x,2.7,z],[x,2.6,z],.081,brass)
- ball(x,2.59,z,.19,.09,.19,new T.MeshStandardMaterial({color:0xffe6b1,emissive:0xffce83,emissiveIntensity:.75}))
+ const shadeMat=new T.MeshStandardMaterial({color:0xffe6b1,emissive:0xffce83,emissiveIntensity:.75})
+ shades.push(shadeMat)
+ ball(x,2.59,z,.19,.09,.19,shadeMat)
  }
- const windowLight=light(2.4,1.79,.48,0xa7c8ff,1.12,3.8)
+ const windowLight=light(2.4,1.79,.48,0xb6ccff,.91,3.8)
  function windowView(x,z,w,s){
  const win=group(scene,x,0,z);if(s<0)win.rotation.y=pi
  const sky=canvas2(768,640),grad=sky.createLinearGradient(0,0,0,640)
@@ -337,6 +342,18 @@ function buildMidy(){
  for(const h of [.91,2.02,2.34])cube(win,0,h,.02,2.16,.065,.14,white)
  cube(win,0,.888,.14,2.28,.06,.37,white)
  rod(win,[-1.28,2.52,.23],[1.28,2.52,.23],.014,brass)
+ const lace=canvas2(128,128)
+ lace.fillStyle='#fffbef';lace.fillRect(0,0,128,128)
+ lace.strokeStyle='#c2b9aa';lace.lineWidth=1.6
+ for(let i=0;i<8;i++){
+ lace.beginPath();lace.ellipse(64+26*cos(i*pi/4),64+26*sin(i*pi/4),22,8,i*pi/4,0,2*pi);lace.stroke()
+ }
+ const weave=new T.CanvasTexture(lace.canvas);weave.wrapS=weave.wrapT=T.RepeatWrapping
+ const sheer=new T.MeshStandardMaterial({map:weave,roughness:1,transparent:true,opacity:s<0?.46:.39,depthWrite:false,side:T.DoubleSide})
+ for(const side of [-1,1])patch3(win,sheer,60,16,(u,v)=>{
+ const a=s<0?0:.51
+ return [side*(a+u*(1.09-a)),.96+1.5*v+.008*sin(u*43),.17+.024*sin(u*(s<0?56:32)+.48*v),u*(s<0?8:4),11*v]
+ })
  const curtain=suiting(0x863b29,poplin,rib,.41);curtain.side=T.DoubleSide
  for(let side of [-1,1])patch3(win,curtain,48,20,(u,v)=>[side*(.91+.41*u+.045*v),.55+1.94*v+.018*cos(26*u),.243+.049*sin(u*30+.76*v)+.012*sin(v*8),u,3*v])
  if(s>0){
@@ -379,7 +396,18 @@ function buildMidy(){
  cushion(foot,0,0,0,.305,.038,.129,dark)
  let sock=suiting(i<2?0x353544:0x873930,poplin,rib,.35);sock.side=T.DoubleSide
  patch3(foot,sock,18,14,(u,v)=>[.01+.138*u,.014+.076*sin(v*pi)*(1-.68*u*u),.067*cos(v*pi)*(1-.46*u*u)])}
- for(let z of [4.27,6.61]){box(4.862,1.31,z,.028,.137,.103,white);box(4.882,1.31,z,.017,.106,.08,cream)}
+ for(const [i,z] of [4.035,5.69,6.61].entries()){
+ const side=i===0?-1:1,x=4.8+side*.059
+ const plate=group(scene,x,1.31,z)
+ cube(plate,0,0,0,.03,.155,.112,white)
+ const key=cube(plate,side*.021,0,0,.017,.11,.08,cream)
+ key.rotation.z=side*.09
+ action(x+side*.03,1.31,z,.147,()=>lightsOn[i]?'выключить свет':'включить свет',()=>{
+ lightsOn[i]=!lightsOn[i];key.rotation.z*=-1
+ shades[i].emissiveIntensity=lightsOn[i]?.75:0
+ fx(810,.035,.038)
+ },()=>!wait,1.65)
+ }
  box(6.52,1.34,5.55,.14,.31,.124,white)
  action(6.43,1.34,5.55,.18,'снять трубку',()=>sfx('домофон'))
  // Living room
@@ -395,6 +423,8 @@ function buildMidy(){
  let prevMirror=-1
  const scare=group(scene,0,0,0);scare.visible=false
  function watch(desk){
+ const resumeMusic=!music.paused
+ music.pause()
  if(!scare.children.length)likeness(scare)
  const hidden=[handBottle,cat,man.root,man.mod,reflection,mirror,...clouds.map(c=>c.o)].map(o=>[o,o.visible])
  hidden.forEach(([o])=>o.visible=false)
@@ -426,13 +456,14 @@ function buildMidy(){
  if(age>1.45){
  scare.visible=false;hidden.forEach(([o,v])=>o.visible=v)
  court(false,t,0);desk.remove();midPC.camera=midPC.render=null;keys.clear()
+ if(resumeMusic)start(music)
  }}
  }
  let packed=false
  function reflect(r,cam){
  if(!packed){midStatic(scene,new Set([water,ticket,handBottle,...foundPhotos]));packed=true}
  if(midPC?.render)midPC.render(cam)
- const kitchenView=cam.position.z>6.85
+ const kitchenView=seesKitchen()
  // Keep four active points, including one shared fill at the nearest window.
  windowLight.position.set(kitchenView?6.65:2.4,1.79,kitchenView?10.12:.48)
  sun.visible=monitor.visible=!kitchenView
@@ -624,16 +655,17 @@ function buildMidy(){
  rod(scene,[8.062,.82,10],[8.062,.827,10],.041,dark)
  rod(scene,[8.306,.94,10],[8.306,1.268,10],.023,steel);rod(scene,[8.306,1.268,10],[8.064,1.268,10],.023,steel)
  const water=rod(scene,[8.064,.964,10],[8.064,1.268,10],.011,0x9dcbee);water.visible=false
- solid(7.27,.948,7.408,.815,1.896,.72,enamel)
- const fridge=group(scene,6.859,0,7.792)
- box(7.27,1.12,7.77,.733,1.423,.042,0x777e84)
+ const fridgeX=6.88
+ solid(fridgeX,.948,7.408,.815,1.896,.72,enamel)
+ const fridge=group(scene,fridgeX-.411,0,7.792)
+ box(fridgeX,1.12,7.77,.733,1.423,.042,0x777e84)
  for(let i=0;i<4;i++){
- box(7.27,.53+i*.335,7.844,.759,.034,.157,white)
- for(let j=0;j<i;j++)rod(scene,[7+j*.124,.54+i*.335,7.865],[7+j*.124,.76+i*.335,7.865],.047,j?0x54684a:cream)}
+ box(fridgeX,.53+i*.335,7.844,.759,.034,.157,white)
+ for(let j=0;j<i;j++)rod(scene,[fridgeX-.27+j*.124,.54+i*.335,7.865],[fridgeX-.27+j*.124,.76+i*.335,7.865],.047,j?0x54684a:cream)}
  cube(fridge,.41,.956,.15,.818,1.897,.132,enamel);cube(fridge,.731,1.18,.24,.033,.52,.057,steel)
- const fridgeLight=light(7.26,1.52,8.02,0xc0e2ff,0,1.9)
+ const fridgeLight=light(fridgeX-.01,1.52,8.02,0xc0e2ff,0,1.9)
  let openedIce=false
- action(7.32,.951,8,.559,()=>openedIce?'закрыть холодильник':'открыть холодильник',()=>{openedIce=!openedIce;sfx(openedIce?'открытие холодильника':'закрытие холодильника')})
+ action(fridgeX+.05,.951,8,.559,()=>openedIce?'закрыть холодильник':'открыть холодильник',()=>{openedIce=!openedIce;sfx(openedIce?'открытие холодильника':'закрытие холодильника')})
  function kitchenTable(x,z,w,d,y){
  solid(x,y,z,w,.071,d,oak)
  for(let a of [-1,1])for(let b of [-1,1])box(x+a*(w/2-.048),y/2,z+b*(d/2-.048),.068,y,.068,oak)
@@ -654,7 +686,7 @@ function buildMidy(){
  for(let z of [8.48,9.02])rod(scene,[7.542,.705,z],[7.65,.705,z],.019,chrome)
  for(let x of [.034,.78])cube(fridge,x,.96,.072,.022,1.81,.024,0x565350)
  for(let y of [.068,1.85])cube(fridge,.41,y,.072,.751,.022,.024,0x565350)
- for(let i=0;i<3;i++){box(7.27,.693+i*.334,7.805,.706,.021,.12,chrome);box(7.646,.46,7.808+i*.687,.01,.62,.012,chrome)}
+ for(let i=0;i<3;i++)box(fridgeX,.693+i*.334,7.805,.706,.021,.12,chrome)
  for(let [x,z,a] of [[5.47,8.81,0],[6.26,9.68,-pi/2]]){
  const back=group(scene,x,0,z);back.rotation.y=a
  for(let sign of [-1,1]){
@@ -754,7 +786,7 @@ function buildMidy(){
  }
  const ready=()=>midBook.bits===7&&midBook.ticket
  const foundPhotos=[]
- for(let [i,x,y,z,a] of [[0,.965,.024,3.853,-1.571],[1,7.181,1.399,8.019,0],[2,2.23,.926,.206,-1.571]]){
+ for(let [i,x,y,z,a] of [[0,.965,.024,3.853,-1.571],[1,fridgeX-.089,1.399,8.019,0],[2,2.23,.926,.206,-1.571]]){
  const o=sheet(scene,x,y,z,.205,i===2?.121:.257,midPics[i]);o.rotation.x=a;foundPhotos.push(o)
  if(i===1){fridge.attach(o);egg(fridge,.328,1.514,.236,.028,.028,.012,0xc43e31)}
  action(x,y,z,.207,'поднять фото '+(i+1),()=>{page=3;showPic(i)},()=>!(midBook.bits&1<<i)&&(!openedIce||i!==1),2.33)}
@@ -900,10 +932,13 @@ function buildMidy(){
  roomFog.density=.485*haze
  scene.fog=room?roomFog:null
  const dusk=([1,2,4].filter(i=>midBook.bits&i).length+(midBook.ticket?1:0))/4
- sun.intensity+=(6-5.58*dusk-sun.intensity)*dt*.47
- const f=(6-sun.intensity)/5.58
- hemi.intensity=1.25-.82*f;hemi.color.set(0xfff1de).lerp(new T.Color(0x86a2da),f)
- court(kitchen,t,f)
+ roomPower+=(4.1-3.68*dusk-roomPower)*dt*.47
+ sun.intensity=lightsOn[0]?roomPower:0
+ hallLamp.intensity=lightsOn[1]?1.55:0
+ kitchenLamp.intensity=lightsOn[2]?3.55:0
+ const f=(4.1-roomPower)/3.68
+ hemi.intensity=.85-.42*f;hemi.color.set(0xd3dcf4).lerp(new T.Color(0x86a2da),f)
+ court(seesKitchen(),t,f)
  for(let m of rays)m.opacity=.046*(1-f)
  dust.attributes.position.needsUpdate=false;dust.translate(0,dt*.008*cos(t),0)
  for(let d of doors)d.leaf.rotation.y+=(d.sign*(d.open?1.52:0)-d.leaf.rotation.y)*Math.min(1,dt*(wait&&d===doors[1]?26:7))
@@ -928,17 +963,17 @@ function buildMidy(){
  if(t>idle&&!voice&&greet&&!end&&!peep){idle=spent()?Infinity:t+24+Math.random()*13;sayLines([spent()?23:7+Math.floor(Math.random()*7)])}
  if(wait)heat()
  if(tap&&water.visible&&t>tap&&!voice){sayLines([38]);tap=0}
- if(midBook.bits&&!doorbell&&!blink&&!peep&&!end&&!voice){bellAt=t;doorbell=true;sfx('звонок в дверь');sayLines([39])}
+ if(midBook.bits&&!doorbell&&!blink&&!peep&&!end&&!voice){bellAt=t;doorbell=true;sfx('стук');sayLines([39])}
  if(peep){
  peep+=dt
- if(!blink&&peep>2.42&&!click){click=true;sfx('удар по двери');music.pause()}
- if(!blink&&peep>2.69){
+ if(doorbell&&!blink&&peep>2.42&&!click){click=true;sfx('удар по двери');music.pause()}
+ if(doorbell&&!blink&&peep>2.69){
  returnFromDoor=true
  const ease=Math.min(1,(peep-2.69)/.43)
  eye[0]=6.348-.875*(1-(1-ease)**3);eye[2]=6.26;pitch=-.145*sin(pi*ease);yaw=pi/2}
- if(peep>(blink?2:3.37)){
+ if(peep>(!doorbell||blink?2:3.37)){
  peep=0
- if(!blink){blink=1;sayLines([40],()=>{if(doorMusic)start(music)},true)}}}
+ if(doorbell&&!blink){blink=1;sayLines([40],()=>{if(doorMusic)start(music)},true)}}}
  if(!stopped&&t>32&&!end){fx(1760,.043,.15);fx(830,.023,.09,.022);stopped=true}
  if(climb){climb+=dt;eye[1]+=.44*sin(Math.min(1,climb/1.49)*pi);if(climb>1.5){climb=0;sayLines([pulls++?31:30])}}
  const stare=t%35>30
@@ -974,5 +1009,5 @@ function buildMidy(){
  $('fade').style.background=finalShot?'black':'#e2dfda';$('fade').style.opacity=q>2.7?1:0
  if(finished&&q>4.35){pause();ui.remove();subtitles.remove();landing?.dispose();exploration=null;rounds=2;photos=7;item=true;yardBook.bits=7;yardBook.bottle=true;backHome();$('fade').style.background='black'}}}
  }
- return {scene,reflect,drawPickup(r,aspect){if(peep&&!returnFromDoor)landing.draw(r,aspect,peep,blink)},free:(x,z)=>!sitting&&free(x,z)&&(doors[0].open||Math.abs(x-4.8)>.152)&&(doors[1].open||Math.abs(z-7)>.152),tick,use,locked,pause,resume}
+ return {scene,reflect,drawPickup(r,aspect){if(peep&&!returnFromDoor)landing.draw(r,aspect,peep,!doorbell||blink)},free:(x,z)=>!sitting&&free(x,z)&&(doors[0].open||Math.abs(x-4.8)>.152)&&(doors[1].open||Math.abs(z-7)>.152),tick,use,locked,pause,resume}
 }

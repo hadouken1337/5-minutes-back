@@ -4,13 +4,14 @@ function buildTruby(){
  scene.background=new T.Color(sky);scene.fog=new T.FogExp2(sky,.033)
  scene.add(new T.HemisphereLight(0xdce5ff,0x726065,.87))
  const sun=new T.DirectionalLight(0xb7ceff,.51);sun.position.set(-5,9,3);scene.add(sun)
+ const intact=[],facades=[];let fragile=false
  let seed=365
  const r=()=>((seed=seed*16807%2147483647)/2147483647)
  const box=new T.BoxGeometry(),pole=new T.CylinderGeometry(1,1,1,12),dummy=new T.Object3D()
  function add(geo,col,x,y,z,w,h,d,rx=0,ry=0,rz=0){
  if(!batches.has(geo))batches.set(geo,[])
  dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix()
- batches.get(geo).push([dummy.matrix.clone(),new T.Color(col)])
+ batches.get(geo).push([dummy.matrix.clone(),new T.Color(col),fragile])
  }
  const B=(...a)=>add(box,...a),P=(c,x,y,z,w,h)=>add(pole,c,x,y,z,w,h,w)
  const rect=(x,z,w,d)=>blocks.push([x,z,w/2+.24,d/2+.24])
@@ -51,9 +52,9 @@ function buildTruby(){
  })
  // Continue snow beyond all playable edges. Keep the same texel density.
  ground.repeat.set(7,3)
- mesh(scene,new T.PlaneGeometry(224,288),new T.MeshPhongMaterial({map:ground,color:0x97a8c6,
+ const snowSurface=mesh(scene,new T.PlaneGeometry(224,288),new T.MeshPhongMaterial({map:ground,color:0x97a8c6,
   emissive:0x596887,emissiveMap:ground,emissiveIntensity:.75,
-  bumpMap:ground,bumpScale:.0018,specular:0x443c32,shininess:27}),3,0,-6).rotation.x=-Math.PI/2
+  bumpMap:ground,bumpScale:.0018,specular:0x443c32,shininess:27}),3,0,-6);snowSurface.rotation.x=-Math.PI/2
  function weather(kind){
  return canvas(768,768,a=>{
  const img=a.createImageData(768,768)
@@ -107,6 +108,7 @@ function buildTruby(){
  B(0x46403a,x,.16,z,w+.045,.32,d+.045)
  }
  shed(14.5,8.4,4,7.8,3.54)
+ const garageStart=scene.children.length;fragile=true
  // Precast concrete garage, recessed side panels and deep portal.
  rect(10.3,8,4.6,5)
  slab(10.3,1.3,5.6,4.6,2.6,.2,cement)
@@ -127,6 +129,7 @@ function buildTruby(){
  for(const y of [.22,1.18,2.22])B(0x464438,x,y,10.335,1.57,.055,.038)
  B(0x242320,10.3+s*.103,1.08,10.38,.034,.21,.062)
  }
+ intact.push(...scene.children.slice(garageStart));fragile=false
  shed(9.9,19,3.8,3.3,3.15)
  const sign=canvas(128,128,a=>{
  a.fillStyle='#171612';a.beginPath();a.moveTo(64,3);a.lineTo(126,114);a.lineTo(2,114);a.fill()
@@ -218,6 +221,7 @@ function buildTruby(){
  }
  for(let i=0;i<110000;i++){a.fillStyle='#271f192b';a.fillRect(r()*1536,r()*768,2,2)}
  })
+ facades.push({g,count,facade});intact.push(g)
  facade.repeat.x=count/10
  const finish=new T.MeshBasicMaterial({color:0x8997af,map:facade})
  function section(left,right,bottom,top){
@@ -254,12 +258,15 @@ function buildTruby(){
  for(let z=-49;z<34;z+=3){
  B(0x696257,-.32,.206,z,1.53,.412,.29)
  for(let x of [-.65,.01]){
+ fragile=z===2||z===-19
  const pipe=mesh(scene,new T.CylinderGeometry(.208,.208,3,32),rusty,x,.62,z+1.5);pipe.rotation.x=Math.PI/2
+ if(fragile)intact.push(pipe)
  const sleeve=r()<.29
  if(sleeve){
  add(pole,0x89969a,x,.62,z+1.4,.221,2.4,.221,Math.PI/2)
  for(let k=0;k<12;k++)add(pole,0x56595a,x,.62,z+.2+k*.21,.224,.015,.224,Math.PI/2)
  }
+ fragile=false
  add(pole,0x392c22,x,.62,z,.229,.075,.229,Math.PI/2)
  for(let s of [-1,1])add(pole,0x725441,x,.62,z+s*.038,.246,.018,.246,Math.PI/2)
  for(let j=0;j<8;j++){
@@ -346,10 +353,11 @@ function buildTruby(){
  const branches=new T.BufferGeometry()
  branches.setAttribute('position',new T.Float32BufferAttribute(twigs,3))
  scene.add(new T.LineSegments(branches,new T.LineBasicMaterial({color:0x43362e})))
- for(const [geo,list] of batches){
+ for(const [geo,all] of batches)for(const lost of [false,true]){
+ const list=all.filter(a=>a[2]===lost);if(!list.length)continue
  const instance=new T.InstancedMesh(geo,new T.MeshStandardMaterial({roughness:.93}),list.length)
  list.forEach(([m,c],i)=>{instance.setMatrixAt(i,m);instance.setColorAt(i,c)})
- scene.add(instance)
+ scene.add(instance);if(lost)intact.push(instance)
  }
  function groundFree(x,z){
  return z> -27&&z<29.4&&x> -8.16&&x<11.62&&!blocks.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d)
@@ -361,6 +369,6 @@ function buildTruby(){
  scene.fog.density=.038+.21*t*t
  }
  if(typeof winterYard==='undefined')return {scene,free:groundFree,tick}
- const playYard=winterYard(scene,groundFree,canvas,r)
+ const playYard=winterYard(scene,groundFree,canvas,r,{intact,facades,snowSurface,rusty,cement,iron,trees})
  return {scene,...playYard,tick(dt){tick();playYard.update(dt)}}
 }

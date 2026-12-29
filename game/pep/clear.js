@@ -10,7 +10,7 @@ function clearScene(T,renderer,scene,id){
  const keys={
   shtab:[-.53,2.7,-.25,0,.4,-1.7,0xffcb89,3.8],
   homeHQ:[.35,2.32,-.54,0,.54,-1.8,0xffc995,4],
-  midy:[2.24,2.46,.65,2.32,0,2.74,0xffcc88,7.8],
+  midy:[2.24,2.46,.65,2.32,0,2.74,0xffe1ca,7.2],
   truby:[1,5.04,20,1,.3,19,0xffbd76,21],
   nab:null,pep:null,landing:null
  }
