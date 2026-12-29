@@ -1574,7 +1574,7 @@ function enterExplore(flat,pipes=false,mid=false,night=false){
   },
   draw(w,h,look){
    cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.fromArray(eye)
-   cam.lookAt(...eye.map((n,i)=>n+look[i]));area.reflect?.(renderer);renderer.clear();if(drawHD)drawHD(cam);else renderer.render(area.scene,cam);area.drawPickup?.(renderer,cam.aspect)
+   cam.lookAt(...eye.map((n,i)=>n+look[i]));area.reflect?.(renderer,cam);renderer.clear();if(drawHD)drawHD(cam);else renderer.render(area.scene,cam);area.drawPickup?.(renderer,cam.aspect)
   }
  }
 }
@@ -1693,7 +1693,7 @@ window.onkeydown=e=>{
   exploration.nextStage()
   return
  }
- if(midPC){if(k==="KeyE"||k==="Escape")midPC();return}
+ if(midPC){if(midPC.camera){e.preventDefault();midPC.camera(k);return}if(k==="KeyE"||k==="Escape")midPC();return}
  if(mode==='play'&&exploration?.locked?.()&&k!=='Escape'&&k!=='KeyE')return
  if(diary47.key(k))return
  if(exploration?.pipes ? (mode==='play'&&k!=='Tab'?exploration.key(k):handle(k)) : exploration ? mode==='play'&&exploration.key(k) : handle(k))return

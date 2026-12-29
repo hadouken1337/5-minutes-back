@@ -19,9 +19,10 @@ function midDesktop(pc){
  const main=desk.querySelector('main'),icons=desk.querySelector('section')
  const btn=(a,t)=>'<button data-a="'+a+'">'+t+'</button>'
  ;['Компьютер','Корзина','Skype','Steam','CS:GO','Dota 2','Fraps','µTorrent','Новая папка (2)'].forEach((s,i)=>icons.innerHTML+=btn(['files','bin','error','error','error','error','error','error','files'][i],'<div style="font-size:27px">'+['🖥','🗑','🔵','⚙','🎯','🔺','🎞','🟢','📁'][i]+'</div>'+s))
+ icons.innerHTML+=btn('watch','<div style="font:30px monospace;color:#2c0909">◉</div>0x██_13.scr')
  let player,res=false
  function stop(){if(player){player.pause();pc.sounds.delete(player);player=null;if(res)pc.music.play().catch(()=>{});res=false}}
- midPC=()=>{stop();desk.remove();midPC=null;c.requestPointerLock()?.catch(pause)}
+ midPC=()=>{if(midPC.camera)return;stop();desk.remove();midPC=null;c.requestPointerLock()?.catch(pause)}
  document.exitPointerLock()
  const feed=['Когда зашёл на пять минут и уже рассвет','Дратути','Нельзя просто так взять и найти зарядку','Когда батя зашёл в историю браузера','Ждём пацанов из магазина','Когда у всех лето, а ты пересдаёшь','Я один дома. Через пять минут','Где пруфы, Билли?','Когда мамка пришла с работы пораньше','Одна катка, Карл. ОДНА!','А ты точно выключил плиту?','Вжух! И каникулы закончились','Когда скинулся последним и первым пришёл','Я у подъезда. Выходи.','Когда просят поставить что-то весёлое','Шёл 40-й день июня','Когда забыл пароль от старого ВК','Утро после вписки']
  // Small illustrated reaction cards for the old feed.
@@ -59,6 +60,18 @@ function midDesktop(pc){
  desk.onclick=e=>{
  const a=e.target.closest('button')?.dataset.a;if(!a)return
  pc.sfx('мышка',.18)
+ if(midPC.camera)return
+ if(a==='watch'){
+ stop();main.innerHTML=''
+ const screen=document.createElement('div')
+ screen.style='position:fixed;inset:0;z-index:101;color:#d1d9cc;font:16px monospace;letter-spacing:2px;box-shadow:inset 0 0 14vw black;background:repeating-linear-gradient(#0003 0 1px,transparent 1px 4px);background-color:rgba(4,8,14,.62);backdrop-filter:grayscale(.86) brightness(.46);padding:6vh 5vw'
+ screen.innerHTML='<output></output><div style="position:absolute;bottom:6%;left:50%;transform:translateX(-50%)"><button>◀</button>　A / D　<button>▶</button></div>'
+ desk.after(screen);desk.style.visibility='hidden'
+ pc.watch(screen)
+ screen.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>midPC.camera?.(i?'KeyD':'KeyA'))
+ const render=midPC.render
+ midPC.render=cam=>{render(cam);if(!screen.isConnected)desk.style.visibility=''}
+ return}
  if(a==='exit')return midPC()
  if(a==='close'){stop();main.innerHTML='';return}
  if(a==='restore'){pc.sayLines([34]);pc.sfx('корзина windows');return}

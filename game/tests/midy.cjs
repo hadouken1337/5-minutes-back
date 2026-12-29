@@ -14,8 +14,8 @@ class Audio{
 }
 document.body.insertBefore=noop
 document.createElement=()=>({remove:noop,style:{},getContext:()=>new Proxy({canvas:{},createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop})})
-const source=fs.readFileSync('../index.html','utf8').split('<script>').pop().split('</script>')[0]
-const gameData=new Proxy({},{get:(o,k)=>'A'.repeat(8000)})
+const source=fs.readFileSync('afterYard.js','utf8')+'\n'+fs.readFileSync('../index.html','utf8').split('<script>').pop().split('</script>')[0]
+const gameData=new Proxy({},{get:(o,k)=>k.endsWith('.glb')?fs.readFileSync(k+'.js','utf8').split('"')[3]:'A'.repeat(8000)})
 const winterClips={}
 for(const id of ['midy','empty','homeMidy'])eval(source+`
 c.requestPointerLock=noop
