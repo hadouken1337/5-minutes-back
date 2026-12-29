@@ -71,20 +71,31 @@ if(id==='dacha'){
  }
  assert(exploration.scene.getObjectByName('dacha-bathtub'))
  assert(!exploration.free(6.42,4.65+2.15))
- const stairs=[[9.25,3.55,0],[11.89,3.55,0],[11.89,2.6,0],
-  [10,2.6,3],[10,1.6,3],[12.93,1.6,10],[12.93,.62,10],[10,.62,17],[9.54,1.1,17]]
- function climb(route){
-  for(const [x,z,n] of route){
-   inside(x,z)
-   assert(Math.abs(eye[1]-1.58-2.9*n/17)<.04)
+ // Ascend every flight with W alone and the camera aligned to the compass.
+ function straight(x,dir,steps){
+  yaw=dir*Math.PI/2
+  const z=eye[2]
+  keys.add('KeyW')
+  for(let i=0;i<80&&dir*(x-eye[0])>.05;i++){
+   tick()
+   const facing=exploration.camera.getWorldDirection(new THREE.Vector3())
+   assert(facing.x*dir>.99&&Math.abs(eye[2]-z)<.001)
   }
+  keys.clear();tick()
+  assert(Math.abs(eye[0]-x)<.09&&Math.abs(eye[1]-1.58-2.9*steps/17)<.04)
  }
- climb(stairs);inside(7.86,1.1);inside(7.86,6.42)
+ inside(9.25,3.55);inside(12.85,3.55);inside(12.85,2.6)
+ straight(10,-1,3)
+ inside(10,1.6);straight(12.93,1,10)
+ inside(12.93,.6);straight(7.86,-1,17)
+ inside(7.86,6.42)
  inside(3.88,6.42);inside(7.93,6.42)
  inside(7.93,10.38);inside(7.28,10.38);use();inside(7.28,12.38)
  assert(eye[1]>4.4&&!exploration.free(7.28,15.1))
- inside(7.28,10.36);inside(7.93,10.36);inside(7.93,1.1)
- climb(stairs.slice().reverse());assert(eye[1]<1.6)
+ inside(7.28,10.36);inside(7.93,10.36);inside(7.93,.6)
+ straight(12.93,1,10);inside(12.93,1.6)
+ straight(10,-1,3);inside(10,2.6)
+ straight(12.85,1,0);inside(12.85,3.55);inside(9.25,3.55)
  inside(9.25,12.05);inside(-4,12.05)
  walk(-4,-3.1);walk(-12.83,-3.1);walk(-12.83,-9.41)
  use();walk(-12.61,-10.71);walk(-12.83,-3.1)

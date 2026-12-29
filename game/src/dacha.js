@@ -247,7 +247,7 @@ function enterDacha(){
  wall('x',13.1,7.5,W,[[10.5,4.8,'window']],side)
  b(10.5,2.69,12.15,6.45,.16,2.56,0x50342b)
  // Three parallel flights, measured in house coordinates, west/east/west.
- const west=10.5,east=12.45,entry=11.34,rise=H/17
+ const west=10.5,east=12.45,entry=11.55,rise=H/17
  const first=3*rise,second=10*rise
  const flights=[
   {from:entry,to:west,z:2.6,start:0,count:3},
@@ -291,6 +291,12 @@ function enterDacha(){
    for(const t of [-1,1])post(x+t*.421,z+s*.94,0,y-.06)
   }
  }
+ // Extend the south rail past the first riser. Approach from the east,
+ // already facing west before the first change in elevation.
+ const lead=12.12
+ b((entry+13.36)/2,.006,2.6,13.36-entry,.012,.97,oak)
+ post(lead,3.085,0,.96)
+ rails(entry,0,lead,0,3.085)
  rails(9.53,first,west,first,3.085)
  rails(east,second,13.38,second,2.085)
  for(const z of [1.13,3.085])post(9.53,z,0,first+.96)
@@ -310,7 +316,7 @@ function enterDacha(){
  block(west,1.6,.05,1,H)
  // No shortcuts through the stringers or between adjacent flights.
  block(9.53,2.1,.05,2)
- block(10.43,3.085,1.83,.05)
+ block((9.53+lead)/2,3.085,lead-9.53,.05)
  for(const y of [0,H]){
   block((west+east)/2,1.085,east-west,.04,y)
   block(11.98,2.085,2.96,.04,y)
@@ -532,7 +538,8 @@ function enterDacha(){
  wall('z',5,0,D,[[3.36,1.14],[6.42,1.14]])
  wall('x',4.55,0,5)
  wall('x',4.55,9,W)
- wall('z',9,0,4.55,[[1.28,1.75]])
+ // Open straight into the west hall across the full width of the final flight.
+ wall('z',9,2.12,4.55)
  bed(2.28,8.4,2,1.6,1)
  bed(1.37,3.69,2,.96,-1);bed(2.64,1.27,1.6,2,0)
  bed(6.39,9.23,2,.94,-1)
