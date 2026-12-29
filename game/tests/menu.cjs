@@ -78,7 +78,14 @@ if(id==='dacha'){
  spiral(false);inside(9.25,1.08);assert(eye[1]<1.6)
  inside(9.25,12.05);inside(-4,12.05)
  walk(-4,-3.1);walk(-10.31,-3.1);walk(-10.31,-5.27)
- use();walk(-10.31,-8.54);walk(-8.86,-8.54);use();walk(-6.8,-8.54)
+ use();walk(-10.31,-7.45);use()
+ assert(els.prompt.textContent.includes('заслонку'))
+ walk(-10,-9);walk(-10,-11.35);walk(-9.64,-11.35)
+ assert(!exploration.free(-10.86,-10.42)&&!exploration.free(-10,-12.15))
+ assert(!exploration.free(-8.85,-8.54)&&!exploration.free(-8.85,-11.35))
+ use();walk(-7.98,-11.35);walk(-7.98,-6.72)
+ assert(!exploration.free(-7.05,-10)&&!exploration.free(-6.3,-7))
+ walk(-7.98,-11.35);walk(-9.8,-11.35)
 }else if(id==='bedroom'){
  const step=n=>{while(n--)frame(last+50)}
  const press=()=>window.onkeydown({code:'KeyE'})

@@ -133,18 +133,19 @@ function enterDacha(){
   function stop(p,q){
    if(q>p)block(along?(p+q)/2:k,along?k:(p+q)/2,along?q-p:.12,along?.12:q-p)
   }
-  for(const [c,width,type] of holes){
-   const l=c-width/2,r=c+width/2,win=type==='window',top=win?2.28:2.17
+  for(const [c,width,type,sill=.92,head=2.28] of holes){
+   const l=c-width/2,r=c+width/2,win=type==='window',top=win?head:2.17,base=win?sill:0
+   const middle=(top+base)/2,span=top-base
    section(a,l,0,height);stop(a,l);section(l,r,top,height)
    const frame=win?cream:wood
    if(win){
-    section(l,r,0,.92);stop(l,r)
-    piece(l,r,1.6,1.36,glass,.016)
-    if(outer)piece(l,r,1.6,1.36,litPane,.012,outer*.024)
-    piece(l-.06,r+.06,.92,.07,cream,.32)
-    piece(c-.025,c+.025,1.6,1.36,cream,.12)
+    section(l,r,0,sill);stop(l,r)
+    piece(l,r,middle,span,glass,.016)
+    if(outer)piece(l,r,middle,span,litPane,.012,outer*.024)
+    piece(l-.06,r+.06,sill,.07,cream,.32)
+    piece(c-.025,c+.025,middle,span,cream,.12)
    }
-   for(const p of [l,r])piece(p-.04,p+.04,(top+(win?.92:0))/2,top-(win?.92:0),frame,.19)
+   for(const p of [l,r])piece(p-.04,p+.04,middle,span,frame,.19)
    piece(l-.04,r+.04,top,.09,frame,.19)
    if(type==='door'){
     const pivot=group(scene,along?l:k,Y,along?k:l)
@@ -420,47 +421,67 @@ function enterDacha(){
  scene=yard
  // Bathhouse, covered porch and outdoor toilet.
  b(-8.5,-.05,-8.25,5.4,.1,8.5,oak)
- wall('x',-12.5,-11.2,-5.8,[[ -9.06,1.3,'window']],pine,-1)
- wall('z',-11.2,-12.5,-6,[],pine,-1);wall('z',-5.8,-12.5,-6,[],pine,1)
- wall('x',-6,-11.2,-5.8,[[-10.33,1.05,'door'],[-8.75,1.02,'window']],pine,1)
- wall('z',-8,-12.5,-6,[[-8.54,1,'door']],pine)
+ wall('x',-12.5,-11.2,-5.8,[[-10.02,1.2,'window']],pine,-1)
+ wall('z',-11.2,-12.5,-6,[],pine,-1);wall('z',-5.8,-12.5,-6,[[-11.26,.78,'window',1.64,2.19]],pine,1)
+ wall('x',-6,-11.2,-5.8,[[-10.33,1.05,'door'],[-9.33,.68,'window']],pine,1)
+ const partition=-8.85
+ wall('z',partition,-12.5,-6,[[-11.35,1,'door']],pine)
  b(-8.5,2.84,-8.25,5.45,.1,8.57,pine);roof(-8.5,-8.25,5.48,8.56,2.9,1.92)
  for(const x of [-11.06,-5.94])solid(x,-4.19,.15,2.8,.15,oak)
  chair(-6.64,-4.72,-.55,true);chair(-9.19,-4.72,.44,true)
- b(-6.12,3.04,-7.42,.24,6.08,.24,iron)
+ b(partition+.26,4.27,-7.34,.24,2.88,.24,iron)
  wall('x',-12.5,-14.5,-11.2,[],oak);wall('x',-10.12,-14.5,-11.2,[[-12.6,1,'door']],oak)
  wall('z',-14.5,-12.5,-10.12,[],oak)
  b(-12.86,2.85,-11.33,3.52,.15,2.65,wood);toilet(-12.61,-11.9)
  bulb(-12.72,-11.28,2.72,1.8)
  b(-10.33,2.62,-5.75,.065,.065,.61,iron)
  lantern('bath-entry',-10.33,-5.48,2.33,4.6,5.8)
- bulb(-9.62,-9);bulb(-6.8,-10.44)
- solid(-8.97,-6.62,1.73,.36,.83,wood);b(-8.97,.414,-6.62,1.67,.11,.77,0x933e32)
+ bulb(-10,-9);bulb(-7.42,-10.44);bulb(-7.42,-7.53,2.72,2.6)
  for(let i=0;i<3;i++){
-  const x=-9.05+i*.24
-  bar(x,.97,-6.04,x,1.12,-6.04,.05,i===1?0x254930:cream)
+  const x=-9.53+i*.2
+  bar(x,.97,-6.11,x,1.12,-6.11,.05,i===1?0x254930:cream)
  }
- for(let i=0;i<6;i++)b(-9.52+i*.21,.473,-6.62,.054,.01,.77,0xeed4b5)
- egg(scene,-8.51,.51,-6.65,.23,.077,.29,cream)
- b(-9.13,.017,-7.51,1.41,.03,.87,0x2a6081)
- b(-8.1,1.56,-10.62,.05,.62,1.41,0x80776a)
+ b(-10.06,.017,-7.51,1.1,.03,.87,0x2a6081)
+ b(partition-.1,1.56,-9.51,.05,.62,1.41,0x80776a)
  b(-11.08,1.85,-7.3,.12,.1,1.54,wood)
  for(let i=0;i<4;i++)bar(-10.92,1.49,-6.75-i*.34,-10.92,1.82,-6.75-i*.34,.16,0xc9b795,.033)
- for(const x of [-10.65,-9.86]){
-  solid(x,-11.98,.72,.44,.68,oak);b(x,.46,-11.98,.78,.065,.75,oak)
+ // Slatted benches with cross rails and recessed supports.
+ function bench(x,z,length,width,h,alongX=false){
+  function plank(u,y,v,l,t,d,m){
+   if(alongX)return b(x+u,y,z+v,l,t,d,m)
+   const board=b(x+v,y,z+u,l,t,d,m)
+   board.rotation.y=Math.PI/2
+   return board
+  }
+  block(x,z,alongX?length:width,alongX?width:length)
+  const n=Math.round(width/.105),spacing=width/n
+  for(let i=0;i<n;i++)plank(0,h-.024,(i+.5)*spacing-width/2,length,.048,spacing-.009,oak)
+  for(const s of [-1,1])plank(0,h-.109,s*(width/2-.053),length-.04,.104,.056,wood)
+  const spans=Math.ceil(length/1.26)
+  for(let i=0;i<=spans;i++){
+   const u=(length-.19)*(i/spans-.5)
+   plank(u,h-.083,0,.074,.07,width-.03,oak)
+   for(const s of [-1,1])plank(u,(h-.12)/2,s*(width/2-.085),.075,h-.12,.075,oak)
+  }
  }
- for(let i=0;i<3;i++){
-  const z=-12.06+i*.54
-  solid(-6.9,z,1.97,1.14-i*.34,.53,oak)
-  for(let j=0;j<4;j++)b(-6.9,1.17-i*.34,z-.19+j*.13,2,.06,.112,pine)
+ // L-shaped seat against the north and west walls of the changing room.
+ bench(-10.22,-12.15,1.79,.51,.47,true)
+ bench(-10.86,-10.65,2.48,.51,.47)
+ for(const h of [.72,.88]){
+  b(-10.22,h,-12.37,1.79,.125,.05,oak)
+  b(-11.08,h,-10.65,.05,.125,2.48,oak)
  }
- for(let i=0;i<6;i++)for(let j=0;j<3;j++)b(-8,.075+i*.15,-7.77+j*.32,.57,.14,.302,0x934626)
- block(-8,-7.45,.64,1)
- b(-8.31,.38,-7.45,.12,.54,.63,iron)
- const fire=b(-8.38,.38,-7.45,.02,.36,.48,new T.MeshBasicMaterial({color:0x231914}))
- for(let i=0;i<10;i++)egg(scene,-8+rnd()*.45,.92+rnd()*.08,-7.78+rnd()*.65,.12,.11,.13,iron)
- bar(-7.74,.94,-7.34,-7.74,2.83,-7.34,.12,iron)
- const flame=light47(scene,-8.73,.54,-7.45,0xff6a20,0,3)
+ // Two continuous platforms down the east wall, leaving the stove aisle free.
+ bench(-6.31,-9.25,6.12,.84,1.02)
+ bench(-7.04,-9.25,6.12,.59,.51)
+ for(const h of [1.23,1.41])b(-5.93,h,-9.25,.06,.12,6.12,oak)
+ for(let i=0;i<6;i++)for(let j=0;j<3;j++)b(partition,.075+i*.15,-7.77+j*.32,.57,.14,.302,0x934626)
+ block(partition,-7.45,.64,1)
+ b(partition-.31,.38,-7.45,.12,.54,.63,iron)
+ const fire=b(partition-.38,.38,-7.45,.02,.36,.48,new T.MeshBasicMaterial({color:0x231914}))
+ for(let i=0;i<10;i++)egg(scene,partition+.1+rnd()*.37,.92+rnd()*.08,-7.78+rnd()*.65,.12,.11,.13,iron)
+ bar(partition+.26,.94,-7.34,partition+.26,2.83,-7.34,.12,iron)
+ const flame=light47(scene,partition-.73,.54,-7.45,0xff6a20,0,3)
  // Garden and orchard. Batch the foliage in a handful of draw calls.
  const leafShape=new T.DodecahedronGeometry(1,0),batches=new Map()
  function leaf(x,y,z,w,h,d,color){
@@ -538,7 +559,7 @@ function enterDacha(){
  bar(-8.57,3.4,7.75,-7.76,3.4,7.75,.042,iron)
  lantern('flower-lantern',-7.76,7.75,3.11,14,8.8)
  // Low planting along the path and the shaded side of the bath.
- for(const x of [-12.8,-11.9,-5.51,-4.76])bush(x,.18,-5.91,.73)
+ for(const x of [-12.8,-11.9,-4.66,-3.86])bush(x,.18,-5.91,.73)
  tree(-3.52,-6.8,5.35)
  for(const z of [-1.6,2.7,7.5,11.9]){
   const x=-7.65
@@ -617,7 +638,7 @@ function enterDacha(){
    if(door.open&&Math.hypot(x-door.x,z-door.z)<.43)return
    door.open=!door.open;playSample('hinge',.27)
   }]
-  if(!level&&x< -8&&Math.hypot(x+8.38,z+7.45)<1.15)return [burning?'Прикрыть заслонку':'Растопить печь',()=>{
+  if(!level&&x<partition&&Math.hypot(x-fire.position.x,z-fire.position.z)<1.15)return [burning?'Прикрыть заслонку':'Растопить печь',()=>{
    burning=!burning;fire.material.color.setHex(burning?0xff9b32:0x231914)
   }]
  }
