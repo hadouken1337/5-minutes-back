@@ -147,16 +147,17 @@ function enterDacha(){
    }
    for(const p of [l,r])piece(p-.04,p+.04,middle,span,frame,.19)
    piece(l-.04,r+.04,top,.09,frame,.19)
-   if(type==='door'){
+   if(type==='door'||type==='interior'){
+    const interior=type==='interior'
     const pivot=group(scene,along?l:k,Y,along?k:l)
     const angle=along?0:-Math.PI/2
     pivot.rotation.y=angle
-    cube(pivot,width/2,1.07,0,width-.06,2.14,.065,0x542a1b)
+    cube(pivot,width/2,1.07,0,width-.06,2.14,.065,interior?0xd4c4a8:0x542a1b)
     for(const s of [-1,1]){
-     for(const y of [.53,1.58])cube(pivot,width/2,y,s*.04,width-.25,.82,.025,wood)
+     for(const y of [.53,1.58])cube(pivot,width/2,y,s*.04,width-.25,.82,.025,interior?cream:wood)
      egg(pivot,width-.16,1,s*.075,.055,.05,.06,0xd3af65)
     }
-    doors.push({pivot,angle,x:along?c:k,z:(along?k:c)+scene.position.z,y:Y,along,width,open:false,t:0})
+    doors.push({pivot,angle,swing:interior?-1:1,x:along?c:k,z:(along?k:c)+scene.position.z,y:Y,along,width,open:false,t:0})
    }
    a=r
   }
@@ -194,7 +195,7 @@ function enterDacha(){
  wall('z',W,0,D,[[2.1,1.4,'window'],[8.95,1.7,'window']],panel,1)
  wall('x',4.1,0,W,[[9.25,1.28]])
  wall('x',7,0,7.5)
- wall('z',7.5,4.1,D,[[6,1.1],[9.46,1.1]])
+ wall('z',7.5,4.1,D,[[6,1.1,'interior'],[9.46,1.1,'interior']])
  wall('z',10.6,4.1,D,[[7.32,1.16]])
  b(10.5,-.05,12.05,6,.1,2.1,oak)
  wall('z',7.5,D,13.1,[[12.05,1.4]],side)
@@ -387,9 +388,48 @@ function enterDacha(){
  toilet(.83,4.68);solid(1.97,4.47,.88,.86,.48,cream);basin(1.97,4.47)
  solid(.44,6.49,.66,.86,.65,cream)
  bar(.77,.44,6.49,.8,.44,6.49,.23,iron)
- solid(6.68,4.7,1.16,.16,.99,cream)
- b(6.68,1.09,5.18,1.16,1.92,.025,glass);b(6.1,1.09,4.7,.025,1.92,.99,glass)
- bar(6.8,.25,4.29,6.8,1.97,4.29,.025,iron);bar(6.8,1.95,4.29,6.8,1.95,4.65,.026,iron)
+ // Enamel tub. Nested rounded rectangles form the skirt, rim and sloping basin.
+ const tub=group(scene,6.42,0,4.65)
+ tub.name='dacha-bathtub'
+ block(6.42,4.65,1.86,.86)
+ const profile=[
+  [.88,.38,.09,.015],[.92,.42,.12,.535],[.93,.43,.13,.56],
+  [.93,.43,.13,.585],[.918,.418,.13,.6],[.82,.335,.16,.6],
+  [.792,.312,.17,.58],[.765,.295,.18,.51],[.654,.238,.16,.19],
+  [.615,.207,.15,.148],[.572,.172,.12,.138]
+ ]
+ const verts=[],faces=[],ring=36
+ for(const [w,d,r,y] of profile){
+  for(let corner=0;corner<4;corner++){
+   const x=(corner===0||corner===3?1:-1)*(w-r),z=(corner<2?1:-1)*(d-r)
+   for(let j=0;j<=8;j++){
+    const a=(corner+j/8)*Math.PI/2
+    verts.push(x+r*Math.cos(a),y,z+r*Math.sin(a))
+   }
+  }
+ }
+ for(let i=ring;i<verts.length/3;i++){
+  const n=(i+1)%ring?i+1:i+1-ring
+  faces.push(i-ring,i,n,n,n-ring,i-ring)
+ }
+ const center=verts.length/3
+ verts.push(0,.138,0)
+ for(let j=0;j<ring;j++)faces.push(center,center-ring+(j+1)%ring,center-ring+j)
+ const shell=new T.BufferGeometry()
+ shell.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+ shell.setIndex(faces);shell.computeVertexNormals()
+ mesh(tub,shell,new T.MeshStandardMaterial({color:0xf8fcff,roughness:.22}),0,0,0)
+ const chrome=new T.MeshStandardMaterial({color:0xbac6cc,metalness:.45,roughness:.24})
+ rod(tub,[.46,.138,0],[.46,.145,0],.045,chrome)
+ for(let i=0;i<6;i++)egg(tub,.025*Math.cos(i*Math.PI/3)+.46,.146,.025*Math.sin(i*Math.PI/3),.006,.002,.006,iron)
+ for(const s of [-1,1]){
+  rod(tub,[.39+s*.14,.83,-.49],[.39+s*.14,.83,-.32],.034,chrome)
+  rod(tub,[.39+s*.14,.83,-.32],[.39+s*.14,.91,-.32],.024,chrome)
+  egg(tub,.39+s*.14,.918,-.32,.031,.013,.031,s===1?0x276eab:0xa93629)
+ }
+ rod(tub,[.25,.83,-.32],[.53,.83,-.32],.039,chrome)
+ rod(tub,[.39,.83,-.32],[.39,.83,-.044],.024,chrome)
+ rod(tub,[.39,.83,-.044],[.39,.775,-.044],.026,chrome)
  // Upstairs, rotated so the old west facade now faces south.
  Y=H
  wall('x',0,0,W,[[2,1.65,'window'],[7,1.6,'window']],panel,-1)
@@ -650,7 +690,7 @@ function enterDacha(){
   eye[1]=1.58+level+Math.max(-.017,Math.min(.017,eye[1]-1.58))
   for(const o of doors){
    o.t=Math.max(0,Math.min(1,o.t+(o.open?1:-1)*dt*2.6))
-   o.pivot.rotation.y=o.angle+smooth47(o.t)*1.57
+   o.pivot.rotation.y=o.angle+o.swing*smooth47(o.t)*Math.PI/2
   }
   flame.intensity=burning?2+.22*Math.sin(t*19)+.18*Math.sin(t*27):0
   const action=interaction()

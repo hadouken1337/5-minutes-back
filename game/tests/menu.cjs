@@ -61,7 +61,17 @@ if(id==='dacha'){
  walk(-3,15.62);walk(14.2,15.62);walk(6.7,15.62)
  assert(!exploration.free(10,15.43)&&!exploration.free(10,15.81))
  const inside=(x,z)=>walk(x,z+2.15)
- inside(6.7,12.05);inside(9.25,12.05);use();inside(9.25,1.08)
+ inside(6.7,12.05);inside(9.25,12.05);use()
+ for(const z of [9.46,6]){
+  inside(9.25,z);inside(8.35,z)
+  assert(!exploration.free(7.5,z+2.15))
+  use();inside(6.67,z);use()
+  assert(!exploration.free(7.5,z+2.15))
+  use();inside(8.35,z);use();inside(9.25,z)
+ }
+ assert(exploration.scene.getObjectByName('dacha-bathtub'))
+ assert(!exploration.free(6.42,4.65+2.15))
+ inside(9.25,1.08)
  inside(10.55,1.08)
  function spiral(up){
   for(let i=0;i<=30;i++){
