@@ -8857,23 +8857,31 @@ function enterDacha(){
  const house=group(yard,0,0,2.15) // porch at 15.25, south fence at 16
  let scene=yard
  position47(-4,14.4,-.14,-.045)
- scene.background=new T.Color(0xffebce)
- scene.fog=new T.FogExp2(0xfde5c5,.013)
- scene.add(new T.HemisphereLight(0xfff6ef,0xe2c6af,1.04))
- const sun=new T.DirectionalLight(0xffe1ad,2.1)
- sun.position.set(-19,15,-9);scene.add(sun)
+ scene.background=new T.Color(0x101a33)
+ scene.fog=new T.FogExp2(0x142344,.029)
+ scene.add(new T.HemisphereLight(0x93baff,0x64577c,.27))
+ const moon=new T.DirectionalLight(0x9dbfff,.43)
+ moon.position.set(-11,13,-26);scene.add(moon)
  if(renderer.shadowMap)renderer.shadowMap.enabled=true
- sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
- Object.assign(sun.shadow.camera,{left:-21,right:21,top:21,bottom:-21,near:.1,far:65})
- sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.normalBias=.025;sun.shadow.bias=-.0002
- sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true
- const skyDome=mesh(scene,new T.SphereGeometry(74,32,20),new T.ShaderMaterial({
+ moon.castShadow=true;moon.shadow.mapSize.set(2048,2048)
+ Object.assign(moon.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.1,far:70})
+ moon.shadow.camera.updateProjectionMatrix()
+ moon.shadow.normalBias=.025;moon.shadow.bias=-.0002
+ moon.shadow.autoUpdate=false;moon.shadow.needsUpdate=true
+ const skyDome=mesh(scene,new T.SphereGeometry(74,48,32),new T.ShaderMaterial({
   side:T.BackSide,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 v;void main(){
-   vec3 d=normalize(v);float a=max(dot(d,normalize(vec3(-.75,.31,-.5))),0.);
-   vec3 c=mix(vec3(1.,.84,.67),vec3(.17,.43,.74),smoothstep(.0,.68,d.y));
-   gl_FragColor=vec4(c+vec3(1.,.68,.37)*pow(a,24.)+pow(a,1400.),1.);
+  fragmentShader:`varying vec3 v;
+  float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+  void main(){
+   vec3 d=normalize(v);
+   float dist=length(d-normalize(vec3(-11.,13.,-26.)));
+   vec3 c=mix(vec3(.026,.05,.115),vec3(.001,.002,.013),smoothstep(.0,.68,d.y));
+   vec3 grid=d*145.;
+   float stars=step(.982,hash(floor(grid)))*(1.-smoothstep(.025,.16,length(fract(grid)-.5)));
+   c+=stars*smoothstep(.04,.38,d.y)*.65;
+   c+=vec3(.24,.44,.82)*(.26*exp(-dist*9.)+.52*exp(-dist*40.));
+   c+=vec3(.83,.94,1.)*(1.-smoothstep(.029,.032,dist));
+   gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
   }`
  }),0,0,0)
@@ -8918,6 +8926,7 @@ function enterDacha(){
  const steel=texture('#8b9994','steel',2),panel=texture('#f2e7d8','panel',2.8),tile=texture('#999490','tile',1.65)
  const grass=texture('#759048','grass',2.8),wood=0x66371f,cream=0xf6ebd9,iron=0x373432
  const glass=new T.MeshStandardMaterial({color:0xb1deea,transparent:true,opacity:.22,roughness:.14,depthWrite:false,side:T.DoubleSide})
+ const litPane=new T.MeshBasicMaterial({color:0xffcb82,transparent:true,opacity:.16,depthWrite:false,blending:T.AdditiveBlending})
  const glow=new T.MeshBasicMaterial({color:0xfff2c2})
  const blocks=[],doors=[]
  let Y=0
@@ -8935,9 +8944,29 @@ function enterDacha(){
  }
  function solid(x,z,w,h,d,m){block(x,z,w,d);return b(x,h/2,z,w,h,d,m)}
  function bar(x,y,z,X,F,Z,r,m,r2=r){return rod(scene,[x,y+Y,z],[X,F+Y,Z],r,m,r2)}
- function bulb(x,z,h=2.72){
+ const halo=canvas2(128,128),gradient=halo.createRadialGradient(64,64,0,64,64,64)
+ for(const [r,a] of [[0,1],[.12,.52],[.35,.15],[1,0]])gradient.addColorStop(r,'rgba(255,255,255,'+a+')')
+ halo.fillStyle=gradient;halo.fillRect(0,0,128,128)
+ const bloom=new T.SpriteMaterial({map:new T.CanvasTexture(halo.canvas),color:0xffb358,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
+ function shine(x,y,z,size){
+  const sprite=new T.Sprite(bloom)
+  sprite.scale.set(size,size,1);sprite.position.set(x,Y+y,z);scene.add(sprite)
+ }
+ function bulb(x,z,h=2.72,power=4.4){
   bar(x,h,z,x,h+.065,z,.16,glow,.21)
-  light47(scene,x,Y+h-.18,z,0xffd49a,2.6,4.7)
+  bar(x,h+.06,z,x,2.8,z,.223,iron)
+  shine(x,h-.04,z,.96)
+  light47(scene,x,Y+h-.25,z,0xffd49a,power,5.25)
+ }
+ // Glass lantern with a metal shade and corner stays.
+ function lantern(name,x,z,h,power,reach){
+  bar(x,h-.19,z,x,h+.15,z,.129,glow,.15)
+  bar(x,h+.15,z,x,h+.29,z,.245,iron,.067)
+  bar(x,h-.23,z,x,h-.18,z,.13,iron,.175)
+  for(const s of [-1,1])for(const t of [-1,1])
+   bar(x+s*.11,h-.19,z+t*.11,x+s*.125,h+.16,z+t*.125,.011,iron)
+  shine(x,h,z,2.55)
+  light47(scene,x,Y+h-.26,z,0xffbc68,power,reach).name=name
  }
  // Walls with real openings. A door swings about its jamb.
  function wall(axis,k,a,end,holes=[],m=panel,outer=false,height=2.8){
@@ -8962,6 +8991,7 @@ function enterDacha(){
    if(win){
     section(l,r,0,.92);stop(l,r)
     piece(l,r,1.6,1.36,glass,.016)
+    if(outer)piece(l,r,1.6,1.36,litPane,.012,outer*.024)
     piece(l-.06,r+.06,.92,.07,cream,.32)
     piece(c-.025,c+.025,1.6,1.36,cream,.12)
    }
@@ -9058,7 +9088,12 @@ function enterDacha(){
  }
  for(let i=0;i<7;i++)bar(cx,H,cz-i*R/7,cx,H+.96,cz-i*R/7,.024,iron)
  rail(point(0,0,H+.96),point(0,R,H+.96),.042,wood)
- bulb(3.8,1.82);bulb(7,2.09);bulb(9.25,7.4);bulb(3.3,8.9)
+ // Porch ceiling, front door and outside of the west-facing opening.
+ bulb(9.25,11.86,2.49,2.3)
+ b(7.21,2.56,12.05,.63,.064,.08,iron)
+ lantern('house-entry',6.99,12.05,2.27,5.8,5.7)
+ bulb(3.71,5.58);bulb(12.04,7.85);bulb(11.45,2.04,2.72,2.8)
+ bulb(1.54,1.14,2.7,2.7);bulb(3.8,1.82);bulb(7,2.09);bulb(9.25,7.4);bulb(3.3,8.9)
  function chair(x,z,a,plastic=false){
   const p=group(scene,x,Y,z),m=plastic?cream:wood
   p.rotation.y=a;block(x,z,.43,.43)
@@ -9219,7 +9254,7 @@ function enterDacha(){
  bed(1.37,3.69,2,.96,-1);bed(2.64,1.27,1.6,2,0)
  bed(6.39,9.23,2,.94,-1)
  solid(11.25,5.25,2.27,.54,.91,0x827264)
- bulb(7.5,6.26);bulb(2.53,2.6);bulb(2.46,7.64);bulb(11.36,2.06)
+ bulb(10.24,8.35);bulb(7.5,6.26);bulb(2.53,2.6);bulb(2.46,7.64);bulb(11.36,2.06)
  b(W/2,2.85,D/2,W+.08,.11,D+.12,cream)
  roof(W/2,D/2,W+.1,D+.12,2.91,2.47)
  // South balcony above the glazed porch, with its own continuous floor.
@@ -9247,6 +9282,9 @@ function enterDacha(){
  wall('x',-12.5,-14.5,-11.2,[],oak);wall('x',-10.12,-14.5,-11.2,[[-12.6,1,'door']],oak)
  wall('z',-14.5,-12.5,-10.12,[],oak)
  b(-12.86,2.85,-11.33,3.52,.15,2.65,wood);toilet(-12.61,-11.9)
+ bulb(-12.72,-11.28,2.72,1.8)
+ b(-10.33,2.62,-5.75,.065,.065,.61,iron)
+ lantern('bath-entry',-10.33,-5.48,2.33,4.6,5.8)
  bulb(-9.62,-9);bulb(-6.8,-10.44)
  solid(-8.97,-6.62,1.73,.36,.83,wood);b(-8.97,.414,-6.62,1.67,.11,.77,0x933e32)
  for(let i=0;i<3;i++){
@@ -9343,6 +9381,13 @@ function enterDacha(){
  for(let i=0;i<4;i++)bar(7.61,3+i*.5,-4.25,7.61,3.058+i*.5,-4.25,1.046,iron)
  bar(7.6,2.86,-3.18,7.6,.59,-3.18,.039,iron)
  bar(7.6,.59,-3.18,7.6,.59,-2.86,.043,iron)
+ // Cast a warm pool over the flower border and the paved path.
+ block(-8.57,7.75,.29,.29)
+ bar(-8.57,0,7.75,-8.57,.42,7.75,.18,iron,.116)
+ bar(-8.57,.42,7.75,-8.57,3.54,7.75,.083,iron,.045)
+ bar(-8.57,2.85,7.75,-8.01,3.4,7.75,.027,iron)
+ bar(-8.57,3.4,7.75,-7.76,3.4,7.75,.042,iron)
+ lantern('flower-lantern',-7.76,7.75,3.11,14,8.8)
  // Low planting along the path and the shaded side of the bath.
  for(const x of [-12.8,-11.9,-5.51,-4.76])bush(x,.18,-5.91,.73)
  tree(-3.52,-6.8,5.35)
@@ -9430,6 +9475,7 @@ function enterDacha(){
  ch.action=()=>interaction()?.[1]()
  ch.update=(dt,t)=>{
   const [x,,z]=eye
+  skyDome.position.set(x,eye[1],z)
   level=stair(x,z)??(level>H/2?H:0)
   eye[1]=1.58+level+Math.max(-.017,Math.min(.017,eye[1]-1.58))
   for(const o of doors){

@@ -36,6 +36,10 @@ if(id==='dacha'){
   for(let i=0;i<10;i++)tick()
  }
  assert.equal(exploration.title,'Дача')
+ for(const name of ['flower-lantern','house-entry','bath-entry']){
+  const lamp=exploration.scene.getObjectByName(name)
+  assert(lamp.isPointLight&&lamp.intensity>0&&lamp.position.y>1.9)
+ }
  // The gap is only wide enough to pass in single file.
  walk(-3,15.62);walk(14.2,15.62);walk(6.7,15.62)
  assert(!exploration.free(10,15.43)&&!exploration.free(10,15.81))
