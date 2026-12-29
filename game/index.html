@@ -9032,10 +9032,54 @@ function enterDacha(){
   for(const z of [-14,16])b(i,1,z,.075,2.1,.12,iron)
   if(i>=-14)for(const x of [-16,16])b(x,1,i,.12,2.1,.075,iron)
  }
- b(-4.3,1,15.89,5,2,.12,0x48605b)
- for(const x of [-6.65,-4.8,-2.98])bar(x,.12,15.8,x+1.6,1.86,15.8,.047,iron)
- b(-3.9,-.03,7,7.8,.06,18,tile)
- b(-7.9,-.03,-3.3,1.9,.06,3.8,tile)
+ // South-facing view from the bath path: pale double gates and a wicket.
+ const zinc=texture('#d8dfe0','steel',2.2)
+ for(const x of [-5.42,-3.22,-1.58]){
+  const w=x===-1.58?1.02:2.16
+  b(x,1,15.91,w,1.94,.075,zinc)
+  for(const s of [-1,1]){
+   const X=x+s*w/2
+   b(X,1,15.85,.039,1.96,.052,0x897864)
+   for(const t of [-1,1])bar(X,1+t*.66,15.81,X-s*.26,1+t*.9,15.81,.017,iron)
+  }
+  for(const y of [.1,1,1.9])b(x,y,15.82,w,.045,.04,cream)
+ }
+ b(-4.32,1,15.76,.36,.065,.09,iron)
+ for(const x of [-6.56,-2.12,-1])b(x,1,15.84,.086,2.1,.1,iron)
+ for(const x of [-11.3,-.5])for(const y of [.57,1.84])b(x,y,15.93,x===-.5?.95:9.4,.046,.046,cream)
+ // Neighbour's brick gable beyond the gate.
+ const brick=canvas2(256,256)
+ brick.fillStyle='#827063';brick.fillRect(0,0,256,256)
+ for(let row=0;row<16;row++)for(let j=-1;j<6;j++){
+  brick.fillStyle=['#dcc6aa','#e2ceb8','#cfb99f'][(row+j+4)%3]
+  brick.fillRect(48*j+24*(row%2),16*row,46,14)
+ }
+ const masonry=new T.CanvasTexture(brick.canvas)
+ masonry.colorSpace=T.SRGBColorSpace;masonry.wrapS=masonry.wrapT=T.RepeatWrapping;masonry.repeat.set(4,3)
+ b(-4.1,2.5,23,7,5,7,new T.MeshStandardMaterial({map:masonry}))
+ for(const x of [-7.46,-.74])b(x,2.5,19.44,.27,5,.16,0x994e39)
+ b(-4.1,3.38,19.43,7.14,.14,.18,0x8c4936)
+ roof(-4.1,23,7.1,7.12,5,2.31)
+ // Gravel apron narrows into a bordered strip aimed at the porch.
+ const gravel=texture('#8b8987','gravel',1.45)
+ const gravelCtx=gravel.map.image.getContext?.('2d')
+ if(gravelCtx)for(let i=0;i<43000;i++){
+  gravelCtx.fillStyle=i%2?'#362f2a66':'#e9dfd85e'
+  gravelCtx.fillRect(rnd()*512,rnd()*512,1+rnd()*5,1+rnd()*4)
+ }
+ const pathEdges=[[-4,-10.78,-9.12],[-.35,-9.28,-7.62],[3.6,-7.8,0],[16,-7.8,0]]
+ for(let i=1;i<pathEdges.length;i++){
+  const [z,l,r]=pathEdges[i-1],[Z,L,R]=pathEdges[i]
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute([l,0,z,L,0,Z,R,0,Z,r,0,z],3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute([l,z,L,Z,R,Z,r,z].map(v=>v/1.45),2))
+  geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals()
+  mesh(scene,geo,gravel,0,0,0)
+  for(const [a,c] of [[l,L],[r,R]]){
+   if(a===0&&c===0)continue
+   b((a+c)/2,.013,(z+Z)/2,.09,.078,Math.hypot(c-a,Z-z),0xd6cdbc).rotation.y=Math.atan2(c-a,Z-z)
+  }
+ }
  scene=house
  b(3.75,-.03,12,7.5,.06,2,tile)
  // Ground floor. Clear room dimensions have grown, furniture stays in metres.
@@ -9054,48 +9098,97 @@ function enterDacha(){
  wall('z',W,D,13.1,[[12.05,1.38,'window']],side)
  wall('x',13.1,7.5,W,[[10.5,4.8,'window']],side)
  b(10.5,2.69,12.15,6.45,.16,2.56,0x50342b)
- // A three-quarter turn. Both landings share the north-west quadrant.
- const cx=11.36,cz=2.06,R=1.57,turn=1.5*Math.PI,steps=17
- const point=(angle,r,y)=>[cx+r*Math.sin(angle),y,cz-r*Math.cos(angle)]
- const rail=(a,b,r,m)=>rod(scene,a,b,r,m)
- bar(cx,0,cz,cx,H+1,cz,.113,iron)
- for(let i=0;i<steps;i++){
-  const a=turn*i/steps,end=turn*(i+1)/steps,y=H*(i+1)/steps
-  const shape=new T.Shape()
-  shape.absarc(0,0,R,a-Math.PI/2,end-Math.PI/2,false)
-  shape.lineTo(0,0);shape.closePath()
-  const tread=mesh(scene,new T.ExtrudeGeometry(shape,{depth:.077,bevelEnabled:false}),oak,cx,y,cz)
-  tread.rotation.x=Math.PI/2
-  rail(point(a,.12,y),point(a,R,y),.017,wood)
-  rail(point(a,R,y-.067),point(a,R,y+.84),.023,iron)
-  for(const h of [.46,.91])rail(point(a,R,y+h-H/steps),point(end,R,y+h),h>.5?.046:.022,h>.5?wood:iron)
+ // Three parallel flights, measured in house coordinates, west/east/west.
+ const west=10.5,east=12.45,entry=11.34,rise=H/17
+ const first=3*rise,second=10*rise
+ const flights=[
+  {from:entry,to:west,z:2.6,start:0,count:3},
+  {from:west,to:east,z:1.6,start:3,count:7},
+  {from:east,to:west,z:.6,start:10,count:7}
+ ]
+ const painted=0xf5ebd6
+ function post(x,z,bottom,top){
+  b(x,(top+bottom)/2,z,.067,top-bottom,.067,painted)
  }
- rail(point(turn,R,0),point(turn,R,H+.91),.046,iron)
- // Cut the same sector out of the landing, including a white ceiling below.
- const slab=new T.Shape()
- slab.moveTo(0,0);slab.lineTo(W,0);slab.lineTo(W,D);slab.lineTo(0,D);slab.closePath()
- const hole=new T.Path()
- hole.moveTo(cx,cz);hole.absarc(cx,cz,R,Math.PI,-Math.PI/2,true);hole.closePath()
- slab.holes.push(hole)
- const deck=new T.ExtrudeGeometry(slab,{depth:.12,bevelEnabled:false})
- const uv=deck.attributes.uv
- for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/2.4,uv.getY(i)/2.4)
- const floorMesh=mesh(scene,deck,oak,0,H,0)
- floorMesh.rotation.x=Math.PI/2
- const ceiling=mesh(scene,new T.ShapeGeometry(slab),cream,0,H-.121,0)
- ceiling.rotation.x=Math.PI/2
- for(let i=0;i<=steps;i++){
-  const a=turn*i/steps
-  rail(point(a,R,H),point(a,R,H+.96),.024,iron)
-  if(i)rail(point(a-turn/steps,R,H+.96),point(a,R,H+.96),.042,wood)
+ function rails(x1,y1,x2,y2,z){
+  const len=Math.hypot(x2-x1,y2-y1)
+  for(const h of [.48,.87]){
+   const board=b((x1+x2)/2,(y1+y2)/2+h,z,len+.044,.166,.052,oak)
+   board.rotation.z=Math.atan((y2-y1)/(x2-x1))
+  }
  }
- for(let i=0;i<7;i++)bar(cx,H,cz-i*R/7,cx,H+.96,cz-i*R/7,.024,iron)
- rail(point(0,0,H+.96),point(0,R,H+.96),.042,wood)
+ for(const {from,to,z,start,count} of flights){
+  const run=(to-from)/count,depth=Math.abs(run)
+  for(let i=0;i<count;i++){
+   const x=from+run*(i+.5),y=(start+i+1)*rise
+   b(x,y-.027,z,depth+.012,.054,.992,oak)
+   b(x-run*.43,y-rise/2-.025,z,.033,rise-.04,.966,pine)
+   for(const s of [-1,1]){
+    const edge=z+s*.445
+    b(x,y-.09,edge,depth+.03,.075,.065,painted)
+    if(i||start)post(x-run*.47,edge,y-rise-.112,y-.065)
+   }
+  }
+  const edge=z+.485
+  for(const [x,y] of [[from,start*rise],[to,(start+count)*rise]]){
+   post(x,edge,Math.max(0,y-.12),y+.96)
+  }
+  rails(from,start*rise,to,(start+count)*rise,edge)
+ }
+ // Level turning platforms and the guard around the upstairs opening.
+ for(const [x,z,y] of [[10,2.1,first],[12.92,1.1,second]]){
+  b(x,y-.032,z,x===10?1:.94,.064,2,oak)
+  for(const s of [-1,1]){
+   b(x,y-.105,z+s*.94,.95,.09,.08,painted)
+   for(const t of [-1,1])post(x+t*.421,z+s*.94,0,y-.06)
+  }
+ }
+ rails(9.53,first,west,first,3.085)
+ rails(east,second,13.38,second,2.085)
+ for(const z of [1.13,3.085])post(9.53,z,0,first+.96)
+ for(const h of [.48,.87])b(9.53,first+h,2.1,.052,.166,2,oak)
+ post(13.36,2.085,0,second+.96)
+ // The white ceiling continues over the short first flight.
+ function slab(x,z,w,d){
+  b(x,H-.05,z,w,.1,d,oak)
+  b(x,H-.11,z,w,.02,d,cream)
+ }
+ slab(west/2,D/2,west,D)
+ slab((west+W)/2,(2.1+D)/2,W-west,D-2.1)
+ rails(west,H,W,H,2.12)
+ for(const x of [west,12,13.4])post(x,2.12,H,H+.96)
+ for(const h of [.48,.87])b(west,H+h,1.6,.052,.166,1.04,oak)
+ block(12,2.12,3,.05,H)
+ block(west,1.6,.05,1,H)
+ // No shortcuts through the stringers or between adjacent flights.
+ block(9.53,2.1,.05,2)
+ block(10.43,3.085,1.83,.05)
+ for(const y of [0,H]){
+  block((west+east)/2,1.085,east-west,.04,y)
+  block(11.98,2.085,2.96,.04,y)
+ }
+ // Folding clothes airer under the high landing.
+ for(const x of [12.6,13.27]){
+  for(const s of [-1,1])bar(x,0,1.12+s*.62,x,.96,1.12-s*.5,.014,cream)
+  bar(x,.96,.35,x,.96,1.89,.016,cream)
+ }
+ for(let i=0;i<8;i++){
+  const z=.42+i*.2
+  bar(12.6,.96,z,13.27,.96,z,.009,cream)
+  if(i%2)b(12.935,.73,z,.54,.49,.038,[0x485d88,0xb7b9b6,0x762f2a,0x324965][(i-1)/2])
+ }
+ // Fascia across the exposed edge where the stairwell cuts the ceiling.
+ b(12,H-.05,0,3,.11,.12,panel)
+ b(W,H-.05,1.05,.12,.11,2.1,panel)
+ b(13.38,2.72,.47,.12,.29,.2,wood)
+ egg(house,13.28,2.72,.47,.096,.156,.095,glow)
+ shine(13.16,2.72,.47,.92)
+ light47(house,12.95,2.69,.55,0xffd49a,3.8,4.35)
  // Porch ceiling, front door and outside of the west-facing opening.
  bulb(9.25,11.86,2.49,2.3)
  b(7.21,2.56,12.05,.63,.064,.08,iron)
  lantern('house-entry',6.99,12.05,2.27,5.8,5.7)
- bulb(3.71,5.58);bulb(12.04,7.85);bulb(11.45,2.04,2.72,2.8)
+ bulb(3.71,5.58);bulb(12.04,7.85);bulb(9.23,2.5,2.72,2.8)
  bulb(1.54,1.14,2.7,2.7);bulb(3.8,1.82);bulb(7,2.09);bulb(9.25,7.4);bulb(3.3,8.9)
  function chair(x,z,a,plastic=false){
   const p=group(scene,x,Y,z),m=plastic?cream:wood
@@ -9318,12 +9411,37 @@ function enterDacha(){
  wall('x',-6,-11.2,-5.8,[[-10.33,1.05,'door'],[-9.33,.68,'window']],pine,1)
  const partition=-8.85
  wall('z',partition,-12.5,-6,[[-11.35,1,'door']],pine)
- b(-8.5,2.84,-8.25,5.45,.1,8.57,pine);roof(-8.5,-8.25,5.48,8.56,2.9,1.92)
+ b(-8.5,2.84,-8.25,5.45,.1,8.57,pine);roof(-8.5,-8.25,5.48,8.56,2.9,2.48)
  for(const x of [-11.06,-5.94])solid(x,-4.19,.15,2.8,.15,oak)
+ // Attic hatch, fascia and a camouflage screen on the right half of the porch.
+ b(-8.5,3.87,-3.89,.83,1.56,.075,iron)
+ b(-8.5,3.87,-3.84,.75,1.46,.04,side)
+ egg(scene,-8.19,3.9,-3.79,.035,.038,.045,iron)
+ b(-8.5,2.83,-3.92,5.64,.24,.14,side)
+ for(let j=0;j<7;j++)b(-11.1+j*.87,2.86,-3.83,.046,.17,.13,iron)
+ for(const s of [-1,1])b(-8.5+s*1.37,4.14,-3.77,3.92,.115,.14,iron).rotation.z=-s*Math.atan2(2.48,2.74)
+ b(-8.5,.018,-4.99,5.42,.045,2.06,oak)
+ b(-8.5,.02,-3.97,5.44,.07,.07,wood)
+ const net=canvas2(512,384)
+ for(let i=0;i<512;i+=9){
+  net.fillStyle='#4a4b34';net.fillRect(i,0,1,384);net.fillRect(0,i,512,1)
+ }
+ for(let i=0;i<2950;i++){
+  net.fillStyle=['#4f5736','#92866b','#313925','#666543'][i%4]
+  net.beginPath();net.ellipse(rnd()*512,rnd()*384,2+rnd()*5,2+rnd()*3,rnd()*3,0,Math.PI*2);net.fill()
+ }
+ const weave=new T.CanvasTexture(net.canvas);weave.colorSpace=T.SRGBColorSpace
+ const camo=new T.MeshStandardMaterial({map:weave,side:T.DoubleSide,transparent:true,opacity:.84,depthWrite:false})
+ mesh(scene,new T.PlaneGeometry(3.21,2.51),camo,-7.56,1.43,-4.12)
+ block(-7.56,-4.12,3.21,.04)
+ b(-7.56,2.7,-4.12,3.29,.046,.046,iron)
+ solid(-7.73,-5.27,1.34,.73,.61,oak)
  chair(-6.64,-4.72,-.55,true);chair(-9.19,-4.72,.44,true)
  b(partition+.26,4.27,-7.34,.24,2.88,.24,iron)
  wall('x',-12.5,-14.5,-11.2,[],oak);wall('x',-10.12,-14.5,-11.2,[[-12.6,1,'door']],oak)
  wall('z',-14.5,-12.5,-10.12,[],oak)
+ b(-12.85,2.93,-11.33,3.63,.105,2.93,0x443938).rotation.x=.075
+ for(const x of [-14.45,-13.21,-11.98,-11.26])b(x,1.38,-10.03,.095,2.76,.11,wood)
  b(-12.86,2.85,-11.33,3.52,.15,2.65,wood);toilet(-12.61,-11.9)
  bulb(-12.72,-11.28,2.72,1.8)
  b(-10.33,2.62,-5.75,.065,.065,.61,iron)
@@ -9404,18 +9522,24 @@ function enterDacha(){
  for(const x of [-4,-1.7,.64,3.8])tree(x,-11.65,4+rnd()*2)
  for(let i=0;i<15;i++)bush(-4+rnd()*8,.12,-11+rnd()*1.13,.46+rnd()*.41)
  for(const z of [-2,3.2,9.3])tree(-14,z,5)
- for(let i=0;i<19;i++)bush(-15,.15,-8+i*1.14,.6+rnd()*.36)
+ for(let i=0;i<23;i++){
+  const z=-8.55+i*1.05
+  bush(-14.76,.18,z,1.05+rnd()*.41)
+  bush(-14.91,.83,z,.78+rnd()*.37)
+ }
+ for(let i=0;i<6;i++)bush(-14.4+i*.99,.28,14.95,.77+rnd()*.4)
+ for(let i=0;i<12;i++)tree(i<6?-15+i*1.26:1+(i-6)*1.6,19.5+rnd()*3,4+rnd()*2.2)
  function flower(x,z){
   const y=.18+rnd()*.33,col=[0xda4537,0xf5c430,0xf6ebe3,0xa05bb1][Math.floor(rnd()*4)]
   leaf(x,y*.43,z,.08,y*.67,.08,0x426720)
   for(let j=0;j<5;j++)leaf(x+.058*Math.cos(j*1.26),y,z+.058*Math.sin(j*1.26),.056,.036,.05,col)
   leaf(x,y+.027,z,.039,.037,.039,0xf1ae29)
  }
- for(let i=0;i<180;i++)flower(-13.5+rnd()*3.4,-1.55+rnd()*14.8)
- for(let i=0;i<60;i++)flower(-8.37+rnd()*.48,-2.5+rnd()*15)
+ for(let i=0;i<65;i++)flower(-13.93+rnd()*.86,-1.55+rnd()*14.8)
+ for(let i=0;i<38;i++)flower(-8.31+rnd()*.38,3.75+rnd()*9.8)
  for(let i=0;i<1800;i++){
   const x=-15+rnd()*26,z=-13+rnd()*26
-  if(x< -8.4&&z>-3.7||x>-.5&&x<5&&z< -2)leaf(x,0,z,.037,.067+rnd()*.065,.035,0x628235)
+  if(x< -10.96&&z>-3.7||x>-.5&&x<5&&z< -2)leaf(x,0,z,.037,.067+rnd()*.065,.035,0x628235)
  }
  // Raised vegetable beds and open-ended polycarbonate greenhouse.
  function row(x,z,d){
@@ -9451,10 +9575,9 @@ function enterDacha(){
  bar(-8.57,3.4,7.75,-7.76,3.4,7.75,.042,iron)
  lantern('flower-lantern',-7.76,7.75,3.11,14,8.8)
  // Low planting along the path and the shaded side of the bath.
- for(const x of [-12.8,-11.9,-4.66,-3.86])bush(x,.18,-5.91,.73)
+ for(const x of [-11.42,-4.66,-3.86])bush(x,.18,-5.91,.73)
  tree(-3.52,-6.8,5.35)
- for(const z of [-1.6,2.7,7.5,11.9]){
-  const x=-7.65
+ for(const [x,z] of [[-9.08,-3.89],[-9.06,.04],[-7.61,5.51],[-7.35,12.55]]){
   bar(x,.01,z,x,.29,z,.146,0x9e4f31,.213)
   bar(x,.26,z,x,.31,z,.225,0xb56442)
   for(let j=0;j<14;j++){
@@ -9463,7 +9586,26 @@ function enterDacha(){
    leaf(X,.51+rnd()*.09,Z,.061,.05,.058,j%3?0xffefe3:0x9e4093)
   }
  }
- for(let i=0;i<7;i++)bush(-10.5,.04,-1+i*2.15,.42)
+ bush(-10.98,.12,-1.54,.63)
+ bush(-6.42,.08,-1.75,.34)
+ for(let i=0;i<50;i++)leaf(-10.98+rnd()*.86-.43,.55+rnd()*.47,-1.54+rnd()*.86-.43,.24,.21,.23,0xb7b058)
+ bar(-7.12,.01,5.45,-7.12,.31,5.45,.125,cream,.17)
+ bar(-7.12,.31,5.45,-7.12,.318,5.45,.15,wood)
+ for(const x of [-7.87,-7.13]){
+  b(x,.15,12.89,.36,.29,.36,0x954926)
+  for(let i=0;i<18;i++){
+   const X=x+rnd()*.36-.18,Z=12.89+rnd()*.36-.18
+   leaf(X,.39,Z,.113,.14,.1,0x466428)
+   leaf(X,.51+rnd()*.11,Z,.055,.047,.061,i%2?0x95418f:cream)
+  }
+ }
+ const lid=0x5c6262
+ bar(-4.7,0,5.46,-4.7,.016,5.46,.39,lid)
+ for(const r of [.22,.34,.382])mesh(yard,new T.TorusGeometry(r,.008,5,40),iron,-4.7,.02,5.46).rotation.x=Math.PI/2
+ for(let j=0;j<20;j++){
+  const a=j*Math.PI/10
+  b(-4.7+.28*Math.sin(a),.019,5.46+.28*Math.cos(a),.014,.01,.095,iron).rotation.y=a
+ }
  // Cross-braced timber canopy posts and gutters.
  for(const x of [-11.06,-5.94]){
   const s=x< -8?1:-1
@@ -9485,7 +9627,14 @@ function enterDacha(){
  }
  scene=house
  // Outdoor furniture, rain barrel, tap and coiled hose.
- for(const s of [-1,1])for(const t of [-1,1])chair(-2.31+s*.84,4.62+t*.77,-s*1.57-t*s*.41,true)
+ for(let i=0;i<3;i++)chair(-2.08-.12*i,4.95+.85*i,-1.22+i*.14,true)
+ chair(-2.96,7.58,-.39,true)
+ b(-2.98,.57,7.55,.37,.18,.17,iron)
+ b(-2.98,.58,7.46,.064,.053,.012,0xdd4e27)
+ b(-.116,.38,D/2,.055,.76,D,0xdbc391)
+ for(let i=0;i<16;i++)b(-.149,.38,.35+i*.68,.013,.73,.011,0x896647)
+ bar(-.19,1.06,5.08,-.19,1.06,10.94,.027,cream)
+ bar(-.19,1.06,5.08,-.19,2.14,5.08,.027,cream)
  block(-.52,4.41,.84,1)
  b(-.52,.32,4.41,.84,.55,.97,0x796457)
  egg(scene,-.21,.67,4.41,.2,.55,.52,0xa48d76)
@@ -9500,24 +9649,24 @@ function enterDacha(){
  mesh(scene,new T.TubeGeometry(new T.CatmullRomCurve3(hose.map(p=>new T.Vector3(...p))),120,.019,7,false),0xe57d21,0,0,0)
  scene=yard
  scene.traverse(o=>{if(o.isMesh&&o!==skyDome&&!o.material.transparent)o.receiveShadow=o.castShadow=true})
- // Track the player's elevation from the same polar coordinates as the treads.
- // Enter at the north radius downstairs and leave at the west radius upstairs.
+ // Walk a smooth slope through the tops of the steps. The first landing
+ // shares its footprint with the solid upstairs floor.
  function stair(x,z){
-  const u=x-cx,v=z-house.position.z-cz,r=Math.hypot(u,v)
-  if(r<.34)return -1
-  if(u<0&&v<0||r>=R)return null
-  const angle=Math.atan2(u,-v)
-  return H*(angle<0?angle+2*Math.PI:angle)/turn
+  const local=z-house.position.z
+  if(x<9.5||x>W||local<0||local>3.1)return null
+  if(x<west||local>2.1){
+   if(level>H/2)return null
+   if(x<west)return local>=1.1?first:null
+   if(x>entry)return null
+  }else if(x>=east)return second
+  const flight=flights[local>2.1?0:local>1.1?1:2]
+  return rise*(flight.start+flight.count*(x-flight.from)/(flight.to-flight.from))
  }
  const within=(x,z,a,c,w,d)=>Math.abs(x-a)<w&&Math.abs(z-c)<d
  ch.canWalk=(x,z)=>{
   if(Math.abs(x)>15.75||z< -13.75||z>15.75)return false
   const y=stair(x,z),floor=level>H/2?H:0
   if(Math.abs((y??floor)-level)>.21)return false
-  const dx=x-cx,dz=z-house.position.z-cz,r=Math.hypot(dx,dz)
-  if(y!==null&&r>R-.14)return false
-  if(y===null&&r<R+.14&&(dx>=0||dz>=0))return false
-  if(floor&&dx>-.15&&dx<0&&dz<0&&dz> -R)return false
   if(floor&&!within(x,z,W/2,house.position.z+D/2,W/2,D/2)&&!within(x,z,8.65,house.position.z+12,2.92,1.1))return false
   if(blocks.some(([a,c,w,d,y])=>floor===y&&within(x,z,a,c,w,d)))return false
   return !doors.some(o=>o.y===floor&&o.t<.8&&within(x,z,o.x,o.z,o.along?o.width/2:.23,o.along?.23:o.width/2))

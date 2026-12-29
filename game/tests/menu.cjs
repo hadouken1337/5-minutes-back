@@ -71,23 +71,24 @@ if(id==='dacha'){
  }
  assert(exploration.scene.getObjectByName('dacha-bathtub'))
  assert(!exploration.free(6.42,4.65+2.15))
- inside(9.25,1.08)
- inside(10.55,1.08)
- function spiral(up){
-  for(let i=0;i<=30;i++){
-   const a=(up?i:30-i)*Math.PI/20
-   inside(11.36+Math.sin(a),2.06-Math.cos(a))
-   assert(Math.abs(eye[1]-1.58-2.9*a/(1.5*Math.PI))<.13)
+ const stairs=[[9.25,3.55,0],[11.89,3.55,0],[11.89,2.6,0],
+  [10,2.6,3],[10,1.6,3],[12.93,1.6,10],[12.93,.62,10],[10,.62,17],[9.54,1.1,17]]
+ function climb(route){
+  for(const [x,z,n] of route){
+   inside(x,z)
+   assert(Math.abs(eye[1]-1.58-2.9*n/17)<.04)
   }
  }
- spiral(true);inside(10.36,1.1);inside(7.86,1.1);inside(7.86,6.42)
+ climb(stairs);inside(7.86,1.1);inside(7.86,6.42)
  inside(3.88,6.42);inside(7.93,6.42)
  inside(7.93,10.38);inside(7.28,10.38);use();inside(7.28,12.38)
  assert(eye[1]>4.4&&!exploration.free(7.28,15.1))
- inside(7.28,10.36);inside(7.93,10.36);inside(7.93,1.1);inside(10.36,1.1)
- spiral(false);inside(9.25,1.08);assert(eye[1]<1.6)
+ inside(7.28,10.36);inside(7.93,10.36);inside(7.93,1.1)
+ climb(stairs.slice().reverse());assert(eye[1]<1.6)
  inside(9.25,12.05);inside(-4,12.05)
- walk(-4,-3.1);walk(-10.31,-3.1);walk(-10.31,-5.27)
+ walk(-4,-3.1);walk(-12.83,-3.1);walk(-12.83,-9.41)
+ use();walk(-12.61,-10.71);walk(-12.83,-3.1)
+ walk(-10.31,-3.1);walk(-10.31,-5.27)
  use();walk(-10.31,-7.45);use()
  assert(els.prompt.textContent.includes('заслонку'))
  walk(-10,-9);walk(-10,-11.35);walk(-9.64,-11.35)
