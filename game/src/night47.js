@@ -324,8 +324,9 @@ function familyVideo47(){
 function windowGlitch47(scene){
  const portrait=new T.TextureLoader().load('data:image/jpeg;base64,@@corner47.jpg@@')
  portrait.colorSpace=T.SRGBColorSpace
+ // The left drape reaches z=7.50 and the lace projects to x=6.535.
  const height=.64
- const photo=mesh(scene,new T.PlaneGeometry(height*853/1280,height),new T.MeshBasicMaterial({map:portrait}),6.46,2.5-height/2,7.36)
+ const photo=mesh(scene,new T.PlaneGeometry(height*853/1280,height),new T.MeshBasicMaterial({map:portrait}),6.39,2.5-height/2,7.82)
  photo.rotation.y=-Math.PI/2;photo.visible=false;photo.name='corner-photo'
  const white=new T.Scene()
  white.background=new T.Color(0xffffff)

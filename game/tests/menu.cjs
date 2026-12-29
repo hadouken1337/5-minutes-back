@@ -209,6 +209,15 @@ if(id==='dacha'){
  assert.equal(portrait.material.map.repeat.y,1)
  assert.equal(portrait.material.map.offset.y,0)
  assert(Math.abs(portrait.geometry.parameters.width/portrait.geometry.parameters.height-853/1280)<1e-6)
+ const drape=renderer.scene.getObjectByName('interior-drape')
+ const photoBox=new THREE.Box3().setFromObject(portrait)
+ for(const x of [2.7,4.9]){
+  const view=new THREE.Vector3(x,1.58,7.88)
+  for(const z of [photoBox.min.z,photoBox.max.z])for(const y of [photoBox.min.y,photoBox.max.y]){
+   const ray=new THREE.Vector3(portrait.position.x,y,z).sub(view)
+   assert(!new THREE.Raycaster(view,ray.clone().normalize(),0,ray.length()).intersectObject(drape).length)
+  }
+ }
  assert(!portrait.visible&&!starts.includes(clips.corner47))
  go(2.7,7.88);assert(portrait.visible&&mix.line.buffer===clips.corner47)
  advance();assert(!exploration.locked())
