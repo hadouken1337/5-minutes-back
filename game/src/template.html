@@ -21,6 +21,12 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 .locations button:hover,.locations button:focus-visible{background:#2b2920;border-color:#c3a472;color:#fff4d8}
 .locations .solo{grid-column:1/-1}
 @media(max-height:700px){h1{margin:5px;font-size:42px}.locations button{padding:7px}}
+#cellNote47{position:absolute;inset:0;z-index:4;background:#08080899;text-align:center;text-shadow:none;pointer-events:none}
+#cellNote47:not([hidden]){display:grid;place-content:center}
+#cellNote47 article{transform:rotate(-3deg);color:#253044;font:bold min(6.4vw,8vh) / 1.65 Caveat,"Segoe Print",cursive;padding:1em 1.15em;box-shadow:0 .2em .8em #0009;
+ background:linear-gradient(92deg,transparent 48%,#66402022 49.8%,#fff6 50%,transparent 53%),linear-gradient(transparent 49%,#62391229 50%,#fff7 50.4%,transparent 52%),repeating-linear-gradient(#7899aa45 0 1px,transparent 1px .55em),#e6d9bb}
+#cellNote47 strong{display:block;color:#762b21;transform:rotate(1deg)}
+#cellNote47 small{margin-top:5vh;color:#fff4db;font:clamp(14px,2.4vh,24px) Georgia,serif}
 #novel47{object-fit:contain;background:#050508;pointer-events:none}
 #nitro47{display:none;position:absolute;left:2.5%;top:50%;transform:translateY(-50%);padding:9px 7px;background:#08121fe8;color:#eefaff;font:bold clamp(11px,1.6vh,16px) monospace;letter-spacing:.04em}
 #hud.race47 #nitro47{display:grid;justify-items:center;gap:7px}
@@ -39,7 +45,7 @@ img{max-height:65vh;max-width:85vw;border:6px solid #ccc6b6;box-shadow:0 12px 50
 #hud.cinema47 #msg{bottom:0;height:14%;display:grid;place-items:center;padding:0 6%;font-size:clamp(14px,2.7vh,26px);color:white;line-height:1.26}
 </style>
 <canvas id="screen3d"></canvas><div id="shade"></div>
-<div id="hud"><span id="raceClock" hidden></span><div id="nitro47">НИТРО<div class="tank"><div id="nitroFill"></div></div><small>Shift</small></div><canvas id="novel47" width="1280" height="720" hidden></canvas><span id="perf" style="position:absolute;top:15px;left:15px;font:14px monospace"></span><div id="dot"></div><div id="prompt"></div><div id="msg"></div><div id="help"></div></div>
+<div id="hud"><div id="cellNote47" hidden><article><strong>НЕ СОГЛАШАЙСЯ</strong>ПРОВЕРЬ БАЧОК</article><small>E — закрыть</small></div><span id="raceClock" hidden></span><div id="nitro47">НИТРО<div class="tank"><div id="nitroFill"></div></div><small>Shift</small></div><canvas id="novel47" width="1280" height="720" hidden></canvas><span id="perf" style="position:absolute;top:15px;left:15px;font:14px monospace"></span><div id="dot"></div><div id="prompt"></div><div id="msg"></div><div id="help"></div></div>
 <canvas id="lag47" width="960" height="540" hidden style="pointer-events:none;image-rendering:pixelated"></canvas>
 <div id="panel"><small>ПРОЛОГ &nbsp; / &nbsp; ПОДВАЛ</small><h1>5 минут назад</h1><p>Нажми, чтобы начать · Tab — журнал</p><small>ВЫБОР ЛОКАЦИИ</small>
 <div class="locations">

@@ -222,6 +222,9 @@ function ward47(){
  bar([-2.63,.61,-14.53],[-1.81,.61,-14.53],.046,steel)
  blocked.push([-3.8,-13.15,.82,.59])
  const {lid,file}=cellFixtures47(scene,m)
+ const cellNote=$('cellNote47')
+ let noteRead=false
+ file.visible=false
  box(0,1.73,-14.91,2.18,1.82,.12,iron)
  box(0,1.73,-14.82,1.9,1.52,.07,lit(0x799ac0))
  for(let i=-4;i<=4;i++)bar([i*.2,.93,-14.69],[i*.2,2.52,-14.69],.026,iron).name='cell-window-bar'
@@ -253,21 +256,27 @@ function ward47(){
   ["escapeB", "К чему возвращаешься?", 1.704],
   ["escapeC", "К мелкой зарплате, на которую можно купить только гречку?", 4.66],
   ["escapeD", "К ночным сменам? К отсутствию радости?", 3.455],
-  ["escapeE", "Ко сну по 3 часа в сутки? К безграничной зависти к окружению?", 5.317],
-  ["cellTalk5", "К блуду? К бесконечному ежедневному унынию?", 3.913],
-  ["cellTalk6", "К усталости? К непониманию окружением?", 3.402],
-  ["cellTalk7", "Не стоит.", 0.845],
+  ["escapeE", "Ко сну по 3 часа в сутки? К зависти к окружению?", 4.395],
+  ["cellTalk5", "К блуду? К ежедневному унынию и усталости?", 3.706],
+  ["cellTalk6", "К непониманию окружением?", 2.006],
+  ["cellTalk7", "Скажи, что изменилось в твоей жизни за последние годы? Ничего.", 5.778],
+  ["cellFuture", "По аналогии, в будущем не изменится так же ничего.", 4.27],
+  ["cellYears", "В этом измерении я уже тысячи лет, и вижу только один сценарий человеческой жизни.", 6.606],
+  ["cellRelief", "Людям кажется, что облегчение уже близко.", 3.954],
+  ["cellHope", "Вот-вот зарплата станет больше, появится любимая женщина, я перестану чувствовать боль...", 7.378],
+  ["cellAge", "Но проходят годы, наступает старость, рана горечи и сожалений всё так же болит и гноится.", 7.565],
+  ["cellFate", "Ни разу я не видел счастливого конца. Ты не исключение.", 4.534],
   ["cellTalk8", "Я бы сказал тебе, чтобы ты остался здесь.", 3.916],
   ["cellTalk9", "Но для тебя заготовлено место гораздо лучше этого.", 3.763],
   ["cellTalk10", "Как я говорил, это лишь начало твоего пути.", 3.775],
-  ["cellTalk11", "Так пропусти же скучную миссию в этой игре под названием «Жизнь», да начнём же новый этап твоего существования.", 10.258],
-  ["cellTalk12", "Это не конец, это лишь только начало.", 3.337],
+  ["cellNextStage", "Так пропусти же скучную миссию в этой игре жизни, да начнём же новый этап твоего существования.", 7.868],
   ["cellTalk13", "Сделай необходимое.", 1.701],
-  ["cellTalk14", "Я покажу тебе, как глубока кроличья нора.", 3.84]
+  ["cellTalk14", "Я покажу тебе, как глубока кроличья нора.", 3.84],
+  ["cellTalk12", "Это не конец, это лишь только начало.", 3.337]
  ]
  let ordered=-1,verse=0,nextVerse=0,shotOrigin
  // Walk to the next mark on a new thought, then stop to deliver it.
- const marks=[[1,.12],[3,.34],[5,.5],[7,.72],[9,.83],[12,1]]
+ const marks=[[1,.12],[3,.28],[5,.4],[8,.53],[10,.66],[13,.77],[15,.86],[17,1]]
  let distance=0,from=0,destination=0,walkStart=0,offerStart=Infinity
  const steps=[
   [-1.4,4.94,'подключить датчики'],
@@ -305,11 +314,18 @@ function ward47(){
   if(atPhoto())return 'забрать фотографию с решётки'
   if(scope('start')&&ordered>=0&&ch.time>=readyAt&&near(steps[task][0],steps[task][1],1.05))return steps[task][2]
   if(scope('exit')&&toldOff()&&near(0,.2))return 'открыть дверь в суд'
-  if(scope('cell')&&near(-3.55,-13.15))return 'приподнять крышку бачка'
+  if(scope('cell')&&near(2.7,-13.94))return noteRead?'перечитать записку':'заглянуть под подушку'
+  if(scope('cell')&&noteRead&&near(-3.55,-13.15))return 'приподнять крышку бачка'
   if(photo.taken&&scope('file')&&near(-3.55,-13.15))return 'взять напильник'
   if(scope('bars')&&near(0,-14.5))return 'подойти к решётке'
  }
  ch.action=()=>{
+  if(scope('readingNote')){
+   cellNote.hidden=true
+   noteRead=true
+   rustle();ch.set('cell')
+   return
+  }
   if(atPhoto()){photo.take();return}
   if(!prompt())return
   fx(1060,.17,.09)
@@ -331,7 +347,12 @@ function ward47(){
     scene.add(syringe);syringe.rotation.set(0,-.35,-2.36)
    }
   }else if(scope('exit')){playSample('hinge',.4);ch.set('court')}
-  else if(scope('cell')){lid.position.y+=.31;lid.position.x-=.15;lid.rotation.z=.92;ch.set('file')}
+  else if(scope('cell')&&near(2.7,-13.94)){
+   ch.set('readingNote',true)
+   cellNote.hidden=false
+   rustle()
+  }
+  else if(scope('cell')){file.visible=true;lid.position.y+=.31;lid.position.x-=.15;lid.rotation.z=.92;ch.set('file')}
   else if(scope('file')){file.visible=false;ch.set('bars')}
   else if(scope('bars')){
    ch.set('saw',true);file.visible=true
@@ -387,6 +408,7 @@ function ward47(){
  ]
  let turn=0,until=0,clock=0,jeer=0,reaction=null,reactionStart=0
  ch.nextStage=()=>{
+  cellNote.hidden=true
   cellScore(false,.1)
   ch.camera.fov=69
   if(scope('start','injecting','alarm','exit','court')){
@@ -522,8 +544,12 @@ function ward47(){
    help=photo.taken?'Иди налево и вдоль перил к камере № 47':'Забери фотографию с решётки перед собой'
    if(eye[2]<-10.65)enterCell()
   }
-  if(scope('cell','file','bars','saw','escape','departure'))cell.position.x=Math.max(-4.13,cell.position.x-dt*6)
-  if(scope('cell','file'))help='Осмотри бачок унитаза слева'
+  if(scope('cell','readingNote','file','bars','saw','escape','departure'))cell.position.x=Math.max(-4.13,cell.position.x-dt*6)
+  if(scope('cell','readingNote')){
+   const lift=scope('readingNote')?smooth47(t/.28):noteRead?1-smooth47(t/.28):0
+   pillow.position.y=1.22+.24*lift
+   pillow.rotation.z=-.42*lift
+  }
   if(scope('bars'))help='Подойди к окну с напильником'
   if(scope('saw')){
    const slide=smooth47(t/.16)
@@ -580,6 +606,7 @@ const lakeLines47=[
  'Пока ОНИ не пришли.'
 ]
 // Draw the live lake behind the heads, so fading the water never dims the faces.
+const sunsetDuration47=22
 function alarmVisions47(ch,novel,drawSunset){
  const {texture,canvas}=novel,g=canvas.getContext('2d')
  texture.generateMipmaps=false
@@ -615,7 +642,7 @@ function alarmVisions47(ch,novel,drawSunset){
   }
   const darkness=smooth47(t/7.6)
   if(darkness<1){
-   drawSunset(16+t)
+   drawSunset(sunsetDuration47+t)
    g.fillStyle='rgba(0,0,0,'+darkness+')'
    g.fillRect(0,0,1280,720)
    texture.needsUpdate=true
@@ -656,7 +683,7 @@ function lakeEnding47(){
   if(ch.stage==='sunset'){
    drawSunset(t)
    $('fade').style.opacity=1-smooth47(t/1.35)
-   if(t>=16){theme(false,5.5);ch.set('visions',true);visions(0)}
+   if(t>=sunsetDuration47){theme(false,5.5);ch.set('visions',true);visions(0)}
    return
   }
   if(ch.stage==='pier'){
