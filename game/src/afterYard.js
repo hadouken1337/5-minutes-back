@@ -1,5 +1,6 @@
 // The return uses the restored shore room. Only the new props and dialogue are added here.
-const back47=globalThis.location?.hash==='#after47'
+let afterDacha8=globalThis.location?.hash==='#afterDacha'||location.pathname.endsWith('/Reunion.html')
+let back47=afterDacha8||globalThis.location?.hash==='#after47'
 const lines47=[
  ['back47a','Миша — Костян, я щас видел всё твоими глазами.',-2],
  ['back47b','Костян — Ты тоже это видел?',-3],
@@ -68,6 +69,11 @@ function startCourtReturn(){
   redHead47=restore47();redSpeech47=mouth08(redHead47)
   eye.splice(0,3,.04,1.51,.33);yaw=-.86;pitch=-.14
  }
+ if(afterDacha8){
+  reply=homeLines().length
+  reunion08()
+  return
+ }
  Promise.all(homeLines().map(async ([key],i)=>{
   clips[key]=await ctx.decodeAudioData(Uint8Array.from(atob(courtMedia[i+(back47?7:2)]),c=>c.charCodeAt(0)).buffer)
  })).then(()=>{courtReady=true;nextReply=ctx.currentTime+.85})
@@ -96,6 +102,59 @@ function courtTick(){
  courtHead.rotation.y+=(courtTurn-courtHead.rotation.y)*.055
  $('help').textContent=''
  if(reply<0)$('prompt').textContent=''
+ if(back47&&!afterDacha8&&reply===homeLines().length)$('prompt').textContent='E — на дачу Костяна'
 }
 
 function enterKostya(){ location.replace(location.pathname+location.search+'#kostya');location.reload() }
+
+function reunion08(){
+ const sofa=nagSeat.parent
+ const goose=summerGuests8(sofa,()=>new T.MeshStandardMaterial(),()=>{},Math.random,true)['гусь']
+ goose.root.position.set(0,-.415,.19)
+ for(const s of ['L','R']){
+ const sign=s==='L'?1:-1
+ goose.at('Thigh'+s).rotation.set(-1.51,0,sign*.15)
+ goose.at('Shin'+s).rotation.x=1.48
+ goose.at('Arm'+s).rotation.set(-.24,0,-sign*.04)
+ goose.at('Elbow'+s).rotation.x=-.83
+ }
+ goose.body.rotation.x=.055
+ goose.h.rotation.y=-.16
+ eye.splice(0,3,-.25,1.56,2.29);yaw=.22;pitch=-.045
+ home.traverse(o=>{
+ if(['Bulbs','Cord','Sockets','Brass'].includes(o.name))o.visible=false
+ if(o.isHemisphereLight){o.intensity=.44;o.color.setHex(0xffddd0)}
+ if(o.isPointLight)o.intensity*=o.parent===home&&o.position.y===2.14?.035:.32
+ })
+ const glow=canvas2(128,128),g=glow.createRadialGradient(64,64,0,64,64,64)
+ for(const [k,a] of [[0,1],[.14,.72],[.33,.24],[.65,.054],[1,0]])g.addColorStop(k,'rgba(255,255,255,'+a+')')
+ glow.fillStyle=g;glow.fillRect(0,0,128,128)
+ const map=new T.CanvasTexture(glow.canvas)
+ const colors=[0xff2412,0xffa034,0xff132b,0xff4320,0xff1844,0xffb550,0x68dbe5,0xff1a16]
+ const cable=new T.MeshStandardMaterial({color:0x231815})
+ const anchors=[[-2.81,-2.81],[0,-2.81],[2.81,-2.81],[2.81,0],[2.81,2.31],[0,2.31],[-2.81,2.31],[-2.81,0]]
+ const bulbs=new T.InstancedMesh(new T.SphereGeometry(.022,10,7),new T.MeshBasicMaterial(),88)
+ const caps=new T.InstancedMesh(new T.CylinderGeometry(.013,.017,.041,8),cable,88)
+ const halos=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}),88)
+ const m=new T.Matrix4(),ink=new T.Color()
+ home.add(bulbs,caps,halos)
+ anchors.forEach(([x,z],i)=>{
+ const [u,w]=anchors[(i+1)%8]
+ const path=t=>new T.Vector3(x+t*(u-x),2.29-.14*4*t*(1-t)-.09*Math.abs((x+t*(u-x))/2.81),z+t*(w-z))
+ const line=new T.CatmullRomCurve3([0,.25,.5,.75,1].map(path))
+ mesh(home,new T.TubeGeometry(line,18,.005,5,false),cable,0,0,0)
+ for(let j=0;j<11;j++){
+ const k=i*11+j,p=path((j+.5)/11)
+ ink.setHex(colors[k%8]);caps.setMatrixAt(k,m.makeTranslation(p.x,p.y-.018,p.z))
+ p.y-=.052
+ bulbs.setMatrixAt(k,m.makeTranslation(p.x,p.y,p.z))
+ bulbs.setColorAt(k,ink.clone().lerp(new T.Color(0xffffff),.69))
+ halos.setMatrixAt(k,m.makeRotationY(x===u?Math.PI/2:0).scale(new T.Vector3(.37,.37,.37)).setPosition(p))
+ halos.setColorAt(k,ink)
+ }
+ })
+ for(const [x,z,c,power] of [[-2.38,-1.7,0xffb271,2.9],[-.65,-2.43,0xff5029,2.2],[1.68,-2.46,0xff2812,3.8],[2.37,-.43,0xff4025,2.8],[1.85,1.93,0xff622a,2.1],[-1.85,1.86,0xff7642,1.85]]){
+ const l=new T.PointLight(c,power,4.35,1.65);l.position.set(x,2.015,z);home.add(l)
+ }
+}
+

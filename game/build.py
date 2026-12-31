@@ -53,7 +53,7 @@ def apartment_media(inline):
             urls[folder+'/'+f.stem]=('data:'+mime+';base64,'+base64.b64encode(f.read_bytes()).decode() if inline or f.suffix in ('.jpg','.webp') else '../'+f.relative_to(root.parent).as_posix())
     for f in sorted((root/'assets/midy').glob('*'))+sorted(midy.glob('фото*.jpg')):
         urls[f.stem]=('data:image/'+('jpeg' if f.suffix=='.jpg' else 'webp')+';base64,'+base64.b64encode(f.read_bytes()).decode() if inline or f.suffix in ('.jpg','.webp') else '../'+f.relative_to(root.parent).as_posix())
-    return 'const midyFiles='+json.dumps(urls,ensure_ascii=False)+';\n'
+    return 'const midyFiles='+json.dumps(urls,ensure_ascii=inline)+';\n'
 pattern = r"@@([\w.-]+)@@"
 # Use the numbered originals when available.
 kostya_dir = root.parent / "уровни/уровень 7 хата костяна"
@@ -89,6 +89,10 @@ source=source.replace('// OPTIONAL_VOICES',''.join(f"tracks.{Path(k).stem}='@@{k
 for folder,names in [('yard6','01-Shades 02-Red 03-Cap 04-Track 05-Denim Nurse Grandma Left Right'),('models','Pep')]:
     for k in names.split():
         lesson_files[k+'.glb']=root/folder/(k+'.glb')
+from dacha_pack import bundle
+party,party_files=bundle()
+source+='\n'+party
+lesson_files.update(party_files)
 def asset(name):
     if name in lesson_files:
         return lesson_files[name].read_bytes()
@@ -161,15 +165,51 @@ def movies(inline):
         mime="video/mp4" if key=="film" else "audio/mpeg"
         urls[key]=("data:"+mime+";base64,"+base64.b64encode((yard/name).read_bytes()).decode()
                    if inline else "../уровни/уровень 3 трубы/"+name)
-    return apartment_media(inline)+"const winterMedia="+json.dumps(urls,ensure_ascii=False)+";\n"
+    return apartment_media(inline)+"const winterMedia="+json.dumps(urls,ensure_ascii=inline)+";\n"
 from nab.compile import compile_level, standalone
 nab_runtime = compile_level()
-js = "const winterClips={};\n"+"".join(audio_parts)+movies(True)+re.sub(pattern, lambda m: assets[m[1]], source)
+# Keep media in separate scripts so the main program remains below V8's string limit.
+# Keep large models outside the main script to stay below V8's string limit.
+party_sounds={k for k in party_files if k.endswith(('.mp3','.m4a','.wav'))} | {'Tanker8.glb'}
+# Stream media without assembling half a gigabyte of UTF-16 JavaScript.
 subprocess.run([sys.executable, root / "yard6/build.py", root / "dist/Dvor-Music.html"], check=True)
-html = template.replace('data-url="dist/Dvor-Music.html"', 'data-url="Dvor-Music.html"').replace('data-url="pep/index.html"', 'data-url="../pep/index.html"').replace("@@SCRIPT@@", court+"\n"+standalone(nab_runtime)+js)
-write("dist/dev.html", html)
+front,tail=template.replace('data-url="dist/Dvor-Music.html"', 'data-url="Dvor-Music.html"').replace('data-url="pep/index.html"', 'data-url="../pep/index.html"').split("@@SCRIPT@@")
 vendor = "/*" + read("vendor/LICENSE.txt") + "*/\n" + read("vendor/three.min.js")
-write("dist/Basement.html", html.replace("<script>", "<script>" + vendor + "\n</script><script>", 1))
+def pack_page(name,full):
+    with (root/name).open('wb') as dst:
+        def emit(s):
+            dst.write(s.encode('utf8'))
+        emit(front.rsplit('<script>',1)[0])
+        if full:
+            emit('<script>'+vendor+'</script><script>window.partyFiles={}</script>')
+            for k in sorted(party_sounds):
+                emit('<script>partyFiles['+json.dumps(k)+']="')
+                emit(assets[k])
+                emit('";</script>')
+        else:
+            emit('<script type="text/javascript">window.gameData=window.partyFiles={}</script>')
+            for k in sorted(party_sounds):
+                emit('<script src="'+k+'.js"></script>')
+        emit('<script>')
+        emit(court)
+        emit('\n')
+        emit(standalone(nab_runtime))
+        emit('window.partyFiles=window.partyFiles||{};const winterClips={};\n')
+        for part in audio_parts:emit(part)
+        emit(movies(True))
+        cursor=0
+        for match in re.finditer(pattern,source):
+            emit(source[cursor:match.start()])
+            key=match[1]
+            if key in party_sounds:
+                emit('"+window.partyFiles['+json.dumps(key)+']+"')
+            else:
+                emit(assets[key])
+            cursor=match.end()
+        emit(source[cursor:])
+        emit(tail)
+pack_page("dist/Basement.html",True)
+pack_page("dist/dev.html",False)
 
 # Classic scripts work from file:// with no local web server or fetch.
 write('dist/afterYard.js',court)
@@ -184,3 +224,6 @@ def inject(m):
     q = '"' if quote.rfind('"') > quote.rfind("'") else "'"
     return q + "+gameData[" + json.dumps(m[1]) + "]+" + q
 write("index.html", template.replace("<script>@@SCRIPT@@", tags+audio_tags+"<script>"+movies(False)+re.sub(pattern, inject, source)))
+
+
+subprocess.run([sys.executable, str(root/'reunion_pack.py')],check=True)

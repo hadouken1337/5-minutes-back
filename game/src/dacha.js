@@ -1,4 +1,5 @@
 // Metres, north at -Z. Origin is the north-west corner of the house.
+ exploration?.dispose?.()
 function enterDacha(){
  hq=true;ending=washing=-1;watchStart=null;elapsed=until=focus=0
  const yard=new T.Scene(),ch=chapter47('Дача',yard),H=2.9
@@ -8,7 +9,7 @@ function enterDacha(){
  position47(-4,14.4,-.14,-.045)
  scene.background=new T.Color(0x101a33)
  scene.fog=new T.FogExp2(0x142344,.029)
- scene.add(new T.HemisphereLight(0x93baff,0x64577c,.27))
+ scene.add(new T.HemisphereLight(0xd9d3cf,0xae9080,.49))
  const moon=new T.DirectionalLight(0x9dbfff,.43)
  moon.position.set(-11,13,-26);scene.add(moon)
  if(renderer.shadowMap)renderer.shadowMap.enabled=true
@@ -44,8 +45,8 @@ function enterDacha(){
    const h=kind==='tile'?128:kind==='panel'?64:32
    for(let i=0;i<512;i+=h){
     g.fillStyle='rgba(56,24,12,'+rnd()*.12+')';g.fillRect(0,i,512,h)
-    g.fillStyle='#37241566';g.fillRect(0,i,512,2)
-    g.fillStyle='#ffffff60';g.fillRect(0,i+2,512,2)
+    g.fillStyle='#37241526';g.fillRect(0,i,512,2)
+    g.fillStyle='#ffffff23';g.fillRect(0,i+2,512,2)
     if(kind==='oak'||kind==='pine'){
      for(let j=0;j<90;j++){
       g.fillStyle=rnd()<.5?'#541e0817':'#fff0c51c'
@@ -71,6 +72,49 @@ function enterDacha(){
   m.userData={scale,vertical:['pine','steel','panel'].includes(kind)}
   return m
  }
+ function weave5(base,ink,type,scale=1){
+ const g=canvas2(512,512)
+ g.fillStyle=base;g.fillRect(0,0,512,512)
+ g.strokeStyle=ink;g.fillStyle=ink
+ for(let j=0;j<512;j+=64){
+ if(type==='check'){g.fillRect(j,0,6,512);g.fillRect(0,j,512,6);g.fillRect(j+10,0,1,512);g.fillRect(0,j+10,512,1)}
+ if(type==='wood')for(let i=0;i<64;i++){
+ g.globalAlpha=rnd()*.4;g.beginPath();for(let x=0;x<=512;x+=8)g.lineTo(x,j+i+3*sin(x*Math.PI/128+i*.08));g.stroke()}
+ for(let i=0;i<512;i+=64){
+ if(type==='quilt'){g.save();g.translate(i,j);g.rotate(.7854);g.strokeRect(-22.6,-22.6,45.2,45.2);g.restore()}
+ if(type==='fruit'||type==='bud'){
+ g.save();g.translate(i+32,j+32);g.rotate(rnd()*6)
+ if(type==='fruit'){g.fillStyle=['#bc4723','#d78c33','#92943e'][Math.floor(rnd()*3)];g.beginPath();g.arc(0,0,19,0,7);g.fill();g.fillStyle='#ffedb9';g.fillRect(-10,-8,4,7)}
+ for(let l=0;l<5;l++){g.rotate(1.257);g.fillStyle=type==='fruit'?'#616226':ink;g.beginPath();g.ellipse(0,type==='fruit'?20:6,3,7,.6,0,7);g.fill()}
+ g.restore()}
+ }}
+ for(let i=0;i<512;i++){g.fillStyle=i%2?'#ffffff10':'#3927190c';g.fillRect(i,0,1,512);g.fillRect(0,i,512,1)}
+ const map=new T.CanvasTexture(g.canvas);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping
+ const m=new T.MeshStandardMaterial({map,roughness:type==='wood'?.48:.89})
+ m.userData={scale,vertical:type==='wood'};return m
+ }
+ const walnut=weave5('#915734','#401c10','wood'),linen=weave5('#efe6da','#c0a88522','linen'),sage5=weave5('#9aab89','#45553977','quilt'),plaid=weave5('#9d6956','#40251888','check'),blue=weave5('#566780','#eddaba66','check'),rose=weave5('#f4dec6','#ac728888','bud'),tobacco=weave5('#ad7245','#593d2633','quilt')
+ function pad5(x,y,z,w,h,d,m){
+ const geo=new T.SphereGeometry(1,28,18),p=geo.attributes.position
+ const sh=t=>Math.sign(t)*Math.pow(Math.abs(t),.27)
+ for(let i=0;i<p.count;i++){
+ const a=sh(p.getX(i)),v=sh(p.getY(i)),c=sh(p.getZ(i))
+ p.setXYZ(i,a*w/2,(v-.16*(1-a*a)*(1-c*c)*Math.max(0,v))*h/2,c*d/2)}
+ geo.computeVertexNormals();return mesh(scene,geo,m,x,Y+y,z)
+ }
+ function tube5(points,r,m,parent=scene){
+ return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a))),20,r,7,false),m,0,0,0)
+ }
+ function folds(parent,x,y,z,w,h,m,n=10){
+ const geo=new T.PlaneGeometry(w,h,n*10,12),p=geo.attributes.position
+ for(let i=0;i<p.count;i++){
+ const u=p.getX(i)/w,v=p.getY(i)/h
+ p.setXYZ(i,u*w*(1-.12*v),v*h+.009*sin(u*51),.038*sin(u*6.283*n+.37*v)+.008*sin(u*37+v))}
+ geo.computeVertexNormals();m.side=T.DoubleSide;return mesh(parent,geo,m,x,y,z)
+ }
+ const curtain5=weave5('#dfbe93','#97532133','check'),lace=weave5('#fff6de','#98734faa','bud')
+ lace.transparent=true;lace.opacity=.24;lace.depthWrite=false
+ 
  const oak=texture('#ab7950','oak',2.4),pine=texture('#db9552','pine',2),side=texture('#e6ded2','siding',2.7)
  const steel=texture('#8b9994','steel',2),panel=texture('#f2e7d8','panel',2.8),tile=texture('#999490','tile',1.65)
  const grass=texture('#759048','grass',2.8),wood=0x66371f,cream=0xf6ebd9,iron=0x373432
@@ -80,7 +124,9 @@ function enterDacha(){
  const blocks=[],doors=[]
  let Y=0
  function block(x,z,w,d,y=Y){blocks.push([x,z+scene.position.z,w/2+.18,d/2+.18,y])}
+ const checkWall=weave5('#9cabb2','#626f7930','check'),budWall=weave5('#ead2bc','#9d735238','bud'),geoWall=weave5('#eedcc3','#bd88482c','quilt'),bathWall=texture('#dce5ed','tile',1.18)
  function b(x,y,z,w,h,d,m){
+  if(m===panel)m=Y===H?(x<5.84?(z<5.25?checkWall:rose):geoWall):z>=7&&x<7.5?budWall:z>4.1&&z<7&&x<7.5?bathWall:linen
   const o=cube(scene,x,Y+y,z,w,h,d,m)
   if(m.userData?.scale){
    const uv=o.geometry.attributes.uv,{scale,vertical}=m.userData
@@ -101,11 +147,16 @@ function enterDacha(){
   const sprite=new T.Sprite(bloom)
   sprite.scale.set(size,size,1);sprite.position.set(x,Y+y,z);scene.add(sprite)
  }
+ const rays=canvas2(256,256)
+ for(let i=0;i<256;i++)for(let j=0;j<256;j++){
+ const u=i-128,v=j-128;rays.fillStyle='rgba(255,230,191,'+Math.max(0,(1-Math.hypot(u,v)/128)**3*(.36+.19*sin(Math.atan2(v,u)*27)))+')';rays.fillRect(i,j,1,1)}
+ const wash=new T.MeshBasicMaterial({map:new T.CanvasTexture(rays.canvas),depthWrite:false,transparent:true,blending:T.AdditiveBlending})
  function bulb(x,z,h=2.72,power=4.4){
-  bar(x,h,z,x,h+.065,z,.16,glow,.21)
-  bar(x,h+.06,z,x,2.8,z,.223,iron)
-  shine(x,h-.04,z,.96)
-  light47(scene,x,Y+h-.25,z,0xffd49a,power,5.25)
+ egg(scene,x,Y+h,z,.23,.106,.23,glow)
+ for(let i=0;i<24;i++)egg(scene,x+.197*sin(i*.2618),Y+h-.034,z+.197*cos(i*.2618),.025,.045,.025,glow)
+ mesh(scene,new T.PlaneGeometry(3,3),wash,x,Y+h+.054,z).rotation.x=1.57
+ bar(x,h+.035,z,x,2.8,z,.228,iron)
+ light47(scene,x,Y+h-.43,z,z===5.58?0xfff6e8:0xffdeb9,power*.98,5.55)
  }
  // Glass lantern with a metal shade and corner stays.
  function lantern(name,x,z,h,power,reach){
@@ -317,14 +368,14 @@ function enterDacha(){
  block((exitX+cx)/2,north,cx-exitX,.05,H)
  for(const y of [0,H])block((exitX+cx+inner)/2,cz,cx+inner-exitX,inner*2,y)
  // Folding airer under the high west end.
- for(const z of [.86,1.49]){
+ for(const z of [ .25,.88]){
   for(const s of [-1,1])bar(11.25+s*.58,0,z,11.25-s*.49,.96,z,.014,cream)
   bar(10.61,.96,z,11.88,.96,z,.016,cream)
  }
  for(let i=0;i<8;i++){
   const x=10.68+i*.16
-  bar(x,.96,.86,x,.96,1.49,.009,cream)
-  if(i%2)b(x,.73,1.17,.038,.49,.54,[0x485d88,0xb7b9b6,0x762f2a,0x324965][(i-1)/2])
+  bar(x,.96, .25,x,.96,.88,.009,cream)
+  if(i%2)b(x,.73,.56,.038,.49,.54,[0x485d88,0xb7b9b6,0x762f2a,0x324965][(i-1)/2])
  }
  b(W,H-.05,(north+south)/2,.12,.11,south-north,panel)
  b(13.38,4.23,.47,.12,.29,.2,wood)
@@ -341,7 +392,7 @@ function enterDacha(){
  bulb(3.71,5.58);bulb(12.04,7.85);bulb(9.23,2.5,2.72,2.8)
  bulb(1.54,1.14,2.7,2.7);bulb(3.8,1.82);bulb(7,2.09);bulb(9.25,7.4);bulb(3.3,8.9)
  function chair(x,z,a,plastic=false){
-  const p=group(scene,x,Y,z),m=plastic?cream:wood
+  const p=group(scene,x,Y,z),m=cream
   p.rotation.y=a;block(x,z,.43,.43)
   cube(p,0,.446,0,.46,.075,.46,plastic?m:0xb38a5c)
   for(const s of [-1,1]){
@@ -352,28 +403,40 @@ function enterDacha(){
     cube(p,s*.22,.67,-.03,.06,.05,.44,m)
    }
   }
-  cube(p,0,.81,-.23,.43,.21,.05,m).rotation.x=-.14
+  for(const y of (plastic?[.81]:[.61,.73,.85]))rod(p,[-.19,y,-.232],[.19,y,-.232],.019,m)
  }
  function cabinet(x,z,w,h,d,show=false,face=1){
-  solid(x,z,w,h,d,wood)
-  for(const s of [-1,1]){
-   b(x+s*w/4,h/2,z+face*d/2,w/2-.022,h-.08,.035,show?0x423e37:oak)
-   bar(x+s*.06,h*.48,z+face*(d/2+.05),x+s*.06,h*.58,z+face*(d/2+.05),.012,0xb69357)
-  }
-  if(show){
-   for(let i=1;i<=4;i++){
-    b(x,h*i/5,z+face*(d/2+.05),w,.025,.14,wood)
-    for(let j=0;j<4;j++)bar(x+w*(j-1.5)/5,h*i/5,z+face*(d/2+.05),x+w*(j-1.5)/5,h*i/5+.14,z+face*(d/2+.05),.04,j%2?cream:0x90a7a5,.057)
-   }
-   b(x,h/2,z+face*(d/2+.13),w,h-.04,.012,glass)
-  }
+ solid(x,z,w,h,d,walnut)
+ const f=z+face*d/2
+ for(let s of [-1,1]){
+ const k=show?.56:h
+ b(x+s*w/4,k/2,f,w/2-.022,k-.05,.035,walnut)
+ bar(x+s*.06,k*.44,f+face*.043,x+s*.06,k*.66,f+face*.043,.012,0xd4ac70)
+ }
+ if(!show)return
+ b(x,(h+.56)/2,f,w-.07,h-.59,.025,0x382117)
+ for(let s of [-1,1])b(x+s*(w/2-.024),h/2,f+.07,.05,h,.16,walnut)
+ for(let j=0;j<4;j++){
+ const y=.58+j*(h-.55)/4
+ b(x,y,f+.08,w,.027,.165,walnut)
+ for(let k=0;k<3;k++){
+ const u=x+w*(k-1)/4,v=f+.083
+ if((j+k)%4===0)continue
+ if(k===1&&j%2)for(let l=0;l<4;l++)bar(u,y+.02+l*.026,v,u,y+.042+l*.026,v,.066,cream,.079)
+ else if(j===0||j===2&&k===1)for(let l=0;l<3;l++)b(u+l*.04-.045,y+.127,v,.036,.218+.015*l,.11,[0x485849,0x823326,0xb98043][l])
+ else {bar(u,y+.02,v,u,y+.114,v,.009,cream);bar(u,y+.103,v,u,y+.206,v,.024,glass,.059);bar(u,y+.02,v,u,y+.027,v,.041,cream)}
+ }}
+ b(x,(h+.55)/2,f+.171,w-.07,h-.59,.012,glass)
+ tube5([[x-w*.41,h-.43,f+.184],[x,h-.13,f+.184],[x+w*.41,h-.43,f+.184]],.009,wood)
  }
  function bed(x,z,w,d,dir){
   solid(x,z,w,.3,d,wood)
   b(x,.38,z,w,.2,d,cream)
-  b(x-dir*.22,.5,z,w-(dir?.44:0),.09,d-(dir?0:.46),0x637b86).position.z+=dir?0:-.23
-  for(let i=0;i<5;i++)b(x-dir*.22,.55,z+(dir?0:-.23)+(i-2)*.22,w-(dir?.44:0),.012,.024,0xc0c7b5)
-  for(const s of (Math.min(w,d)<1?[0]:[-1,1]))egg(scene,x+dir*.73+(dir?0:s*.36),Y+.55,z+(dir?s*.35:.73),dir?.27:.34,.115,dir?.34:.27,cream)
+ const cover=Y===0?sage5:z>6?rose:x<2?plaid:blue
+ pad5(x,.388,z,w,.23,d,cream)
+ pad5(x-dir*.19,.488,z+(dir?0:.18),w-(dir?.32:0)+.07,.145,d-(dir?0:.32)+.06,cover)
+ for(const s of (Math.min(w,d)<1.25?[0]:[-1,1]))pad5(x+(dir?dir*(w/2-.31):s*.35),.576,z+(dir?s*.35:-d/2+.28),dir?.48:.67,.19,dir?.68:.46,cream)
+ b(x+(dir?dir*w*.5:0),.37,z+(dir?0:-d*.5),dir?.09:w,.74,dir?d:.09,walnut)
  }
  function sofa(x,z){
   const couch=group(scene,x,Y,z)
@@ -440,27 +503,44 @@ function enterDacha(){
    mesh(couch,new T.TubeGeometry(new T.CatmullRomCurve3(seam,true),48,.006,6,true),0x6a4328,0,0,0)
   }
  }
- // Woven carpet, central medallion and repeated border.
- const rug=canvas2(640,384)
- rug.fillStyle='#b69257';rug.fillRect(0,0,640,384)
- for(let i=0;i<8;i++){
-  rug.strokeStyle=i%2?'#e7c982':'#472718';rug.lineWidth=i===3?10:2
-  rug.strokeRect(4+i*5,4+i*5,632-10*i,376-10*i)
- }
- for(let x=0;x<19;x++)for(let y=0;y<11;y++){
-  rug.save();rug.translate(32+x*32,32+y*32)
-  if(x===9&&y===5)rug.scale(5,5)
-  for(let i=0;i<8;i++){
-   rug.rotate(Math.PI/4);rug.fillStyle=i%2?'#553228':'#745025'
-   rug.beginPath();rug.ellipse(0,7,2.7,6,0,0,Math.PI*2);rug.fill()
-  }
-  rug.restore()
- }
- const rugMap=new T.CanvasTexture(rug.canvas);rugMap.colorSpace=T.SRGBColorSpace
- b(6.7,.009,2.1,4.43,.014,2.34,new T.MeshStandardMaterial({map:rugMap}))
+ const rug=canvas2(1536,832)
+ rug.fillStyle='#9c8657';rug.fillRect(0,0,1536,832)
+ function scroll5(x,y,r,n){
+ rug.save();rug.translate(x,y);rug.scale(r,r)
+ for(let j=0;j<n;j++){
+ rug.rotate(6.283185/n);rug.beginPath();rug.moveTo(0,0);rug.bezierCurveTo(.44,.62,-.28,.65,0,1);rug.bezierCurveTo(.25,.68,-.46,.4,0,0)
+ rug.fillStyle=j%2?'#685538':'#50452c';rug.fill();rug.strokeStyle='#e7c585';rug.lineWidth=.024;rug.stroke()
+ rug.beginPath();rug.arc(.13,.7,.073,0,6.29);rug.stroke()
+ }rug.restore()}
+ for(let y=92;y<780;y+=36)for(let x=92;x<1480;x+=36)scroll5(x,y,18,6)
+ for(let k=0;k<8;k++){rug.strokeStyle=['#48341e','#dbc486','#796139'][k%3];rug.lineWidth=7;let d=[4,12,19,25,66,73,81,87][k];rug.strokeRect(d,d,1536-2*d,832-2*d)}
+ for(let x=46;x<1500;x+=38)for(let y of [46,786])scroll5(x,y,19,9)
+ for(let y=84;y<770;y+=38)for(let x of [46,1490])scroll5(x,y,19,9)
+ for(let r of [296,212,136,68])scroll5(768,416,r,24)
+ for(let i=0;i<220000;i++){rug.fillStyle=i%2?'#fff5b534':'#39180826';rug.fillRect(rnd()*1536,rnd()*832,2,2)}
+ const rugMap=new T.CanvasTexture(rug.canvas);rugMap.colorSpace=T.SRGBColorSpace;rugMap.anisotropy=8
+ const oriental=new T.MeshStandardMaterial({map:rugMap})
+ b(6.61,.009,1.98,5.67,.014,2.38,oriental)
+ b(9.12,.009,7.4,4.7,.014,1.65,oriental).rotation.y=1.57
  sofa(6.67,3.48)
  for(const x of [5.55,7.79])cabinet(x,.29,.88,1.97,.46,true)
- cabinet(6.67,.27,1.31,.53,.42)
+ block(6.67,.27,1.31,.42)
+ b(6.67,.17,.27,1.31,.33,.42,walnut);b(6.67,.545,.27,1.34,.056,.47,walnut)
+ for(let s of [-1,1])b(6.67+s*.62,.43,.27,.055,.23,.42,walnut)
+ b(6.67,.385,.31,.71,.084,.33,iron)
+ b(6.67,1.985,.105,.94,.52,.06,0xcf984b)
+ const sky5=canvas2(300,152);sky5.fillStyle='#9facb3';sky5.fillRect(0,0,300,152)
+ for(let i=0;i<300;i++){sky5.fillStyle='#495440';sky5.fillRect(i,63+sin(i*.042)*13-rnd()*19,1,63);sky5.fillStyle='#738886';sky5.fillRect(i,98+sin(i*.03)*8,1,70)}
+ sheet(scene,6.67,1.985,.14,.86,.454,sky5.canvas)
+ for(let j=0;j<9;j++)egg(scene,5.55+.118*sin(2.4*j),1.25+.14*cos(2.4*j),.706,.036,.052,.009,0x628345).rotation.z=j
+ for(let j=0;j<2;j++)b(7.84,2.03+j*.12,.34,.34,.11,.25,j?wood:cream)
+ bar(5.54,2.4,.07,5.54,2.4,.149,.209,wood);bar(5.54,2.4,.149,5.54,2.4,.16,.177,cream)
+ for(let i=0;i<12;i++)b(5.54+.15*sin(i*.524),2.4+.15*cos(i*.524),.166,.013,.028,.01,iron).rotation.z=-i*.524
+ bar(5.54,2.4,.17,5.62,2.5,.17,.009,iron);bar(5.54,2.4,.17,5.47,2.36,.17,.009,iron)
+ const shirt5=weave5('#19181b','#111','linen')
+ folds(scene,6.37,.823,3.535,.48,.51,shirt5,4)
+ pad5(6.37,1.045,3.66,.48,.08,.32,shirt5)
+ for(let i=0;i<3;i++)b(6.36,.92-i*.046,3.49,.18,.036,.012,[0x8e2124,cream,0x253575][i])
  b(6.67,.64,.32,.38,.16,.17,iron);b(6.67,1.1,.35,1.23,.74,.1,iron);b(6.67,1.1,.406,1.17,.68,.02,0x13181b)
  const porcelain=new T.MeshStandardMaterial({color:0xf8fcff,roughness:.22})
  const chrome=new T.MeshStandardMaterial({color:0xbac6cc,metalness:.45,roughness:.24})
@@ -559,25 +639,27 @@ function enterDacha(){
  for(const s of [-1,1])for(const t of [-1,1]){
   turned([[.034,0],[.044,.02],[.044,.044],[.03,.061],[.025,.11],[.043,.39],[.033,.44],[.055,.49],[.055,.515],[.037,.54],[.047,.58],[.047,.71]],ash,s*.324,t*.324,20)
  }
- for(const s of [-1,1]){
-  turned([[0,.77],[.082,.77],[.146,.799],[.146,.806],[.137,.807],[.09,.785],[0,.785]],cream,s*.402,0)
-  const cup=s*.27
-  turned([[0,.77],[.054,.77],[.065,.895],[.059,.895],[.052,.782],[0,.782]],s<0?0x476879:0xb74a36,cup,-.266)
-  rod(table,[cup,.876,-.266],[cup,.88,-.266],.058,0x542711)
-  mesh(table,new T.TorusGeometry(.042,.009,8,24),cream,cup+s*.072,.834,-.266)
-  rod(table,[s*.49,.78,.197],[s*.346,.78,.197],.008,0xbcb8ae)
-  egg(table,s*.327,.78,.197,.034,.008,.021,0xbcb8ae)
- }
- turned([[0,.77],[.11,.77],[.182,.865],[.17,.865],[.09,.79],[0,.79]],cream)
- for(const [x,z,c] of [[-.065,.042,0xb92f18],[.066,.046,0x94a337],[0,-.071,0xe68c23]]){
-  egg(table,x,.877,z,.068,.063,.068,c)
-  rod(table,[x,.927,z],[x+.009,.957,z],.005,wood)
- }
+ const oil=weave5('#dfbe80','#bc3922','fruit',1.25)
+ const clothTop=new T.CircleGeometry(.65,64)
+ mesh(table,clothTop,oil,0,.774,0).rotation.x=-Math.PI/2
+ mesh(table,new T.CylinderGeometry(.65,.676,.13,64,1,true),oil,0,.707,0)
+ for(let i=0;i<2;i++){
+ const x=.23+i*.082
+ cube(table,x,.793,.24,.068,.033,.212,0x191719)
+ for(let j=0;j<12;j++)cube(table,x+.018*(j%3-1),.812,.19+.024*Math.floor(j/3),.011,.006,.012,j===0?0xab3420:0x999999)}
+ turned([[.082,.777],[.095,.84],[.092,1.035],[.079,1.065],[.081,1.1]],glass,-.32,-.21)
+ mesh(table,new T.TorusGeometry(.074,.01,6,24),glass,-.405,.929,-.21)
+ turned([[.045,.775],[.05,.926]],glass,-.266,.215);turned([[.041,.779],[.045,.865],[0,.866]],0x693011,-.266,.215)
+ turned([[.054,.775],[.061,.912],[.053,.912],[.044,.788]],cream,.4,-.17)
+ turned([[.053,.913],[.044,.79]],0x789244,.4,-.17)
+ mesh(table,new T.TorusGeometry(.042,.009,8,24),cream,.456,.84,-.17)
+ turned([[.088,.775],[.103,.949],[0,.949]],0xf8a467,.095,-.325)
+ turned([[0,.776],[.15,.815]],cream)
+ for(let i=0;i<3;i++)egg(table,0,.827+i*.039,0,.119,.039,.087,i%2?0xb47234:0xdfa658).rotation.y=i*.4
  for(const [x,z,a] of [[.59,1.41,1.57],[2.35,1.41,-1.57],[1.47,.56,0],[1.47,2.27,Math.PI]]){
   chair(x,z,a)
   const back=group(scene,x,Y,z)
   back.rotation.y=a
-  for(let i=-2;i<=2;i++)rod(back,[i*.064,.46,-.18],[i*.064,.74,-.22],.011,wood)
  }
  // Map above the sofa, lace curtains and radiators under the windows.
  const atlas=canvas2(512,288)
@@ -604,15 +686,14 @@ function enterDacha(){
  for(let i=0;i<20;i++){
   atlas.fillStyle='#ffffff48';atlas.fillRect(14+i*25,22,1,252);atlas.fillRect(14,22+i*25,484,1)
  }
- sheet(scene,6.67,1.74,4.024,1.55,.88,atlas.canvas).rotation.y=Math.PI
+ for(let j=0;j<2;j++)for(let i=0;i<25;i++)for(let k=0;k<3;k++){atlas.fillStyle=['#995142','#196491','#dfa44d','#fefaf4','#357348'][(i+k+j)%5];atlas.fillRect(9+i*20,3+j*272+k*3,15,3)}
+ sheet(scene,6.67,1.74,4.024,1.89,.978,atlas.canvas).rotation.y=Math.PI
  for(const [x,z,turn] of [[.12,1.65,1.57],[1.47,.12,0],[8.86,.12,0],[3,10.88,Math.PI]]){
   const windowFrame=group(scene,x,0,z);windowFrame.rotation.y=turn
   rod(windowFrame,[-.89,2.47,.08],[.89,2.47,.08],.018,wood)
   for(let i=0;i<12;i++)cube(windowFrame,-.55+i*.1,.48,.03,.085,.58,.103,cream)
-  for(const s of [-1,1])for(let i=0;i<6;i++){
-   const curtain=cube(windowFrame,s*(.52+i*.056),1.46,.11+.028*(i%2),.068,1.97,.048,i%2?0xc1aa8d:0xf2dcb9)
-   curtain.rotation.z=s*.045
-  }
+  folds(windowFrame,0,1.37,.13,1.78,2.23,lace,21)
+  for(const s of [-1,1])folds(windowFrame,s*.737,1.36,.225,.49,2.24,curtain5,5)
  }
  for(const x of [5.55,7.79]){
   bar(x,1.975,.26,x,2.19,.26,.065,0x324636,.048)
@@ -676,13 +757,29 @@ function enterDacha(){
     b(x,y+.209,10.63,.064,.361,.426,0xdfc79c)
    }
   }else for(let j=0;j<9;j++){
-   const x=10.996+j*.254,h=y+.27+(j%3)*.035
+   if((j+row*2)%7===0)continue
+   const x=10.996+j*.254,h=y+.223+rnd()*.115
    bar(x,y+.03,10.57,x,h,10.57,.097,[0x723a29,0x68733f,0xc38932][(j+row)%3])
    bar(x,h,10.57,x,h+.037,10.57,.097,0x918a5c,.072)
    bar(x,h+.037,10.57,x,h+.064,10.57,.08,0xc5ac69)
    b(x,y+.15,10.475,.122,.073,.009,cream)
   }
  }
+ b(3.75,.004,5.55,7.34,.007,2.74,tile)
+ b(12.04,.004,7.56,2.72,.007,6.68,weave5('#ad9580','#735b4a66','quilt'))
+ b(4.4,.02,5.61,1.72,.022,.78,oriental)
+ tube5([[6.1,.68,4.23],[6.36,.47,4.24],[6.57,1.99,4.25],[6.52,2.08,4.35]],.018,chrome)
+ egg(scene,6.51,2.07,4.36,.074,.032,.087,chrome)
+ folds(scene,4.11,1.24,4.22,.49,.81,blue,4)
+ b(3.75,1.57,4.171,7.34,.066,.015,blue)
+ for(let z of [7.78,10.36]){
+ cabinet(.48,z,.65,.49,.57)
+ egg(scene,.227,1.34,z,.154,.134,.138,glow)}
+ for(let z of [5.26,8.73])b(7.59,1.2,z,.046,.15,.113,cream)
+ b(8.43,.018,12.05,1.43,.032,.91,iron)
+ for(let j=0;j<4;j++)bar(11+j*.23,1.68,11.06,11+j*.23,1.58,11.21,.021,iron)
+ b(11.4,.34,11.28,1.22,.05,.38,walnut)
+ for(let x of [10.86,11.94])b(x,.17,11.28,.054,.34,.38,walnut)
  bed(1.17,9.1,2,1.63,-1);cabinet(6.16,7.38,2.02,2.26,.55)
  cabinet(6.55,10.73,1.36,.71,.36)
  function toilet(x,z){
@@ -746,8 +843,21 @@ function enterDacha(){
  // Paired bedrooms with the wardrobes back to back.
  for(const s of [-1,1]){
   const z=s<0?2.29:8.32
-  bed(4.44,z,2.48,1.78,1)
-  cabinet(1.23,5.25+s*.42,2.16,2.2,.64,false,s)
+  if(s<0){
+   bed(4.5,1.43,1.24,2.48,0);bed(1.42,3.98,2.48,1.12,-1)
+   cabinet(1.16,.41,.83,.5,.61)
+   pad5(1.16,.83,.45,.69,.59,.56,iron)
+   pad5(1.13,.85,.725,.53,.399,.087,0x39464b)
+   for(let j=0;j<4;j++)bar(1.45,.75+j*.06,.699,1.45,.75+j*.06,.735,.017,cream)
+  }else{
+   bed(4.44,z,2.48,1.78,1);cabinet(1.23,5.25+s*.42,2.16,2.2,.64,false,s)
+   folds(scene,2.9,Y+1.4,10.82,2.42,2.28,lace,20)
+   for(let t of [-1,1])folds(scene,2.9+t*.97,Y+1.4,10.73,.54,2.28,plaid,6)
+   for(let j=0;j<4;j++)b(.4,.85+j*.04,z-.24,.26,.038,.18,[iron,wood,cream,walnut][j])
+   pad5(.26,1.14,z+.11,.057,.59,.44,chrome)
+   for(let [y,r] of [[.62,.14],[.82,.11]])pad5(5.2,y,z,r*2,r*2,r*2,tobacco)
+   for(let t of [-1,1])egg(scene,5.2,Y+.91,z+t*.09,.05,.05,.05,tobacco)
+  }
   solid(.4,z,.6,.77,.94,wood)
   b(.4,.8,z,.66,.06,.99,oak)
   for(const y of [.16,.4,.64]){
@@ -755,11 +865,17 @@ function enterDacha(){
    bar(.76,y,z-.1,.76,y,z+.1,.015,iron)
   }
  }
- cabinet(4.68,.37,1.78,.57,.56)
- b(4.68,.61,.37,.61,.08,.28,iron)
- b(4.68,1.05,.37,1.36,.81,.1,iron)
- b(4.68,1.05,.43,1.29,.74,.02,0x14191c)
- bed(6.83,8.35,1.72,2.52,0)
+ // Folding chair on the west wall, facing the exercise bike
+ block(6.53,9.73,1.12,1.09)
+ b(6.52,.19,9.73,1.04,.28,1.06,walnut)
+ pad5(6.15,.68,9.73,.31,.98,1.03,tobacco).rotation.z=.15
+ pad5(6.64,.456,9.73,.85,.255,.91,tobacco)
+ b(7.05,.23,9.73,.08,.23,.84,tobacco)
+ for(const t of [-1,1]){
+ const z=9.73+t*.5
+ tube5([[6.16,Y+.71,z],[6.91,Y+.635,z],[6.94,Y+.24,z]],.053,walnut)
+ }
+ 
  // Extended sofa, two upholstered sections and a throw over the foot.
  solid(12.04,5.24,2.68,.29,3.38,0x594138)
  b(13.23,.59,5.24,.27,1.02,3.38,0x765040)
@@ -854,7 +970,18 @@ function enterDacha(){
  b(-10.06,.017,-7.51,1.1,.03,.87,0x2a6081)
  b(partition-.1,1.56,-9.51,.05,.62,1.41,0x80776a)
  b(-11.08,1.85,-7.3,.12,.1,1.54,wood)
- for(let i=0;i<4;i++)bar(-10.92,1.49,-6.75-i*.34,-10.92,1.82,-6.75-i*.34,.16,0xc9b795,.033)
+ for(let i=0;i<4;i++){
+ const z=-6.75-i*.34
+ pad5(-10.92,1.58,z,.26,.34+i*.028,.311,i%2?cream:tobacco)
+ mesh(scene,new T.TorusGeometry(.05,.009,6,18),wood,-10.92,1.79+i*.013,z).rotation.y=1.57}
+ pad5(-10,.91,-12.33,.53,.112,.228,sage5)
+ for(let i=0;i<43;i++)b(-8.02,.022,-12.31+i*.144,1.29,.041,.129,pine)
+ bar(-6.34,1.035,-9,-6.34,1.33,-9,.15,pine,.185)
+ for(let y of [1.09,1.28])bar(-6.34,y,-9,-6.34,y+.024,-9,.181,iron)
+ bar(-6.3,1.06,-9.41,-6.68,1.13,-9.52,.022,wood)
+ egg(scene,-6.32,1.09,-9.43,.094,.069,.094,iron)
+ for(let j=0;j<18;j++)egg(scene,-6.37+rnd()*.23,1.056+rnd()*.06,-8.59+rnd()*.38,.088,.034,.149,0x596136)
+ for(let j=0;j<6;j++)b(-7.74+j*.092,2.49,-12.19,.047,.55,.04,pine)
  // Slatted benches with cross rails and recessed supports.
  function bench(x,z,length,width,h,alongX=false){
   function plank(u,y,v,l,t,d,m){
@@ -893,7 +1020,7 @@ function enterDacha(){
  bar(partition+.26,.94,-7.34,partition+.26,2.83,-7.34,.12,iron)
  const flame=light47(scene,partition-.73,.54,-7.45,0xff6a20,0,3)
  // Garden and orchard. Batch the foliage in a handful of draw calls.
- const leafShape=new T.DodecahedronGeometry(1,0),batches=new Map()
+ const leafShape=new T.IcosahedronGeometry(1,0),batches=new Map()
  function leaf(x,y,z,w,h,d,color){
   if(!batches.has(color))batches.set(color,[])
   const o=new T.Object3D()
@@ -901,6 +1028,7 @@ function enterDacha(){
   o.scale.set(w,h,d);o.updateMatrix();batches.get(color).push(o.matrix)
  }
  function bush(x,y,z,r){
+  if(x+r*1.6>-11.4&&x-r*1.6<-5.65&&z+r*1.6>-11.8&&z-r*1.6<-5.1)return
   for(let i=0;i<34;i++){
    const a=rnd()*Math.PI*2,t=rnd()*1.55,u=r*Math.sin(t)
    leaf(x+u*Math.cos(a),y+r*Math.cos(t),z+u*Math.sin(a),r*.44,r*.46,r*.39,[0x395729,0x587831,0x728c34,0x47692d][i%4])
@@ -975,30 +1103,40 @@ function enterDacha(){
  bar(-8.57,3.4,7.75,-7.76,3.4,7.75,.042,iron)
  lantern('flower-lantern',-7.76,7.75,3.11,14,8.8)
  // Low planting along the path and the shaded side of the bath.
- for(const x of [-11.42,-4.66,-3.86])bush(x,.18,-5.91,.73)
+ for(const x of [-12.46,-4.66,-3.86])bush(x,.18,-5.91,.73)
  tree(-3.52,-6.8,5.35)
+ const gardenPots=[]
+ function flowerPot(x,z,shape){
+ const pot=group(yard,x,0,z);gardenPots.push(pot)
+ if(shape===2)cube(pot,0,.15,0,.36,.29,.36,0x954926)
+ else if(shape===1){
+ rod(pot,[0,.01,0],[0,.31,0],.125,cream,.17)
+ rod(pot,[0,.31,0],[0,.318,0],.15,wood)
+ }else{
+ rod(pot,[0,.01,0],[0,.29,0],.146,0x9e4f31,.213)
+ rod(pot,[0,.26,0],[0,.31,0],.225,0xb56442)
+ }
+ if(shape===1)return
+ const stems=new T.InstancedMesh(leafShape,new T.MeshStandardMaterial({vertexColors:false,flatShading:true}),shape===2?36:28)
+ const o=new T.Object3D()
+ for(let j=0;j<stems.count;j+=2){
+ const a=rnd()*.35-.17,b=rnd()*.35-.17
+ for(let k=0;k<2;k++){
+ o.position.set(a,k?.51+rnd()*.09:.35,b);o.rotation.set(rnd()*.45,rnd()*6,rnd()*.35)
+ o.scale.set(...(k?[.061,.05,.058]:[.124,.18,.094]));o.updateMatrix()
+ stems.setMatrixAt(j+k,o.matrix);stems.setColorAt(j+k,new T.Color(k?(j%3?0xffefe3:shape===2?0x95418f:0x9e4093):0x466428))
+ }}
+ pot.add(stems)
+ }
+ ch.gardenPots=gardenPots
  for(const [x,z] of [[-9.08,-3.89],[-9.06,.04],[-7.61,5.51],[-7.35,12.55]]){
-  bar(x,.01,z,x,.29,z,.146,0x9e4f31,.213)
-  bar(x,.26,z,x,.31,z,.225,0xb56442)
-  for(let j=0;j<14;j++){
-   const X=x+rnd()*.35-.17,Z=z+rnd()*.35-.17
-   leaf(X,.35,Z,.124,.18,.094,0x466428)
-   leaf(X,.51+rnd()*.09,Z,.061,.05,.058,j%3?0xffefe3:0x9e4093)
-  }
+  flowerPot(x,z,0)
  }
  bush(-10.98,.12,-1.54,.63)
  bush(-6.42,.08,-1.75,.34)
  for(let i=0;i<50;i++)leaf(-10.98+rnd()*.86-.43,.55+rnd()*.47,-1.54+rnd()*.86-.43,.24,.21,.23,0xb7b058)
- bar(-7.12,.01,5.45,-7.12,.31,5.45,.125,cream,.17)
- bar(-7.12,.31,5.45,-7.12,.318,5.45,.15,wood)
- for(const x of [-7.87,-7.13]){
-  b(x,.15,12.89,.36,.29,.36,0x954926)
-  for(let i=0;i<18;i++){
-   const X=x+rnd()*.36-.18,Z=12.89+rnd()*.36-.18
-   leaf(X,.39,Z,.113,.14,.1,0x466428)
-   leaf(X,.51+rnd()*.11,Z,.055,.047,.061,i%2?0x95418f:cream)
-  }
- }
+ flowerPot(-7.12,5.45,1)
+ for(const x of [-7.87,-7.13])flowerPot(x,12.89,2)
  const lid=0x5c6262
  bar(-4.7,0,5.46,-4.7,.016,5.46,.39,lid)
  for(const r of [.22,.34,.382])mesh(yard,new T.TorusGeometry(r,.008,5,40),iron,-4.7,.02,5.46).rotation.x=Math.PI/2
@@ -1048,7 +1186,47 @@ function enterDacha(){
  const hose=[[1,1,11.32],[1.3,.08,11.74],[.44,.05,12.12],[-1.31,.04,11.66],[-1.81,.04,9.31],[-1.32,.04,9.84],[-2.13,.052,11.53],[-1.91,.042,12.67],[-.65,.04,12.34],[-1.68,.041,11.51],[-2.8,.04,11.76]]
  mesh(scene,new T.TubeGeometry(new T.CatmullRomCurve3(hose.map(p=>new T.Vector3(...p))),120,.019,7,false),0xe57d21,0,0,0)
  scene=yard
- scene.traverse(o=>{if(o.isMesh&&o!==skyDome&&!o.material.transparent)o.receiveShadow=o.castShadow=true})
+ // Batch by spatial cell, retaining all moving pivots and interactive meshes.
+ const bins=new Map(),moving=new Set([...gardenPots,fire,skyDome,...doors.map(v=>v.pivot)]),lamps=[]
+ yard.updateMatrixWorld(true)
+ yard.traverse(o=>{
+ if(o.isPointLight)lamps.push({o,p:o.getWorldPosition(new T.Vector3())})
+ if(!o.isMesh||o.isInstancedMesh||o.children.length||o.name||o.material.transparent||!o.material.isMeshStandardMaterial)return
+ for(let k=o;k;k=k.parent)if(moving.has(k))return
+ const p=o.getWorldPosition(new T.Vector3()),key=[Math.floor(p.x/6),Math.floor(p.z/6),Math.floor(p.y/H),o.material.map?.uuid||'flat'].join('/')
+ if(!bins.has(key))bins.set(key,[])
+ bins.get(key).push(o)
+ })
+ for(const list of bins.values()){
+ if(list.length<2)continue
+ const n=list.reduce((s,o)=>s+o.geometry.attributes.position.count,0)
+ const pos=new Float32Array(n*3),norm=new Float32Array(n*3),uv=new Float32Array(n*2),rgb=new Float32Array(n*3),idx=[]
+ let off=0
+ for(const o of list){
+ const g=o.geometry.clone().applyMatrix4(o.matrixWorld),a=g.attributes,p=a.position
+ pos.set(p.array,off*3);norm.set(a.normal.array,off*3);if(a.uv)uv.set(a.uv.array,off*2)
+ for(let i=0;i<p.count;i++)o.material.color.toArray(rgb,(off+i)*3)
+ for(let i=0;i<(g.index?.count||p.count);i++)idx.push(off+(g.index?g.index.getX(i):i))
+ off+=p.count;o.parent.remove(o);o.geometry.dispose();g.dispose()
+ }
+ const g=new T.BufferGeometry()
+ for(const [k,v] of Object.entries({position:pos,normal:norm,uv,color:rgb}))g.setAttribute(k,new T.BufferAttribute(v,k==='uv'?2:3))
+ g.setIndex(idx)
+ const m=list[0].material.clone();m.vertexColors=true;m.color.set(0xffffff)
+ mesh(yard,g,m,0,0,0)
+ }
+ yard.traverse(o=>{if(o.isMesh&&o!==skyDome&&!o.material.transparent)o.receiveShadow=o.castShadow=true})
+ function limitLights(){
+ const v=new T.Vector3(...eye)
+ lamps.sort((a,b)=>a.p.distanceToSquared(v)-b.p.distanceToSquared(v))
+ lamps.forEach(({o},i)=>o.visible=i<6)
+ }
+ limitLights()
+ yard.onBeforeRender=limitLights; ch.dispose=()=>{
+ const set=new Set()
+ yard.traverse(o=>{if(o.geometry)set.add(o.geometry);if(o.material){set.add(o.material);if(o.material.map)set.add(o.material.map)}if(o.isInstancedMesh)set.add(o)})
+ set.forEach(o=>o.dispose());moon.shadow.dispose()
+ }
  // Use the same angle and arm lengths as the mesh for continuous elevation.
  function stair(x,z){
   const local=z-house.position.z
@@ -1074,7 +1252,7 @@ function enterDacha(){
  function interaction(){
   const [x,,z]=eye
   const door=doors.find(o=>o.y===level&&Math.hypot(x-o.x,z-o.z)<1.17)
-  if(door)return [door.open?'Закрыть дверь':'Открыть дверь',()=>{
+  if(door&&!ch.fixed)return [door.open?'Закрыть дверь':'Открыть дверь',()=>{
    if(door.open&&Math.hypot(x-door.x,z-door.z)<.43)return
    door.open=!door.open;playSample('hinge',.27)
   }]
@@ -1082,8 +1260,12 @@ function enterDacha(){
    burning=!burning;fire.material.color.setHex(burning?0xff9b32:0x231914)
   }]
  }
- ch.action=()=>interaction()?.[1]()
+ block(-5,7,1.04,.5,0)
+ const cast=summerGuests8(yard,weave5,tube5,rnd)
+ const story=dachaStory(ch,cast,doors,house,weave5,(x,z)=>Math.abs(x)<13&&z>-12&&z<14&&!(x>-.32&&z>1.82)&&!blocks.some(([a,c,w,d,y])=>!y&&within(x,z,a,c,w,d)),()=>{burning=true;fire.material.color.setHex(0xff9b32)})
+ ch.action=()=>{if(!story.use())interaction()?.[1]()}
  ch.update=(dt,t)=>{
+  limitLights()
   const [x,,z]=eye
   skyDome.position.set(x,eye[1],z)
   level=stair(x,z)??(level>H/2?H:0)
@@ -1095,5 +1277,9 @@ function enterDacha(){
   flame.intensity=burning?2+.22*Math.sin(t*19)+.18*Math.sin(t*27):0
   const action=interaction()
   $('prompt').textContent=action?'E — '+action[0]:''
+  story.tick(dt)
  }
 }
+
+
+

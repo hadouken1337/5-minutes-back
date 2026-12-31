@@ -2,7 +2,7 @@
 const $=s=>document.getElementById(s),c=$('screen3d'),gl=c.getContext('webgl2',{antialias:true,alpha:false}),panel=$('panel')
 if(!gl){panel.textContent='Включи аппаратное ускорение в Chrome или Edge и перезапусти браузер.';throw Error('WebGL2')}
 const photo='data:image/jpeg;base64,@@pep.jpg@@',caption='В этом месте бывали самые культовые личности, даже сам Адо.....'
-const pepShift=back47?1.06:0
+const pepShift=back47||globalThis.location?.hash==='#dacha'||globalThis.location?.pathname?.endsWith('/Dacha-Retro05.html')?1.06:0
 const vertexShader=`
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 norm;
@@ -381,6 +381,12 @@ void main(){
  if(m==6)lit*=.6+.4*smoothstep(0.,1.13,corners);
  }
  if(m==18)lit*=1.24;
+ if(sceneRound>6.5){
+ float rim=exp(-1.85*abs(p.y-2.12));
+ float right8=smoothstep(-2.8,1.4,p.x);
+ vec3 tint=mix(vec3(1.37,.93,.69),vec3(1.7,.35,.21),right8);
+ lit=lit*vec3(.48,.37,.38)+tint*(.22+rim*.95);
+ }
  if(sceneRound>.5){
   if(m==5&&p.z< -2.985&&p.z> -3.015){
    float shadow08=.36*soft08(p.xy-vec2(.94,.39),vec2(2.17,.37));
@@ -443,7 +449,7 @@ void main(){
  float cone=dot(l+ p-eye,ray);
  if(cone>0.&&cone<dist+.1){
  float radial=length(eye+cone*ray-vec3(0,2.145,-.1));
- rgb+=vec3(.81,.48,.21)*light*(1.38*exp(-radial*5.7)+.21*exp(-radial*1.85));
+ rgb+=vec3(.81,.48,.21)*light*(sceneRound>6.5?.065:1.)*(1.38*exp(-radial*5.7)+.21*exp(-radial*1.85));
  }
  if(m==6&&p.y<.03){
  float scuff=noise(v*vec2(8.,57.)+chips*1.7);
@@ -546,7 +552,12 @@ void main(){
  float shadow=.8+.2*smoothstep(1.59,1.64,p.y);
  rgb=skin*(vec3(.46,.43,.42)+vec3(.58,.54,.49)*max(0.,dot(N,normalize(l))))*shadow*(.115+.83*light+.07*done);
  }
- if(m==1)rgb+=vec3(2.6,2.1,1.34)*light+.09;
+ if(m==1){
+ if(sceneRound>6.5){
+ float edge8=pow(1.-abs(dot(normalize(n),ray)),2.);
+ rgb=vec3(.39,.20,.115)+vec3(.42,.31,.22)*edge8+vec3(.39,.17,.03)*exp(-27.*abs(p.y-2.147));
+ }else rgb+=vec3(2.6,2.1,1.34)*light+.09;
+ }
  if(m==2)rgb+=base*.37+vec3(.06,.069,.08)*light*smoothstep(.3,.7,abs(ray.x));
  if(m==3)rgb+=base*.17;
  if(m==7)rgb+=vec3(.34,.48,.58);
@@ -1388,6 +1399,7 @@ function audio(){
  const samples=noise.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1
  mix={music,pan,wall,voice,main,room,noise}
  for(const [name,encoded] of Object.entries(tracks)){
+ if(exploration?.title==='Дача'&&!['hinge','shock','puff','dekLoop'].includes(name))continue
  ctx.decodeAudioData(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer).then(buf=>{
  clips[name]=buf
  if(name==='music'){
@@ -1581,8 +1593,23 @@ function enterExplore(flat,pipes=false,mid=false,night=false){
 }
 c.onmousedown=e=>{if(mode==='play'&&e.button===0)exploration?.click?.()}
 let shoreActive=false,nagSeat=null,nagEgg=false,nagLine=-1,nagNext=0,nagNear=false
-if(globalThis.location?.hash==='#after47'){
- panel.innerHTML='<small>07 / 47 КВАРТИРА</small><h1>С возвращением</h1><p>Нажми, чтобы вернуться в подвал</p>'
+const directDacha=globalThis.location?.hash==='#dacha'||(!globalThis.location?.hash&&globalThis.location?.pathname?.endsWith('/Dacha-Retro05.html'))
+let dachaReady=false
+if(directDacha){
+ panel.style.background='#101623'
+ panel.style.cursor='wait'
+ panel.innerHTML='<small>08 / ДАЧА КОСТЯНА</small><p>Загрузка…</p>'
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  try{
+   enterDacha()
+   panel.innerHTML='<button id="dacha" style="color:inherit;background:none;border:0;cursor:pointer;font:inherit"><small>08 / 5 МИНУТ НАЗАД</small><h1>Дача Костяна</h1>Нажми в любом месте, чтобы войти</button>'
+   panel.style.cursor='pointer'
+   dachaReady=true
+  }catch(err){panel.textContent='Ошибка загрузки дачи · '+err.message;console.error(err)}
+ }))
+}
+if(back47){
+ panel.innerHTML='<small>'+(afterDacha8?'08 / ДАЧА КОСТЯНА':'07 / 47 КВАРТИРА')+'</small><h1>С возвращением</h1><p>Нажми, чтобы вернуться в подвал</p>'
  panel.dataset.court='2'
 }
 if(globalThis.location?.hash==='#afterYard'){
@@ -1613,7 +1640,11 @@ panel.onclick=e=>{
  }
  if(e.target.classList?.contains('locations'))return
  if(mode==='start'){
-  if(e.target.id==='dacha')enterDacha()
+  if(directDacha){
+   if(!dachaReady)return
+   panel.style.background=''
+   panel.style.cursor=''
+  }else if(e.target.id==='dacha')enterDacha()
   if(e.target.id==='bedroom')enterBedroom()
   if(e.target.id==='midy')enterExplore(false,false,true)
   if(e.target.id==='homeMidy'){enterReturn(3)}
@@ -1696,7 +1727,10 @@ window.onkeydown=e=>{
   return
  }
  if(midPC){if(midPC.camera){e.preventDefault();midPC.camera(k);return}if(k==="KeyE"||k==="Escape")midPC();return}
- if(mode==='play'&&exploration?.locked?.()&&k!=='Escape'&&k!=='KeyE')return
+ if(mode==='play'&&exploration?.locked?.()&&k!=='Escape'&&k!=='KeyE'){
+  if(k==='Space'&&exploration.holdBreath){e.preventDefault?.();keys.add(k)}
+  return
+ }
  if(diary47.key(k))return
  if(exploration?.pipes ? (mode==='play'&&k!=='Tab'?exploration.key(k):handle(k)) : exploration ? mode==='play'&&exploration.key(k) : handle(k))return
  if(k==='Escape'){pause();document.exitPointerLock();return}
@@ -1712,6 +1746,7 @@ window.onkeydown=e=>{
  keys.add(k)
  if(k==='Tab')view(true)
  if(k!=='KeyE')return
+ if(afterCourt&&back47&&!afterDacha8&&reply===homeLines().length){location.hash='dacha';location.reload();return}
  if(afterCourt&&(reply<homeLines().length||back47))return
  if(nagSeat&&!afterCourt){
   if(nagNear&&!nagEgg&&nagLine<0){nagEgg=true;nagLine=4;nagNext=elapsed}
@@ -1796,7 +1831,7 @@ function frame(ms){
  if(exploration){exploration.draw(w,h,look);requestAnimationFrame(frame);return}
  for(let [name,v] of Object.entries({eye,right:[b,0,a],up:[-a*s,q,b*s],look}))params[name].value.fromArray(v)
  for(let [name,v] of Object.entries({aspect:w/h,offer,say,headYaw,low:+low,light,done,focus,found:returned?7:found,t:elapsed}))params[name].value=v
- params.sceneRound.value=returned&&!hq?rounds:0;params.bright.value=lit;renderer.clear();renderer.render(hq?hqScene:world,camera);if(hq)drawExtra(w,h,look);else if(returned)drawHome(w,h,look)
+ params.sceneRound.value=returned&&!hq?(afterDacha8?7:rounds):0;params.bright.value=lit;renderer.clear();renderer.render(hq?hqScene:world,camera);if(hq)drawExtra(w,h,look);else if(returned)drawHome(w,h,look)
  if(watchStart!==null){
  let sec=(ms-watchStart)/1000
  if(sec>=2.3&&sec<5.96){
